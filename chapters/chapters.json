@@ -46,12 +46,12 @@
   },
   "10": {
     "ko": "회전",
-    "pages": ["index.html", "linear.html", "torque.html", "second-law.html"],
+    "pages": ["inertia.html", "conservation.html"],
     "sims": []
   },
   "11": {
     "ko": "구름, 돌림힘, 각운동량",
-    "pages": ["index.html", "rolling-down.html", "angular-momentum.html", "conservation.html"],
+    "pages": ["torque.html"],
     "sims": []
   },
   "13": {

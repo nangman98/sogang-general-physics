@@ -10,7 +10,7 @@
 // v0, θ는 slider나 v0 화살표 끝 손잡이를 끌어 바꾼다(손잡이는 출발 전과 끝난 뒤에 보인다). 바꾸면 처음으로 돌아간다.
 // 끄는 동안에는 장면 축척을 그대로 두고, 놓으면 경로(지구 중심에서 30R 안쪽)와 화살표가 읽기 칸을 피해 들어가게 축척 사다리에서 다시 고른다.
 // 시간은 시(h)로 보이고 재생은 화면 1 s에 고른 시간만큼 간다. 계산은 gravity.js의 4차 symplectic 적분이다(dt = 2 s).
-// 한 번 재생하는 길이는 닫힌 궤도이면 2T, 아니면 지표에 닿거나 30R까지 멀어질 때까지이고 50 h를 넘지 않는다.
+// 한 번 재생하는 길이는 닫힌 궤도이면 2T, 아니면 지표에 닿을 때까지이고, 어느 쪽이든 30R까지 멀어지면 멈추며 50 h를 넘지 않는다.
 // 계산(gravity.js)은 발사대를 (0, R)에 두고, 장면은 x와 y를 맞바꿔 발사대를 오른쪽에 그린다(거울상이라 도는 방향만 바뀐다).
 import { GM, R_EARTH as R, escapeSpeed, period, elements, launch, at } from './gravity.js';
 import { COLOR, tex, fmt, svgKit } from '../../core/simkit.js';
@@ -41,10 +41,11 @@ function plan() {
   if (closed) {
     T = period(GM, el.a);
     tEnd = roundUpH(2 * T / H);
-    path = launch(GM, R, V, th0(), { tMax: tEnd * H, dt: 2 });
+    path = launch(GM, R, V, th0(), { tMax: tEnd * H, dt: 2, rStop: RVIEW * R });
+    if (path.end === 'far') tEnd = roundUpH(path.t.at(-1) / H);   // 원점이 30R 밖인 궤도(v0 = 11.1 km/s)는 장면 밖으로 나가기 전에 멈춘다
     dt = T / 12;
   } else {
-    path = launch(GM, R, V, th0(), { tMax: T_CAP * H, dt: 2, rStop: el.bound ? Infinity : RVIEW * R });
+    path = launch(GM, R, V, th0(), { tMax: T_CAP * H, dt: 2, rStop: RVIEW * R });
     tEnd = roundUpH(path.t.at(-1) / H);
     dt = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].find(d => d >= tEnd / 12 - 1e-9) * H;
   }
@@ -195,13 +196,19 @@ function paint() {
   el('circle', { cx, cy, r: 3.5 * Math.sqrt(K), fill: '#ffffff', stroke: NAVY, 'stroke-width': 1 }, S.earth);
   txt(S.earth, cx - 6 * K, cy + 18 * K, 'F', '#ffffff', 18 * K, { ...italic, 'text-anchor': 'end' });
   // 미리 그린 경로. 닫힌 궤도는 한 바퀴, 나머지는 끝까지.
-  const n = path.t.length, last = closed ? Math.max(1, path.t.findIndex(u => u >= run.T)) : n - 1;
+  // 재생 길이(50 h 상한) 안에 한 바퀴를 다 돌지 못하는 닫힌 궤도(T > 50 h)는 계산한 점이 모자라므로 궤도 요소(중심, a, b, 긴지름 방향)로 타원을 그린다.
+  const n = path.t.length, last = closed ? path.t.findIndex(u => u >= run.T) : n - 1;
   let d = '';
-  for (let i = 0; i <= (last < 0 ? n - 1 : last); i++) d += `${i ? 'L' : 'M'}${pt(path.x[i], path.y[i])}`;
+  if (closed && last < 0) {
+    for (let i = 0; i <= 360; i++) {
+      const c = Math.cos(i * Math.PI / 180) * orb.a, sn = Math.sin(i * Math.PI / 180) * orb.b;
+      d += `${i ? 'L' : 'M'}${pt(orb.cx + c * orb.ux - sn * orb.uy, orb.cy + c * orb.uy + sn * orb.ux)}`;
+    }
+  } else for (let i = 0; i <= last; i++) d +=`${i ? 'L' : 'M'}${pt(path.x[i], path.y[i])}`;
   S.preview.setAttribute('d', closed ? d + 'Z' : d);
-  // 닫힌 궤도의 긴지름(근점–원점), 빈 초점 F′, 타원 중심에서 원점까지의 긴반지름 a.
+  // 닫힌 궤도의 긴지름(근점–원점), 빈 초점 F′, 타원 중심에서 원점까지의 긴반지름 a. 장면은 30R 안쪽만 담으므로 원점이 그 밖이면 긋지 않는다.
   S.guide.replaceChildren();
-  if (closed && orb.ra > 1.6 * R) {
+  if (closed && orb.ra > 1.6 * R && orb.ra <= RVIEW * R) {
     const P = [px(orb.ux * orb.rp, orb.uy * orb.rp), py(orb.ux * orb.rp, orb.uy * orb.rp)], Q = [px(-orb.ux * orb.ra, -orb.uy * orb.ra), py(-orb.ux * orb.ra, -orb.uy * orb.ra)];
     el('line', { x1: P[0], y1: P[1], x2: Q[0], y2: Q[1], stroke: '#c7cfdd', 'stroke-width': 1.2, 'stroke-dasharray': '3 5', opacity: 0.8 }, S.guide);
     const fx = px(orb.fx, orb.fy), fy = py(orb.fx, orb.fy);

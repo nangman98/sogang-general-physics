@@ -8,6 +8,7 @@
 // 처음 장면은 S가 지금 속도로 오래 달려 온 모습이다. 재생 중에 속도를 바꾸면 그 뒤에 내는 파면부터 달라진다.
 // f′과 λ′은 지금 D에 닿는 파면을 S가 낸 시각을 찾아 그때의 S 속도와 지금의 D 속도로 계산한다(sound.js).
 // 속도는 slider나 차 위 화살표 끝 손잡이를 끌어 1 m/s씩 바꾼다. 차를 끌면 처음 자리가 바뀌고 처음으로 돌아간다.
+// 처음 자리는 차와 속도 화살표 끝 손잡이가 장면 안에 들게 맞춘다.
 // 두 차 사이가 1 m가 되거나 차나 속도 화살표가 장면 끝에 닿으면 멈춘다. 배속 0.02×–0.2×로 느리게 보여 준다. 물체·글자는 장면 높이에 맞춰 함께 키운다(배율 K).
 import { V_SOUND, detect } from './sound.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
@@ -27,11 +28,23 @@ const segAt = (who, tt) => { let s = seg[who][0]; for (const q of seg[who]) if (
 const pos = (who, tt) => { const s = segAt(who, tt); return s.x0 + s.u * (tt - s.t0); };
 const body = who => ({ x: tt => pos(who, tt), u: tt => segAt(who, tt).u });
 const gap = tt => pos('D', tt) - pos('S', tt) - (LS + LD) / 2;
+// 속도 화살표 끝 손잡이의 반지름(m). 장면을 그린 뒤에는 그린 크기(9K px와 테두리)를 쓴다.
+const gripM = () => (S ? (9 * S.K + 1.5) / S.PX : 0.8);
 // 두 차가 GAP보다 가깝지 않고 차와 속도 화살표 끝 손잡이가 장면 안에 있는가
 const inside = (who, tt) => {
   const x = pos(who, tt), u = segAt(who, tt).u, tip = x + A_M * u / U_MAX;
-  return Math.abs(x) + (who === 'S' ? LS : LD) / 2 <= HALF + 1e-9 && Math.abs(tip) + 0.8 <= HALF + 1e-9;
+  return Math.abs(x) + (who === 'S' ? LS : LD) / 2 <= HALF + 1e-9 && Math.abs(tip) + gripM() <= HALF + 1e-9;
 };
+// 처음 자리를 차와 속도 화살표 끝 손잡이가 장면 안에 들고 두 차 사이가 끌 때와 같은 간격 이상이 되게 맞춘다.
+function fit() {
+  const room = (LS + LD) / 2 + GAP + 2, lim = {};
+  for (const who of ['S', 'D']) {
+    const a = A_M * uOf(who) / U_MAX, half = (who === 'S' ? LS : LD) / 2, g = gripM();
+    lim[who] = [-HALF + Math.max(half, g - a), HALF - Math.max(half, g + a)];
+    start[who] = Math.max(lim[who][0], Math.min(lim[who][1], start[who]));
+  }
+  if (start.D - start.S < room) { start.D = Math.min(lim.D[1], start.S + room); start.S = start.D - room; }
+}
 const ok = tt => gap(tt) >= GAP && inside('S', tt) && inside('D', tt);
 const sample = tt => ({ t: tt, ...detect(tt, body('S'), body('D'), F, V) });
 const sub = (q, s) => `${q}<tspan dy="0.3em" font-size="0.7em">${s}</tspan>`;
@@ -207,6 +220,7 @@ function draw() {
 }
 
 function reset() {
+  fit();
   t = 0; stopped = false;
   seg = { S: [{ t0: 0, x0: start.S, u: uOf('S') }], D: [{ t0: 0, x0: start.D, u: uOf('D') }] };
   hist = [sample(0)];

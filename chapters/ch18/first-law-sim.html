@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>열역학 제1법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.page.screen svg.graphs { touch-action: none; }
+.bar button:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 400px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="first-law.html">← 열역학 제1법칙</a>
+<h1>열역학 제1법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta E_{int} = Q - W}"></div><span class="eq-no">단원자 이상기체 <span data-tex="E_{int} = \tfrac32 nRT = \tfrac32 pV"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="열 저장체 위에 놓인 단열 실린더, 납 알갱이를 얹은 피스톤과 그 아래 기체, 기체가 주고받는 열 Q와 피스톤이 움직이는 쪽의 일 W 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Wval"></div><div class="read" id="Qval"></div><div class="read" id="Eval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="path">경로 <select id="path">
+<option value="curve">곡선 i → f</option>
+<option value="iaf" selected>i → a → f</option>
+<option value="icf">i → c → f</option>
+<option value="back">압축 f → i</option>
+<option value="cycle">순환 i → a → f → c → i</option>
+<option value="free">직접 그리기</option>
+</select></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="p-V 도표 위의 경로와 경로 아래 넓이, 상태 i, a, f, c"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="first-law.js"></script>
+</body>
+</html>

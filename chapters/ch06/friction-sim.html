@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마찰력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 108px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 330px; } .page.screen svg.graphs { height: 400px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 마찰력</a>
+<h1>마찰력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{f_{s,\max} = \mu_s F_N}"></div><span class="eq-no"><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span></span></div>
+<p class="next"><a href="drag.html">다음 → 항력과 종단 속력</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="콘크리트 바닥 위 나무 상자를 왼쪽에서 미는 힘 F와 바닥이 상자 밑면에 주는 마찰력 f, 상자의 속도 v 화살표, 바닥 아래 f_s,max와 f_k 자리의 점선 눈금" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="smax"></div><div class="read" id="nval"></div><div class="read" id="fval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="F">미는 힘 <span data-tex="F"></span> <input type="range" id="F" min="0" max="30" step="0.5" value="0"> <span class="read" id="Fval"></span></label>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="1" max="3" step="0.5" value="2.5"> <span class="read" id="mval"></span></label>
+<label for="mus"><span data-tex="\mu_s"></span> <input type="range" id="mus" min="0.1" max="1" step="0.05" value="0.6"> <span class="read" id="musval"></span></label>
+<label for="muk"><span data-tex="\mu_k"></span> <input type="range" id="muk" min="0.05" max="1" step="0.05" value="0.4"> <span class="read" id="mukval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 미는 힘 F와 마찰력 f의 시간 그래프, f_s,max와 f_k 높이의 점선, 속도 v의 시간 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="friction.js"></script>
+</body>
+</html>

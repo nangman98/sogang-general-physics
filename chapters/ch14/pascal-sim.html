@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파스칼 원리 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+#Fi, #Ai, #Ao { width: 120px; }
+#Fival { display: inline-block; min-width: 66px; }
+#Aival, #Aoval { display: inline-block; min-width: 86px; }
+#tval { display: inline-block; min-width: 86px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 400px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="pascal.html">← 파스칼 원리</a>
+<h1>파스칼 원리 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_o = F_i\dfrac{A_o}{A_i}}"></div><span class="eq-no"><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span></span></div>
+<p class="next"><a href="archimedes.html">다음 → 아르키메데스 원리</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="기름이 든 유압 지레, 힘 F_i로 누르는 왼쪽 입력 피스톤과 짐을 받친 오른쪽 출력 피스톤, 액체가 출력 피스톤을 미는 힘 F_o, 세 곳의 압력계, 입력 쪽에서 빠진 부피와 출력 쪽에 늘어난 같은 부피, 이동 거리 d_i와 d_o" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Foval"></div><div class="read" id="dpval"></div><div class="read" id="Wval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="Fi">입력 힘 <span data-tex="F_i"></span> <input type="range" id="Fi" min="0" max="200" step="5" value="100"> <span class="read" id="Fival"></span></label>
+<label for="Ai">넓이 <span data-tex="A_i"></span> <input type="range" id="Ai" min="5" max="40" step="1" value="10"> <span class="read" id="Aival"></span></label>
+<label for="Ao">넓이 <span data-tex="A_o"></span> <input type="range" id="Ao" min="40" max="600" step="10" value="200"> <span class="read" id="Aoval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="pascal.js"></script>
+</body>
+</html>

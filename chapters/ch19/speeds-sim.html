@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분자 속력 분포 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.8em; }
+#T { width: 110px; }
+#v1, #v2 { width: 90px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 400px; } .page.screen svg.graphs { height: 420px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="speeds.html">← 분자 속력 분포</a>
+<h1>분자 속력 분포 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{P(v) = 4\pi\left(\dfrac{M}{2\pi RT}\right)^{3/2} v^2 e^{-Mv^2/2RT}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span></span></div>
+<p class="next"><a href="adiabatic.html">다음 → 단열 팽창</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="벽이 온도 T로 유지되는 정육면체 상자 속 기체 분자 200개, 속력이 v1과 v2 사이인 분자를 주황으로 칠함, 끌어서 온도를 바꾸는 온도계" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="fval"></div><div class="read" id="cval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="분자를 새로 뽑아 처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="80" max="1000" step="10" value="300"> <span class="read" id="Tval"></span></label>
+<label for="gas">기체 <select id="gas">
+<option value="H2">H₂ (2.02 g/mol)</option>
+<option value="He">He (4.0 g/mol)</option>
+<option value="H2O">H₂O (18.0 g/mol)</option>
+<option value="N2" selected>N₂ (28.0 g/mol)</option>
+<option value="O2">O₂ (32.0 g/mol)</option>
+<option value="CO2">CO₂ (44.0 g/mol)</option>
+<option value="SO2">SO₂ (64.1 g/mol)</option>
+</select></label>
+<label for="v1"><span data-tex="v_1"></span> <input type="range" id="v1" min="0" max="2000" step="20" value="600"> <span class="read" id="v1val"></span></label>
+<label for="v2"><span data-tex="v_2"></span> <input type="range" id="v2" min="0" max="2000" step="20" value="900"> <span class="read" id="v2val"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="group" aria-label="맥스웰 속력 분포 P(v) 곡선과 상자 속 분자 속력의 막대그래프, 세 속력 v_P, v_avg, v_rms, v1에서 v2까지 칠한 넓이와 끌어서 옮기는 두 경계, 300 K일 때의 곡선(점선)" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="speeds.js"></script>
+</body>
+</html>

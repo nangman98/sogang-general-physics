@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>베르누이 방정식 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다. 상수는 두 줄로 둔다 */
+#v1, #A2, #y2 { width: 104px; }
+#v1val { display: inline-block; min-width: 76px; }
+#A2val { display: inline-block; min-width: 86px; }
+#y2val { display: inline-block; min-width: 62px; }
+#tval { display: inline-block; min-width: 86px; }
+.sim-head .eq-no { line-height: 1.5; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="bernoulli.html">← 베르누이 방정식</a>
+<h1>베르누이 방정식 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{p_1 + \tfrac12\rho v_1^2 + \rho g y_1 = p_2 + \tfrac12\rho v_2^2 + \rho g y_2}"></div><span class="eq-no">물 <span data-tex="\rho = 0.998\times10^{3}\ \mathrm{kg/m^3}"></span><br><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span>, <span data-tex="p_1 = 1.50\times10^{5}\ \mathrm{Pa}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽 아래 넓은 입구에서 오른쪽 위 출구로 굵기와 높이가 바뀌는 관, 관 속을 흐르는 추적 점, 같은 부피의 유체 요소, 입구와 출구의 압력계 p1, p2, 높이 y1, y2" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="v2val"></div><div class="read" id="p2val"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="v1">입구 속력 <span data-tex="v_1"></span> <input type="range" id="v1" min="0.5" max="3" step="0.1" value="1.5"> <span class="read" id="v1val"></span></label>
+<label for="A2">출구 넓이 <span data-tex="A_2"></span> <input type="range" id="A2" min="125" max="750" step="25" value="250"> <span class="read" id="A2val"></span></label>
+<label for="y2">출구 높이 <span data-tex="y_2"></span> <input type="range" id="y2" min="0.25" max="1.75" step="0.05" value="1"> <span class="read" id="y2val"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 유체 요소 속력 v, 압력 p 그래프와 p, 운동 에너지 밀도, 퍼텐셜 에너지 밀도를 쌓은 합 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="bernoulli.js"></script>
+</body>
+</html>

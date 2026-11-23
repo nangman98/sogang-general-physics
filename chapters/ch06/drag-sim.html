@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>항력과 종단 속력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.sim-head .eq-no { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.5; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 400px; } .sim-head .eq-no { flex-direction: row; gap: 14px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="drag.html">← 항력과 종단 속력</a>
+<h1>항력과 종단 속력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{v_t = \sqrt{\dfrac{2F_g}{C\rho A}}}"></div><span class="eq-no"><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span><span data-tex="\rho = 1.20\ \mathrm{kg/m^3}"></span><span data-tex="C = 0.50"></span></span></div>
+<p class="next"><a href="circular.html">다음 → 등속 원운동의 힘</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="하늘을 떨어지는 공과 위 방향 항력 D, 아래 방향 중력 F_g, 속도 v 화살표, 떨어진 거리를 재는 눈금자" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="vtval"></div><div class="read" id="vval"></div><div class="read" id="Dval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.5" max="2.5" step="0.1" value="2"> <span class="read" id="mval"></span></label>
+<label for="A">단면적 <span data-tex="A"></span> <input type="range" id="A" min="0.01" max="0.04" step="0.001" value="0.02"> <span class="read" id="Aval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 v-t, D-t 그래프와 v_t, F_g 높이의 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="drag.js"></script>
+</body>
+</html>

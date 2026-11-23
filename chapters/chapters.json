@@ -27,27 +27,27 @@
   "6": {
     "ko": "힘과 운동 II",
     "pages": ["index.html", "drag.html", "circular.html"],
-    "sims": []
+    "sims": ["friction-sim.html", "drag-sim.html", "circular-sim.html"]
   },
   "7": {
     "ko": "운동에너지와 일",
     "pages": ["index.html", "spring.html"],
-    "sims": []
+    "sims": ["work-sim.html", "spring-sim.html"]
   },
   "8": {
     "ko": "퍼텐셜 에너지와 에너지 보존",
     "pages": ["index.html", "curve.html", "energy.html"],
-    "sims": []
+    "sims": ["pendulum-sim.html", "curve-sim.html", "ramp-sim.html"]
   },
   "9": {
     "ko": "질량 중심과 선운동량",
     "pages": ["impulse.html", "collision.html", "collision-2d.html"],
-    "sims": []
+    "sims": ["impulse-sim.html", "collision-sim.html", "collision-2d-sim.html"]
   },
   "10": {
     "ko": "회전",
     "pages": ["inertia.html", "conservation.html"],
-    "sims": []
+    "sims": ["inertia-sim.html", "conservation-sim.html"]
   },
   "11": {
     "ko": "구름, 돌림힘, 각운동량",
@@ -57,41 +57,41 @@
   "13": {
     "ko": "중력",
     "pages": ["kepler.html"],
-    "sims": []
+    "sims": ["kepler-sim.html"]
   },
   "14": {
     "ko": "유체",
     "pages": ["index.html", "pascal.html", "archimedes.html", "bernoulli.html"],
-    "sims": []
+    "sims": ["pressure-sim.html", "pascal-sim.html", "archimedes-sim.html", "bernoulli-sim.html"]
   },
   "15": {
     "ko": "진동",
     "pages": ["index.html", "pendulum.html"],
-    "sims": []
+    "sims": ["shm-sim.html", "pendulum-sim.html"]
   },
   "16": {
     "ko": "파동 I",
     "pages": ["index.html", "interference.html", "standing.html"],
-    "sims": []
+    "sims": ["traveling-sim.html", "interference-sim.html", "standing-sim.html"]
   },
   "17": {
     "ko": "파동 II",
     "pages": ["beats.html", "doppler.html"],
-    "sims": []
+    "sims": ["beats-sim.html", "doppler-sim.html"]
   },
   "18": {
     "ko": "온도, 열, 열역학 제1법칙",
     "pages": ["heat.html", "first-law.html"],
-    "sims": []
+    "sims": ["heat-sim.html", "first-law-sim.html"]
   },
   "19": {
     "ko": "기체 분자 운동론",
     "pages": ["rms.html", "speeds.html", "adiabatic.html"],
-    "sims": []
+    "sims": ["rms-sim.html", "speeds-sim.html", "adiabatic-sim.html"]
   },
   "20": {
     "ko": "엔트로피와 열역학 제2법칙",
     "pages": ["index.html", "carnot-engine.html"],
-    "sims": []
+    "sims": ["entropy-sim.html", "carnot-sim.html"]
   }
 }

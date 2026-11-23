@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도플러 효과 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 6em; }
+.bar input[type=range] { width: 120px; }
+.bar label .read small { font-size: 14px; color: var(--ink-2); margin-left: 6px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .page.screen svg.graphs { height: 340px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="doppler.html">← 도플러 효과</a>
+<h1>도플러 효과 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{f' = f\,\dfrac{v \pm v_D}{v \pm v_S}}"></div><span class="eq-no"><span data-tex="v = 343\ \mathrm{m/s}"></span>, <span data-tex="f = 100\ \mathrm{Hz}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위에서 본 곧은 길 위의 구급차 S와 자동차 D, 구급차 사이렌이 한 주기마다 낸 원형 파면, 두 차의 속도 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="fpval"></div><div class="read" id="lamval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.02">0.02×</option><option value="0.05" selected>0.05×</option><option value="0.1">0.1×</option><option value="0.2">0.2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="vS">음원 <span data-tex="v_S"></span> <input type="range" id="vS" min="-50" max="50" step="1" value="30"> <span class="read" id="vSval"></span></label>
+<label for="vD">검출기 <span data-tex="v_D"></span> <input type="range" id="vD" min="-50" max="50" step="1" value="0"> <span class="read" id="vDval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 f′-t, λ′-t 그래프와 f, λ 높이의 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="doppler.js"></script>
+</body>
+</html>

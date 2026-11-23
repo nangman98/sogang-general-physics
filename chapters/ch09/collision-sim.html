@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1차원 충돌 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.6em; }
+.bar input[type=radio] { accent-color: var(--crimson); margin: 0; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } }
+@media (max-width: 480px) { .bar input[type=range] { width: 110px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } .readout { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="collision.html">← 1차원 충돌</a>
+<h1>1차원 충돌 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{m_1v_{1i} + m_2v_{2i} = m_1v_{1f} + m_2v_{2f}}"></div><span class="eq-no"><span data-tex="v_{2i} = 0"></span></span></div>
+<p class="next"><a href="collision-2d.html">다음 → 2차원 충돌</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="공기 궤도 위 두 활차 1, 2와 속도 v_1, v_2 화살표, 위에 m_1v_1과 m_2v_2를 머리–꼬리로 이은 화살표와 운동량 합 P 화살표, 운동에너지 K_1과 K_2를 이어 쌓은 막대와 처음 합 점선" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Pval"></div><div class="read" id="Kval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="el"><input type="radio" name="kind" id="el" value="el" checked> 탄성 충돌</label>
+<label for="in"><input type="radio" name="kind" id="in" value="in"> 완전 비탄성 충돌</label>
+<label for="m1">질량 <span data-tex="m_1"></span> <input type="range" id="m1" min="0.1" max="1" step="0.05" value="0.3"> <span class="read" id="m1val"></span></label>
+<label for="m2">질량 <span data-tex="m_2"></span> <input type="range" id="m2" min="0.1" max="1" step="0.05" value="0.5"> <span class="read" id="m2val"></span></label>
+<label for="v1">처음 속도 <span data-tex="v_{1i}"></span> <input type="range" id="v1" min="0.1" max="1" step="0.05" value="0.6"> <span class="read" id="v1val"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="collision.js"></script>
+</body>
+</html>

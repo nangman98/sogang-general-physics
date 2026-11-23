@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>맥놀이 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.4em; }
+.bar button#sound svg { width: 20px; height: 20px; margin: auto; }
+.bar button#sound[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 340px; } .page.screen svg.graphs { height: 420px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="beats.html">← 맥놀이</a>
+<h1>맥놀이 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{f_{beat} = f_1 - f_2}"></div></div>
+<p class="next"><a href="doppler.html">다음 → 도플러 효과</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="진동수 f1과 f2인 소리를 내는 스피커 두 대와 가운데 진폭계, 진폭계 위 마이크에 닿은 소리의 진폭을 가리키는 바늘" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="fbval"></div><div class="read" id="fval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.01">0.01×</option><option value="0.02" selected>0.02×</option><option value="0.05">0.05×</option><option value="0.1">0.1×</option></select></label>
+<span class="read" id="tval"></span>
+<button id="sound" aria-label="소리 켜기" title="소리 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<label for="f1">진동수 <span data-tex="f_1"></span> <input type="range" id="f1" min="200" max="240" step="1" value="224"> <span class="read" id="f1val"></span></label>
+<label for="f2">진동수 <span data-tex="f_2"></span> <input type="range" id="f2" min="200" max="240" step="1" value="216"> <span class="read" id="f2val"></span></label>
+
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 s1-t, s2-t 그래프와 둘을 더한 s-t 그래프, 합성파의 진폭을 나타낸 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="beats.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>엔트로피 변화와 제2법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 3.6em; }
+#TiL, #TiR, #m { width: 120px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .page.screen svg.graphs { height: 460px; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 엔트로피 변화와 제2법칙</a>
+<h1>엔트로피 변화와 제2법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta S = S_f - S_i = \displaystyle\int_i^f \dfrac{dQ}{T}}"></div><span class="eq-no">구리 <span data-tex="c = 386\ \mathrm{J/kg\cdot K}"></span></span></div>
+<p class="next"><a href="carnot-engine.html">다음 → 카르노 기관</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="단열 상자 속 같은 구리 토막 L과 R, 그 사이의 단열 칸막이, 칸막이를 든 뒤 따뜻한 토막에서 차가운 토막으로 가는 열 Q 화살표, 토막 색은 온도를 나타냄" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="sL"></div><div class="read" id="sR"></div><div class="read" id="sT"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="TiL">처음 온도 <span data-tex="T_{iL}"></span> <input type="range" id="TiL" min="200" max="500" step="5" value="380"> <span class="read" id="TiLval"></span></label>
+<label for="TiR">처음 온도 <span data-tex="T_{iR}"></span> <input type="range" id="TiR" min="200" max="500" step="5" value="260"> <span class="read" id="TiRval"></span></label>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.5" max="3" step="0.1" value="1"> <span class="read" id="mval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="group" aria-label="옮겨 간 열 |Q|에 따른 두 토막의 온도 T_L, T_R과 엔트로피 변화 ΔS_L, ΔS_R, 두 토막의 합 ΔS 그래프, 끌어서 |Q|를 바꿈" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="entropy.js"></script>
+</body>
+</html>

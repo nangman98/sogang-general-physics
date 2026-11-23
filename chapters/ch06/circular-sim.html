@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>등속 원운동의 힘 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 110px; }
+@media (min-width: 861px) { .readout { left: auto; right: 12px; } }
+.bar button#cut { width: auto; height: 36px; border-radius: 18px; padding: 0 16px; font-size: 15px; }
+.bar button#cut:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 670px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="circular.html">← 등속 원운동의 힘</a>
+<h1>등속 원운동의 힘 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F = \dfrac{mv^2}{R}}"></div></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="마찰 없는 얼음 위에서 가운데 말뚝에 줄로 매인 퍽이 반지름 R인 원을 도는 모습을 위에서 본 그림과 접선 방향 속도 v, 오른쪽에 퍽을 지나는 지름 방향 축 r 위에 그린 퍽의 장력 T와 속도 v" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Fval"></div><div class="read" id="aval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.5" max="1" step="0.1" value="1"> <span class="read" id="mval"></span></label>
+<label for="v">속력 <span data-tex="v"></span> <input type="range" id="v" min="1" max="3" step="0.5" value="2"> <span class="read" id="vval"></span></label>
+<label for="R">반지름 <span data-tex="R"></span> <input type="range" id="R" min="1" max="2" step="0.1" value="1.5"> <span class="read" id="Rval"></span></label>
+<button id="cut">줄 끊기</button>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="circular.js"></script>
+</body>
+</html>

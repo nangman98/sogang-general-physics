@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>열의 흡수 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 120px; }
+.bar label .read { display: inline-block; min-width: 4.6em; }
+.sim-head .eq-no { line-height: 1.5; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 380px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="heat.html">← 열의 흡수</a>
+<h1>열의 흡수 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{Q = cm(T_f - T_i)}"></div><span class="eq-no"><span data-tex="c_{ice} = 2220\ \mathrm{J/kg\cdot K}"></span>, <span data-tex="c_{water} = 4187\ \mathrm{J/kg\cdot K}"></span><br><span data-tex="L_F = 333\ \mathrm{kJ/kg}"></span></span></div>
+<p class="next"><a href="first-law.html">다음 → 열역학 제1법칙</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전기 가열판 위 비커 속 얼음과 물, 비커에 꽂은 온도계, 가열판에서 비커로 들어가는 열 Q 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Qval"></div><div class="read" id="Tval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="10">10×</option><option value="30" selected>30×</option><option value="100">100×</option><option value="300">300×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="P">가열 <span data-tex="P"></span> <input type="range" id="P" min="200" max="1000" step="50" value="500"> <span class="read" id="Pval"></span></label>
+<label for="m">얼음 <span data-tex="m"></span> <input type="range" id="m" min="0.1" max="0.5" step="0.05" value="0.2"> <span class="read" id="mval"></span></label>
+<label for="Ti">처음 온도 <span data-tex="T_i"></span> <input type="range" id="Ti" min="-30" max="0" step="1" value="-20"> <span class="read" id="Tival"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="가한 열 Q를 가로축으로 한 온도 T 그래프와 녹은 얼음의 질량 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="heat.js"></script>
+</body>
+</html>

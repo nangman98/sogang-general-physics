@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>각운동량 보존 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+@media (max-width: 860px) { .page.screen .stagewrap { height: 520px; } .page.screen svg.graphs { height: 480px; } }
+@media (max-width: 600px) { .readout { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="conservation.html">← 각운동량 보존</a>
+<h1>각운동량 보존 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{I_i\omega_i = I_f\omega_f}"></div><span class="eq-no">학생과 의자 <span data-tex="I_0 = 1.5\ \mathrm{kg\cdot m^2}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="자유롭게 도는 회전의자에 앉아 두 손에 아령을 든 학생, 아령이 지나는 원, 위를 향한 각운동량 L과 의자 기둥 둘레의 각속도 ω 굽은 화살표, 아령을 축 쪽이나 바깥쪽으로 끌어 팔을 당기거나 폄" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Ival"></div><div class="read" id="wval"></div><div class="read" id="Lval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="wi">처음 각속력 <span data-tex="\omega_i"></span> <input type="range" id="wi" min="0.5" max="2" step="0.1" value="1" style="width:110px"> <span class="read" id="wival"></span></label>
+<label for="m">아령 하나의 질량 <span data-tex="m"></span> <input type="range" id="m" min="1" max="4" step="0.5" value="3" style="width:110px"> <span class="read" id="mval"></span></label>
+<label for="r">아령의 축에서 거리 <span data-tex="r"></span> <input type="range" id="r" min="0.2" max="0.8" step="0.01" value="0.8" style="width:130px"> <span class="read" id="rval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 I-t, ω-t, L-t 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="conservation.js"></script>
+</body>
+</html>

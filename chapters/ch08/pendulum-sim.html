@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>역학적 에너지 보존 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } }
+@media (max-width: 480px) { .bar input[type=range] { width: 110px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 역학적 에너지 보존</a>
+<h1>역학적 에너지 보존 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{K_2 + U_2 = K_1 + U_1}"></div><span class="eq-no"><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span>, <span data-tex="L = 1.2\ \mathrm{m}"></span></span></div>
+<p class="next"><a href="curve.html">다음 → 퍼텐셜 에너지 곡선</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="천장에 매단 길이 L인 진자와 놓은 위치 1의 흐린 추, 지금 위치 2의 추와 속도 v 화살표, 가장 낮은 곳에서 잰 높이 y, 두 순간 1과 2의 K와 U를 쌓은 막대" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Kval"></div><div class="read" id="Uval"></div><div class="read" id="Eval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="th0">놓는 각 <span data-tex="\theta_0"></span> <input type="range" id="th0" min="5" max="60" step="1" value="40"> <span class="read" id="th0val"></span></label>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.5" max="5" step="0.1" value="2"> <span class="read" id="mval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 K-t, U-t, K + U-t 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="pendulum.js"></script>
+</body>
+</html>

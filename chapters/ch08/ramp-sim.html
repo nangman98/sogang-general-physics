@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에너지 보존 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.4em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 620px; } }
+@media (max-width: 480px) { .bar input[type=range] { width: 110px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="energy.html">← 에너지 보존</a>
+<h1>에너지 보존 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{W = \Delta E = \Delta E_{\text{mec}} + \Delta E_{\text{th}} + \Delta E_{\text{int}}}"></div><span class="eq-no"><span data-tex="g = 9.8\ \mathrm{m/s^2}"></span>, <span data-tex="m = 2.0\ \mathrm{kg}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="마찰 있는 경사면을 미끄러져 내려가는 나무 상자와 바깥 힘 F, 운동 마찰력 f_k, 속도 v 화살표, 상자가 지나며 데운 면, 두 순간 1과 2의 U, K, E_th를 쌓은 막대와 바깥 힘이 한 일 W" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Wval"></div><div class="read" id="Mval"></div><div class="read" id="Tval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="F">바깥 힘 <span data-tex="F"></span> <input type="range" id="F" min="-8" max="8" step="0.5" value="0"> <span class="read" id="Fval"></span></label>
+<label for="f">운동 마찰력 <span data-tex="f_k"></span> <input type="range" id="f" min="0" max="10" step="0.5" value="4"> <span class="read" id="fval"></span></label>
+<label for="v0">처음 속력 <span data-tex="v_0"></span> <input type="range" id="v0" min="0" max="4" step="0.5" value="1"> <span class="read" id="v0val"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="ramp.js"></script>
+</body>
+</html>

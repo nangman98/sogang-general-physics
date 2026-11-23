@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단열 팽창 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 6.4em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 420px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="adiabatic.html">← 단열 팽창</a>
+<h1>단열 팽창 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{pV^\gamma = \text{constant}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="단열 받침 위 단열 실린더 속 기체와 피스톤, 피스톤 위 납 알갱이, 덜어 낸 알갱이를 담는 쟁반, 피스톤을 끌어 부피를 바꿈" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="pval"></div><div class="read" id="Tval"></div><div class="read" id="Wval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="V">부피 <span data-tex="V"></span> <input type="range" id="V" min="0.007" max="0.03" step="0.0002" value="0.01"> <span class="read" id="Vval"></span></label>
+<label for="kind">기체 <select id="kind"><option value="mono" selected>단원자 기체 (γ = 5/3)</option><option value="di">이원자 기체 (γ = 7/5)</option></select></label>
+</div>
+<svg id="graphs" class="graphs" role="group" aria-label="p-V 도표의 등온선 200, 300, 400, 500 K와 처음 상태 i를 지나는 단열선, 지금 상태 점과 기체가 한 일 W만큼 칠한 넓이, 상태 점을 끌어 부피를 바꿈" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="adiabatic.js"></script>
+</body>
+</html>

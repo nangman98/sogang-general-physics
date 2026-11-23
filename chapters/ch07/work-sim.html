@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일과 운동에너지 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 120px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 480px; } .page.screen svg.graphs { height: 400px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 일과 운동에너지</a>
+<h1>일과 운동에너지 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta K = K_f - K_i = W}"></div><span class="eq-no"><span data-tex="m = 1.0\ \mathrm{kg}"></span></span></div>
+<p class="next"><a href="spring.html">다음 → 보존력</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="마찰 없는 수평 철사를 따라 미끄러지는 구슬에 각 φ로 작용하는 일정한 힘 F와 그 철사 방향 성분 F_x, 구슬의 속도 v와 변위 d, 운동에너지 눈금 막대에 표시한 K_i와 W" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Kival"></div><div class="read" id="Kfval"></div><div class="read" id="Wval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="F">힘 <span data-tex="F"></span> <input type="range" id="F" min="0" max="2" step="0.1" value="1.5"> <span class="read" id="Fval"></span></label>
+<label for="phi">각 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="180" step="5" value="30"> <span class="read" id="phival"></span></label>
+<label for="v0">처음 속력 <span data-tex="v_0"></span> <input type="range" id="v0" min="0.5" max="3" step="0.1" value="1"> <span class="read" id="v0val"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 K-t 그래프와 K_i 높이의 점선, 운동에너지 변화 ΔK와 일 W를 겹쳐 그린 시간 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="work.js"></script>
+</body>
+</html>

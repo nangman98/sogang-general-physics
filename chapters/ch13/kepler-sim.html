@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>케플러 법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다. 상수 셋은 두 줄로 둔다 */
+#v0, #th { width: 110px; }
+#v0val { display: inline-block; min-width: 92px; }
+#thval { display: inline-block; min-width: 34px; }
+#tval { display: inline-block; min-width: 96px; }
+.sim-head .eq-no { line-height: 1.5; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="kepler.html">← 케플러 법칙</a>
+<h1>케플러 법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{T^2 = \left(\dfrac{4\pi^2}{GM}\right)r^3}"></div><span class="eq-no"><span data-tex="G = 6.67\times10^{-11}\ \mathrm{N{\cdot}m^2/kg^2}"></span><br>지구 <span data-tex="M = 5.98\times10^{24}\ \mathrm{kg}"></span>, <span data-tex="R = 6.37\times10^{6}\ \mathrm{m}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="지표의 발사대에서 쏜 위성과 지구, 미리 그린 궤도와 두 초점 F와 F′, 긴반지름 a, 같은 시간마다 위성과 지구 중심을 잇는 선이 쓸고 간 넓이, 속도 v 화살표, 발사대 둘레의 탈출 속력 점선" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="aval"></div><div class="read" id="Tval"></div><div class="read" id="kval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">1 s당 <select id="speed"><option value="1800">0.5 h</option><option value="3600" selected>1 h</option><option value="7200">2 h</option><option value="14400">4 h</option><option value="28800">8 h</option></select></label>
+<span class="read" id="tval"></span>
+<label for="v0">처음 속력 <span data-tex="v_0"></span> <input type="range" id="v0" min="0" max="13" step="0.1" value="10"> <span class="read" id="v0val"></span></label>
+<label for="th">발사각 <span data-tex="\theta"></span> <input type="range" id="th" min="0" max="90" step="1" value="0"> <span class="read" id="thval"></span></label>
+<label for="sweep"><input type="checkbox" id="sweep" checked> <span id="dtval"></span>마다 쓸고 간 넓이</label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 위성과 지구 중심 사이 거리 r, 속력 v, 쓸고 간 넓이 A 그래프와 주기 T를 표시한 세로 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="kepler.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파동의 간섭 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+.bar input[type=range] { width: 220px; }
+#phival { display: inline-block; min-width: 84px; }
+#tval { display: inline-block; min-width: 92px; }
+/* 식이 길어 상수 세 개를 식 옆에 세로로 쌓는다. 좁은 화면에서는 식 아래 한 줄로 내린다 */
+.eq-no.stack { display: flex; flex-direction: column; line-height: 1.3; font-size: 14px; }
+@media (max-width: 860px) {
+  .page.screen .stagewrap { height: 540px; } .bar input[type=range] { width: 140px; }
+  .sim-head .eq { flex-wrap: wrap; } .eq-no.stack { flex-direction: row; gap: 12px; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="interference.html">← 파동의 간섭</a>
+<h1>파동의 간섭 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{y'(x,t) = [2y_m\cos\tfrac12\phi]\sin(kx - \omega t + \tfrac12\phi)}"></div><span class="eq-no stack"><span data-tex="y_m = 5\ \mathrm{cm}"></span><span data-tex="k = 4\pi\ \mathrm{rad/m}"></span><span data-tex="\omega = \pi\ \mathrm{rad/s}"></span></span></div>
+<p class="next"><a href="standing.html">다음 → 반사와 공명</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위 칸에 같은 방향으로 가는 두 파동 y_1과 y_2, 아래 칸에 두 파동이 겹친 줄의 모양 y′, 세로 점선 자리에서 y_1과 y_2 화살표를 이어 붙여 y′가 되는 모습과 한 파장 λ 표시" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="amp"></div><div class="read" id="phinow"></div><div class="read" id="kind"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="phi">위상차 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="24" step="1" value="8"> <span class="read" id="phival"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="interference.js"></script>
+</body>
+</html>

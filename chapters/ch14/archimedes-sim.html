@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아르키메데스 원리 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+#u, #m { width: 130px; }
+@media (max-width: 600px) { #u, #m { width: 100px; } }
+#uval { display: inline-block; min-width: 70px; }
+#mval { display: inline-block; min-width: 84px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 720px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="archimedes.html">← 아르키메데스 원리</a>
+<h1>아르키메데스 원리 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_b = m_f g}"></div><span class="eq-no">물 <span data-tex="\rho = 0.998\times10^{3}\ \mathrm{kg/m^3}"></span>, <span data-tex="g = 9.8\ \mathrm{m/s^2}"></span></span></div>
+<p class="next"><a href="bernoulli.html">다음 → 베르누이 방정식</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="스탠드에 매단 용수철저울과 그 아래 한 변 10 cm인 정육면체 블록, 물이 든 수조, 블록에 작용하는 부력 F_b와 중력 F_g와 줄의 장력 T, 블록이 밀어낸 물만큼 오른 수면, 물이 블록 면을 누르는 힘, 오른쪽에 아래면 깊이에 따른 부력과 중력 그래프" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Fbval"></div><div class="read" id="Fgval"></div><div class="read" id="Tval"></div></div></div>
+<div class="bar">
+<label for="u">내린 거리 <input type="range" id="u" min="0" max="21" step="0.2" value="11"> <span class="read" id="uval"></span></label>
+<label for="m">블록 질량 <span data-tex="m"></span> <input type="range" id="m" min="0.1" max="2" step="0.05" value="1.6"> <span class="read" id="mval"></span></label>
+<label for="press"><input type="checkbox" id="press" checked> 물이 누르는 힘</label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="archimedes.js"></script>
+</body>
+</html>

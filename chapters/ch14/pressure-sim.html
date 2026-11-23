@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정지 유체의 압력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+#hval { display: inline-block; min-width: 72px; }
+#rhoval { display: inline-block; min-width: 200px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 640px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 정지 유체의 압력</a>
+<h1>정지 유체의 압력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{p = p_0 + \rho g h}"></div><span class="eq-no"><span data-tex="p_0 = 1.01\times10^{5}\ \mathrm{Pa}"></span>, <span data-tex="g = 9.8\ \mathrm{m/s^2}"></span></span></div>
+<p class="next"><a href="pascal.html">다음 → 파스칼 원리</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위가 열린 모양이 다른 세 그릇에 같은 높이까지 채운 액체와 그 속 압력 센서, 센서를 사방에서 누르는 압력 힘, 수면에서 잰 깊이 자, 오른쪽에 깊이를 같은 세로축으로 둔 압력 그래프와 대기압 p0, ρgh 막대" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="pval"></div><div class="read" id="gval"></div></div></div>
+<div class="bar">
+<label for="h">깊이 <span data-tex="h"></span> <input type="range" id="h" min="0" max="10" step="0.1" value="6"> <span class="read" id="hval"></span></label>
+<label for="liq">액체 <select id="liq"><option value="water" selected>물</option><option value="sea">바닷물</option><option value="mercury">수은</option></select> <span class="read" id="rhoval"></span></label>
+<label for="arrows"><input type="checkbox" id="arrows" checked> 센서를 누르는 힘</label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="pressure.js"></script>
+</body>
+</html>

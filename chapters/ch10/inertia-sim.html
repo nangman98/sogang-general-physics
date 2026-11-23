@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회전 관성 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 400px; } }
+@media (max-width: 600px) { .readout { font-size: 15px; } .page.screen .stagewrap { height: 620px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="inertia.html">← 회전 관성</a>
+<h1>회전 관성 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\tau_{net} = I\alpha}"></div><span class="eq-no"><span data-tex="m = 1.0\ \mathrm{kg}"></span></span></div>
+<p class="next"><a href="conservation.html">다음 → 각운동량 보존</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="수직 축 위에 가벼운 막대를 얹은 같은 장치 A와 B, 막대마다 축에서 같은 거리에 끼운 쇠공 두 개, 바퀴통 위 같은 돌림힘 τ와 축의 각가속도 α, 각속도 ω 굽은 화살표, 공을 막대를 따라 끌어 축에서 거리를 바꿈" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Ival"></div><div class="read" id="aval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="tau">돌림힘 <span data-tex="\tau"></span> <input type="range" id="tau" min="0.02" max="0.1" step="0.02" value="0.06" style="width:110px"> <span class="read" id="tauval"></span></label>
+<label for="rA">A의 거리 <span data-tex="r_A"></span> <input type="range" id="rA" min="0.15" max="0.5" step="0.05" value="0.15" style="width:110px"> <span class="read" id="rAval"></span></label>
+<label for="rB">B의 거리 <span data-tex="r_B"></span> <input type="range" id="rB" min="0.15" max="0.5" step="0.05" value="0.45" style="width:110px"> <span class="read" id="rBval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 ω-t, α-t 그래프, 장치 A는 실선, B는 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="inertia.js"></script>
+</body>
+</html>

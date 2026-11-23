@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보존력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 120px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .page.screen svg.graphs { height: 400px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="spring.html">← 보존력</a>
+<h1>보존력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{W_s = \tfrac12 kx_i^2 - \tfrac12 kx_f^2}"></div></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="벽에 매인 용수철 끝의 쇠 블록을 손잡이 막대로 x_i에서 x_f로, 바닥 끝까지 갔다가 다시 x_f를 지나 x_i로 옮기는 모습과 블록에 작용하는 용수철 힘 F_x, 이완 위치를 0으로 잡은 x축" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="xval"></div><div class="read" id="Fval"></div><div class="read" id="Wval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="k">용수철 상수 <span data-tex="k"></span> <input type="range" id="k" min="20" max="100" step="5" value="50"> <span class="read" id="kval"></span></label>
+<label for="xi">처음 위치 <span data-tex="x_i"></span> <input type="range" id="xi" min="-0.4" max="0.4" step="0.01" value="-0.2"> <span class="read" id="xival"></span></label>
+<label for="xf">나중 위치 <span data-tex="x_f"></span> <input type="range" id="xf" min="-0.4" max="0.4" step="0.01" value="0.3"> <span class="read" id="xfval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 x-t 그래프와 x_i, x_f 높이의 점선, 용수철 힘이 한 일 W_s의 시간 그래프와 W_s가 x_f에서 갖는 값 높이의 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="spring.js"></script>
+</body>
+</html>

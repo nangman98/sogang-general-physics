@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>충격량 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 112px; }
+.bar label .read { display: inline-block; min-width: 4.6em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="impulse.html">← 충격량</a>
+<h1>충격량 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta\vec p = \vec J}"></div></div>
+<p class="next"><a href="collision.html">다음 → 1차원 충돌</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="벽을 향해 날아와 부딪혀 찌그러졌다가 되튀는 고무공과 속도 v 화살표, 부딪히는 동안 벽이 공에 주는 힘 F 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="pval"></div><div class="read" id="Jval"></div><div class="read" id="Aval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.005">0.005×</option><option value="0.01" selected>0.01×</option><option value="0.02">0.02×</option><option value="0.05">0.05×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.1" max="0.6" step="0.05" value="0.4"> <span class="read" id="mval"></span></label>
+<label for="vi">처음 속도 <span data-tex="v_i"></span> <input type="range" id="vi" min="-8" max="-1" step="0.5" value="-6"> <span class="read" id="vival"></span></label>
+<label for="vf">나중 속도 <span data-tex="v_f"></span> <input type="range" id="vf" min="0" max="8" step="0.5" value="4"> <span class="read" id="vfval"></span></label>
+<label for="dt">충돌 시간 <span data-tex="\Delta t"></span> <input type="range" id="dt" min="2" max="12" step="1" value="8"> <span class="read" id="dtval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 F-t 그래프와 그 아래 칠한 넓이 J, 넓이가 같은 높이 F_avg 직사각형과 너비 Δt를 바꾸는 손잡이, p-t 그래프와 Δp" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="impulse.js"></script>
+</body>
+</html>

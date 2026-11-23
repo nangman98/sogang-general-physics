@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단순 조화 운동 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 슬라이더 다섯 개가 두 개씩 한 줄에 들어가고 값 글자 폭이 바뀌어도 줄바꿈이 그대로이게 한다 */
+.bar input[type=range] { width: 110px; }
+#xmval, #kval, #mval, #bval, #phival { display: inline-block; min-width: 78px; }
+#tval { display: inline-block; min-width: 92px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="index.html">← 단순 조화 운동</a>
+<h1>단순 조화 운동 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{x(t) = x_m\cos(\omega t + \phi)}"></div></div>
+<p class="next"><a href="pendulum.html">다음 → 진자</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="마찰 없는 바닥 위에서 벽에 매인 코일 용수철 끝의 블록이 진동하는 모습, 블록의 속도 v와 가속도 a 화살표, 양 끝 자리 −x_m과 +x_m, 감쇠 상수가 0보다 크면 블록에 달린 날개가 잠긴 액체 통" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="xval"></div><div class="read" id="Tval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="xm">진폭 <span data-tex="x_m"></span> <input type="range" id="xm" min="0.02" max="0.2" step="0.01" value="0.1"> <span class="read" id="xmval"></span></label>
+<label for="phi">위상 상수 <span data-tex="\phi"></span> <input type="range" id="phi" min="-4" max="4" step="1" value="0"> <span class="read" id="phival"></span></label>
+<label for="k">용수철 상수 <span data-tex="k"></span> <input type="range" id="k" min="10" max="50" step="1" value="16"> <span class="read" id="kval"></span></label>
+<label for="m">질량 <span data-tex="m"></span> <input type="range" id="m" min="0.5" max="2" step="0.1" value="1"> <span class="read" id="mval"></span></label>
+<label for="b">감쇠 상수 <span data-tex="b"></span> <input type="range" id="b" min="0" max="1" step="0.05" value="0"> <span class="read" id="bval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 x-t, v-t, a-t 그래프, x-t 칸의 진폭 점선과 주기 T 표시"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="shm.js"></script>
+</body>
+</html>

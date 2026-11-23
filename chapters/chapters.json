@@ -52,7 +52,7 @@
   "11": {
     "ko": "구름, 돌림힘, 각운동량",
     "pages": ["torque.html"],
-    "sims": []
+    "sims": ["torque-sim.html"]
   },
   "13": {
     "ko": "중력",

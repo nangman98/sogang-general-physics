@@ -67,8 +67,10 @@ function setA([u, v]) {
   draw();
 }
 // 둘째 벡터의 머리(= 결과의 머리)를 옮긴다. b = 머리 − a, a − b 보기에서는 −b = 머리 − a.
+// 순서 바꾸기와 a − b 보기는 원점에서 b(또는 −b)를 그리므로 머리는 결과와 둘째 벡터가 모두 평면 안에 드는 곳으로 자른다.
 function setTip([u, v]) {
-  const t = [snap(u, STEP, -P.XL, P.XL), snap(v, STEP, -P.YL, P.YL)], s = sub(t, a);
+  const { XL, YL } = P;
+  const t = [snap(u, STEP, Math.max(-XL, a[0] - XL), Math.min(XL, a[0] + XL)), snap(v, STEP, Math.max(-YL, a[1] - YL), Math.min(YL, a[1] + YL))], s = sub(t, a);
   b = op() === 'add' ? s : [-s[0] + 0, -s[1] + 0];
   draw();
 }

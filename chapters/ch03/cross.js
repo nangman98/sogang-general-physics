@@ -17,8 +17,9 @@ const $ = id => document.getElementById(id);
 const MAX = 1.5, FLOOR = 2, START = { A: 1.5, al: 0, B: 1.2, be: 70, yaw: 240, pitch: 26 };
 let { A, al, B, be, yaw, pitch } = START;   // 크기와 x축에서 잰 방향각(도), 시점
 let P = null, G = null;   // 장면과 그래프. 화면 크기가 바뀌면 stage가 다시 만든다.
+let full = false;   // slider ϕ를 360에 놓았는가. 0°와 같은 자리지만 slider와 같게 360°로 읽고 그래프 오른쪽 끝에 찍는다.
 const order = () => ($('ba').checked ? 'ba' : 'ab');
-const phi = () => ccw(al, be);
+const phi = () => { const p = ccw(al, be); return full && p === 0 ? 360 : p; };
 
 // 3D 점 → 화면. z축이 위, 시점은 z축 둘레 yaw와 바닥 기울기 pitch.
 function project([x, y, z]) {
@@ -95,6 +96,7 @@ for (const e of ['pointerup', 'pointercancel']) svg.addEventListener(e, () => { 
 
 // 끈 뒤 slider를 맞추고 다시 그린다.
 function sync() {
+  full = false;
   $('a').value = A; $('b').value = B; $('phi').value = Math.round(phi());
   draw();
 }
@@ -163,7 +165,7 @@ function draw() {
 
 $('a').addEventListener('input', () => { A = Number($('a').value); draw(); });
 $('b').addEventListener('input', () => { B = Number($('b').value); draw(); });
-$('phi').addEventListener('input', () => { be = (al + Number($('phi').value)) % 360; draw(); });
+$('phi').addEventListener('input', () => { full = Number($('phi').value) === 360; be = (al + Number($('phi').value)) % 360; draw(); });
 for (const id of ['ab', 'ba']) $(id).addEventListener('change', draw);
 $('reset').addEventListener('click', () => { ({ A, al, B, be, yaw, pitch } = START); $('ab').checked = true; sync(); });
 sync();

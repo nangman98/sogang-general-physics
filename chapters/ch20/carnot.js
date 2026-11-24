@@ -20,7 +20,9 @@ const $ = id => document.getElementById(id);
 const C = () => carnot({ n, Va, Vb: Number($('Vb').value), TH: Number($('TH').value), TL: Number($('TL').value) });
 let tau = 0, S = null, G = null;
 const drag = { graphs: dragger($('graphs')) };
-const mols = (() => { let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647); return Array.from({ length: 24 }, () => ({ x: r(), y: r(), a: 2 * Math.PI * r(), s: 0.6 + 0.8 * r() })); })();
+// 분자 24개의 처음 자리와 방향. 처음으로(↺)를 누르면 같은 값으로 되돌린다.
+const seedMols = () => { let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647); return Array.from({ length: 24 }, () => ({ x: r(), y: r(), a: 2 * Math.PI * r(), s: 0.6 + 0.8 * r() })); };
+const mols = seedMols();
 
 // x 이상인 가장 작은 1·1.2·1.5·2·2.5·3·4·5·6·8 × 10^k 값(축 끝)
 function up(x) { const e = 10 ** Math.floor(Math.log10(x)); for (const d of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (d * e >= x * (1 - 1e-9)) return +(d * e).toPrecision(6); }
@@ -149,7 +151,8 @@ function buildGraph() {
       setSlider(s, best);
     });
   }
-  const dots = [PV, TS].map(() => el('circle', { r: 7.5 * qg, fill: COLOR.c, stroke: '#ffffff', 'stroke-width': 2.5 }));
+  // 상태 점은 끌지 않으므로 포인터를 받지 않는다(τ = 0에서 점 a의 손잡이를 덮지 않게).
+  const dots = [PV, TS].map(() => el('circle', { r: 7.5 * qg, fill: COLOR.c, stroke: '#ffffff', 'stroke-width': 2.5, 'pointer-events': 'none' }));
   Object.assign(G, { root, PV, TS, dots, c });
   draw();
 }
@@ -219,7 +222,7 @@ function moveMols(dt) {
 $('graphs').addEventListener('pointerup', () => { if (G?.fix) { G.fix = null; buildGraph(); } });
 clock({
   step(dt) { dt = Math.max(0, dt); tau += dt; if (S) moveMols(dt); draw(); return true; },   // 첫 프레임의 dt가 조금 음수일 수 있다
-  reset() { tau = 0; draw(); },
+  reset() { tau = 0; mols.splice(0, mols.length, ...seedMols()); draw(); },
 });
 for (const id of ['TH', 'TL', 'Vb']) $(id).addEventListener('input', buildGraph);
 draw();

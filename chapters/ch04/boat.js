@@ -93,9 +93,12 @@ function refit() {
   el('rect', { x: fx - 11 * K, y: Yb - 5 * K, width: 22 * K, height: sand + 20 * K, fill: '#b98048', stroke: '#6e4520', 'stroke-width': 1.5 }, S.decor);
   for (let i = 1; i < 4; i++) el('line', { x1: fx - 11 * K, y1: Yb - 5 * K + i * (sand + 20 * K) / 4, x2: fx + 11 * K, y2: Yb - 5 * K + i * (sand + 20 * K) / 4, stroke: '#6e4520', 'stroke-width': 1 }, S.decor);
   const fs = 13 * Math.sqrt(K), st = tickStep(s, 64 * K), yt = h - 22 * K;
+  S.ticks = [];   // 눈금 숫자. 장면 가장자리에 걸려 잘리는 숫자는 draw에서 숨긴다(잘린 50이 5로 읽힌다).
   for (let u = Math.ceil(uL / st) * st; u <= uR; u += st) {
     el('line', { x1: X(u), y1: yt - 7 * K, x2: X(u), y2: yt, stroke: '#4a5a3a', 'stroke-width': 1.5 }, S.decor);
-    el('text', { x: X(u), y: yt + 15 * K, 'text-anchor': 'middle', 'font-size': fs, fill: '#33402a' }, S.decor).textContent = minus(+u.toPrecision(6));
+    const e = el('text', { x: X(u), y: yt + 15 * K, 'text-anchor': 'middle', 'font-size': fs, fill: '#33402a' }, S.decor);
+    e.textContent = minus(+u.toPrecision(6));
+    S.ticks.push({ e, x: X(u), hw: e.getComputedTextLength() / 2 });
   }
   // 이름표(고정)
   S.tags.replaceChildren();
@@ -120,7 +123,9 @@ function draw() {
   // 물결은 강물에, 꾸밈은 강가에 붙어 있다. 기준틀 B에서는 강가가 −v_BA로 밀린다.
   const flow = inB ? 0 : s * b.BA[0] * tc, span = S.w + 240 * K;
   for (const q of S.waves) set(q.e, { transform: `translate(${(((q.x + flow + 120 * K) % span + span) % span - 120 * K).toFixed(1)},${q.y.toFixed(1)})` });
-  set(S.decor, { transform: `translate(${(inB ? -s * b.BA[0] * tc : 0).toFixed(1)},0)` });
+  const shift = inB ? -s * b.BA[0] * tc : 0;
+  set(S.decor, { transform: `translate(${shift.toFixed(1)},0)` });
+  for (const q of S.ticks ?? []) q.e.style.display = q.x + shift - q.hw < 2 || q.x + shift + q.hw > S.w - 2 ? 'none' : '';
   const col = inB ? COLOR.vel : COLOR.c, endX = X0 + s * vel[0] * b.time, endY = Yb - s * vel[1] * b.time;
   set(S.preview, { x1: X0, y1: Yb, x2: endX, y2: endY, stroke: col });
   set(S.trail, { x1: X0, y1: Yb, x2: X, y2: Y, stroke: col });

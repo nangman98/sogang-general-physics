@@ -26,7 +26,9 @@ stage($('scene'), k => {
   const K = Math.max(1, Math.min(1.8, h / 240)), RB = Math.min(0.13 * h, 0.13 * w);   // RB는 A = 0.04 m²일 때 공 반지름(px)
   // 세로 배치. 위로 1.5 LG(항력), 아래로 LG(중력)와 이름이 들어가게 공 중심 높이와 LG를 정한다.
   const LG = (h - 2 * RB - 34 * K - 16) / 2.5, cy = h - LG - RB - 8 - 4 * K;
-  const cx = Math.min(w - 80 - RB, Math.max(0.5 * w, RW + 30 + RB));   // 공은 읽기 칸 오른쪽, 눈금자 왼쪽
+  // RUL은 눈금자 띠 폭(px). 네 자리 이름(예 1200 m, 폭은 글자 크기 12√K의 약 3.3배)과 큰 눈금(11 px) 사이에 3 px가 남게 한다. 20 s 동안 가장 멀리 떨어져도 1300 m 아래다.
+  const RUL = Math.max(62, Math.ceil(20 + 40 * Math.sqrt(K)));
+  const cx = Math.min(w - RUL - 18 - RB, Math.max(0.5 * w, RW + 30 + RB));   // 공은 읽기 칸 오른쪽, 눈금자 왼쪽
   paints(el);
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#sky6)' });
   el('defs').innerHTML = `
@@ -40,11 +42,11 @@ stage($('scene'), k => {
     for (const [ex, ey, rx, ry] of [[0, 0, 34, 14], [-22, 4, 20, 11], [22, 5, 24, 11], [6, -9, 18, 12]]) el('ellipse', { cx: ex, cy: ey, rx, ry, fill: 'url(#cloud6)' }, g);
   }
   // 떨어진 거리 눈금자(오른쪽 끝). 놓은 자리가 0 m이고 공이 내려가는 만큼 위로 지나간다.
-  el('rect', { x: w - 62, y: 0, width: 62, height: h, fill: '#ffffff', 'fill-opacity': 0.55 });
-  el('line', { x1: w - 62, y1: 0, x2: w - 62, y2: h, stroke: '#9aa6b2', 'stroke-width': 1.2 });
+  el('rect', { x: w - RUL, y: 0, width: RUL, height: h, fill: '#ffffff', 'fill-opacity': 0.55 });
+  el('line', { x1: w - RUL, y1: 0, x2: w - RUL, y2: h, stroke: '#9aa6b2', 'stroke-width': 1.2 });
   const ruler = el('g');
   const ball = el('g');
-  S = { el, set, toSvg: k.toSvg, K, w, h, cx, cy, RB, LG, KF: LG / (M_MAX * G), PX: 3 * K, TH, clouds, ruler, ball,
+  S = { el, set, toSvg: k.toSvg, K, w, h, RUL, cx, cy, RB, LG, KF: LG / (M_MAX * G), PX: 3 * K, TH, clouds, ruler, ball,
     AR: { D: bigArrow(k, COLOR.b, { bw: 8 * K, hl: 18 * K, hw: 22 * K }), g: bigArrow(k, COLOR.b, { bw: 8 * K, hl: 18 * K, hw: 22 * K }),
       v: bigArrow(k, COLOR.vel, { bw: 6 * K, hl: 15 * K, hw: 18 * K }) },
     LB: { D: sym(k, COLOR.b, 'D', '', 20 * K), g: sym(k, COLOR.b, 'F', 'g', 20 * K), v: sym(k, COLOR.vel, 'v', '', 20 * K) } };
@@ -105,7 +107,7 @@ function draw() {
   S.ruler.replaceChildren();
   for (let n = Math.max(0, Math.ceil((y - cy / PX) / 5) * 5); n <= y + (h - cy) / PX; n += 5) {
     const Y = cy + (n - y) * PX, big = n % 20 === 0;
-    el('line', { x1: w - 62, y1: Y, x2: w - 62 + (big ? 11 : 6), y2: Y, stroke: '#5d6b78', 'stroke-width': big ? 2 : 1.2 }, S.ruler);
+    el('line', { x1: w - S.RUL, y1: Y, x2: w - S.RUL + (big ? 11 : 6), y2: Y, stroke: '#5d6b78', 'stroke-width': big ? 2 : 1.2 }, S.ruler);
     if (big) el('text', { x: w - 5, y: Y + 5, 'text-anchor': 'end', 'font-size': 12 * Math.sqrt(K), fill: '#3d4954' }, S.ruler).textContent = `${n} m`;
   }
   // 항력 D(공 위에서 위로)와 중력 F_g(공 아래에서 아래로). 같은 배율 KF(px/N)이다.

@@ -178,7 +178,9 @@ function draw() {
   el('polyline', { points: [[0, 0], [L, fb(L)], [HX, fb(L)]].map(([x, v]) => `${gx(x).toFixed(1)},${gy(v).toFixed(1)}`).join(' '), fill: 'none', stroke: COLOR.c, 'stroke-width': 3 }, G2);
   el('line', { x1: gx0, y1: gy(q), x2: gx1, y2: gy(q), stroke: COLOR.b, 'stroke-width': 2, 'stroke-dasharray': '7 5' }, G2);
   const t1 = sym(el, COLOR.c, 'F', 'b', 17 * K, G2); set(t1, { x: gx(HX) - 20 * K, y: gy(fb(L)) + (q > fb(L) ? 24 : -10) * K });
-  const t2 = sym(el, COLOR.b, 'F', 'g', 17 * K, G2); set(t2, { x: gx(HX) - 20 * K, y: gy(q) + (q > fb(L) ? -10 : 24) * K });
+  // F_g 이름은 F_b 선과 반대쪽에 둔다. 아래에 둘 자리가 그래프 칸 밖(가벼운 블록)이면 위에 둔다(가로축 숫자, 이름과 겹치지 않게).
+  const yg = q > fb(L) || gy(q) + 24 * K > gy1 - 4 ? gy(q) - 10 * K : gy(q) + 24 * K;
+  const t2 = sym(el, COLOR.b, 'F', 'g', 17 * K, G2); set(t2, { x: gx(HX) - 20 * K, y: yg });
   const hx = Math.max(0, Math.min(HX, st.h)), ny = gy(st.Fb);
   if (st.T > 0.05) {
     el('line', { x1: gx(hx), y1: ny, x2: gx(hx), y2: gy(q), stroke: '#555555', 'stroke-width': 1.5 }, G2);

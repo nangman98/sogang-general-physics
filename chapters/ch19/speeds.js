@@ -149,9 +149,9 @@ function draw() {
     G.glabs[i].setAttribute('x', (X + side * 15 * q).toFixed(1)); G.glabs[i].setAttribute('y', (P.B - (i ? 56 : 34) * q).toFixed(1));
     G.glabs[i].setAttribute('text-anchor', side > 0 ? 'start' : 'end');
   });
-  // 세 속력의 세로 점선. 봉우리 위 한 줄에 이름을 나란히 달고 점선을 그 이름까지 꺾어 잇는다.
+  // 세 속력의 세로 점선. 봉우리 위 한 줄에 이름을 나란히 달고 점선을 그 이름까지 꺾어 잇는다. 낮은 온도에서도 v_P 이름이 칸 왼쪽 테두리에 걸리지 않게 한다.
   const sv = [vprob(Tk, M), vavg(Tk, M), vrms(Tk, M)], top = P.gy(1e3 * maxwell(sv[0], Tk, M)), row = Math.max(P.T + 22 * Kg, top - 30 * Kg);
-  const gap = 40 * Kg, mid = P.gx(sv[1]);
+  const gap = 40 * Kg, mid = Math.max(P.gx(sv[1]), P.L + gap + 16 * Kg);
   sv.forEach((v, i) => {
     const X = P.gx(v), lx = mid + (i - 1) * gap;
     G.lines[i].setAttribute('points', `${X.toFixed(1)},${P.B} ${X.toFixed(1)},${(top - 6 * Kg).toFixed(1)} ${lx.toFixed(1)},${(row + 5 * Kg).toFixed(1)}`);

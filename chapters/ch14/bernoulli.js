@@ -212,7 +212,7 @@ const ck = clock({
     draw();
     return t < tEnd;
   },
-  reset() { t = 0; draw(); },
+  reset() { t = 0; seed(); draw(); },   // 추적 점도 처음 자리로
   ended: () => t >= tEnd - 1e-9,
 });
 const xRate = x => vAt(x) / Math.sqrt(1 + shape.slope(x) ** 2);

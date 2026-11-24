@@ -24,8 +24,14 @@ const shots = p => Math.round(p / P_PER);   // 피스톤 위 알갱이 수
 let S = null, G = null;
 const drag = { scene: dragger($('scene')), graphs: dragger($('graphs')) };
 // 분자 30개. 위치는 기체 칸 안의 비율, 방향은 각도, 속력 배수는 0.6–1.4.
-const rand = rng(11);
-const mols = Array.from({ length: 30 }, () => ({ x: rand(), y: rand(), a: 2 * Math.PI * rand(), s: 0.6 + 0.8 * rand() }));
+// ↺를 누르면 같은 씨앗으로 다시 뽑아 처음 자리에 놓는다.
+const mols = [];
+function placeMols() {
+  const rand = rng(11);
+  mols.length = 0;
+  for (let i = 0; i < 30; i++) mols.push({ x: rand(), y: rand(), a: 2 * Math.PI * rand(), s: 0.6 + 0.8 * rand() });
+}
+placeMols();
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h, 0.75 * w) / 240, 1, 1.8), q = Math.sqrt(K);
@@ -146,7 +152,7 @@ function moveMols(dt) {
   }
 }
 
-function reset() { vol = Vi; $('V').value = Vi; draw(); }
+function reset() { vol = Vi; $('V').value = Vi; placeMols(); draw(); }
 clock({
   step(dt) {
     dt = Math.max(0, dt);   // 첫 프레임의 dt가 조금 음수일 수 있다

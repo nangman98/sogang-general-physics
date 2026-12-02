@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="RC 회로">
+<title>RC 회로 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>RC 회로 (RC circuit)</h1>
+<div class="cols">
+<div>
+<p>처음에 전하가 없는 전기용량 <span data-tex="C"></span>의 축전기를 저항 <span data-tex="R"></span>, 기전력 <span data-tex="\mathscr{E}"></span>인 이상적인 전지와 직렬로 이으면 <b class="k">RC 직렬 회로 (RC series circuit)</b>가 되어 축전기가 충전된다. 고리 법칙에서 나온 충전 방정식 <span data-tex="R\,dq/dt + q/C = \mathscr{E}"></span> (27.4.3)을 <span data-tex="t = 0"></span>에서 <span data-tex="q = 0"></span>인 조건으로 풀면 다음과 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{q = C\mathscr{E}\left(1 - e^{-t/RC}\right)}"></div><span class="eq-no">(27.4.4)</span></div>
+<ul class="pts">
+<li><span data-tex="RC"></span>는 시간 차원을 가지며 <b class="k">용량 시간 상수 (capacitive time constant)</b> <span data-tex="\tau = RC"></span> (27.4.7)라 한다. <span data-tex="t = \tau"></span>일 때 전하는 최종값 <span data-tex="C\mathscr{E}"></span>의 63%다 (27.4.8).</li>
+<li>충전 전류 <span data-tex="i = (\mathscr{E}/R)\,e^{-t/RC}"></span> (27.4.5)는 <span data-tex="\mathscr{E}/R"></span>에서 0으로 준다. 충전을 막 시작한 축전기는 도선처럼, 오래 지난 축전기는 끊어진 도선처럼 행동한다.</li>
+<li>충전된 축전기를 저항으로만 이으면 <span data-tex="q = q_0e^{-t/RC}"></span> (27.4.10)로 방전하고 <span data-tex="t = \tau"></span>일 때 처음 전하의 약 37%가 남는다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f3_rc.svg" alt="(a) 기전력 ℰ인 전지, 스위치 S, 저항 R, 축전기 C의 회로, 스위치를 a에 닫으면 충전되고 b에 닫으면 방전 (b) 충전하는 동안 전하 q가 Cℰ에 다가가는 곡선과 시간 상수 τ"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="앙페르 법칙">
+<title>앙페르 법칙 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>앙페르 법칙 (Ampere's law)</h1>
+<div class="cols">
+<div>
+<p>전류 분포에 대칭이 있으면 <b class="k">앙페르 법칙 (Ampere's law)</b>으로 자기장을 훨씬 쉽게 구한다. 왼쪽은 <b class="k">앙페르 고리 (Amperian loop)</b>라 부르는 닫힌 고리를 따라 <span data-tex="\vec B\cdot d\vec s"></span>를 적분한 값이고 <span data-tex="i_{enc}"></span>는 고리가 둘러싼 알짜 전류다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\oint\vec B\cdot d\vec s = \mu_0 i_{enc}}"></div><span class="eq-no">(29.3.1)</span></div>
+<ul class="pts">
+<li>오른손 손가락을 적분 방향으로 고리에 감았을 때 엄지 쪽으로 지나는 전류는 +, 반대쪽은 −로 센다. 그림에서는 <span data-tex="i_{enc} = i_1 - i_2"></span>다.</li>
+<li>고리 밖 전류 <span data-tex="i_3"></span>도 고리 위 자기장에 보태지만 고리를 한 바퀴 도는 적분에서 그 몫은 상쇄된다.</li>
+<li>반지름 <span data-tex="R"></span>인 긴 직선 도선에 전류 <span data-tex="i"></span>가 고르게 흐르면 자기장은 도선 밖에서 <span data-tex="B = \mu_0 i/2\pi r"></span> (29.3.4), 안에서 <span data-tex="B = (\mu_0 i/2\pi R^2)\,r"></span> (29.3.7)이다. 그래서 중심에서 0이고 표면에서 가장 크다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f3_ampere.svg" alt="나오는 전류 i_1과 들어가는 전류 i_2를 둘러싸고 나오는 전류 i_3은 둘러싸지 않는 앙페르 고리와 반시계 적분 방향, 고리 위 요소 ds와 자기장 B 사이의 각 θ"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

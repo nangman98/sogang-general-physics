@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="직렬 RLC 회로">
+<title>직렬 RLC 회로 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>직렬 RLC 회로 (series RLC circuit)</h1>
+<div class="cols">
+<div>
+<p>저항, 축전기, 인덕터를 직렬로 이은 회로에 <span data-tex="\mathcal{E} = \mathcal{E}_m\sin\omega_d t"></span>를 걸면 세 소자에 같은 전류 <span data-tex="i = I\sin(\omega_d t - \phi)"></span>가 흐른다. 기전력 위상자 <span data-tex="\mathcal{E}_m"></span>은 세 전위차 위상자 <span data-tex="V_R"></span>, <span data-tex="V_L"></span>, <span data-tex="V_C"></span>의 벡터 합이고 여기서 전류 진폭이 나온다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{I = \dfrac{\mathcal{E}_m}{\sqrt{R^2 + (\omega_d L - 1/\omega_d C)^2}}}"></div><span class="eq-no">(31.4.9)</span></div>
+<ul class="pts">
+<li>분모는 <b class="k">임피던스 (impedance)</b> <span data-tex="Z = \sqrt{R^2 + (X_L - X_C)^2}"></span> (31.4.7)이고 <span data-tex="I = \mathcal{E}_m/Z"></span> (31.4.8)다.</li>
+<li>위상 상수는 <span data-tex="\tan\phi = (X_L - X_C)/R"></span> (31.4.11)이다. <span data-tex="X_L \gt X_C"></span>이면 전류가 기전력보다 뒤지고 <span data-tex="X_C \gt X_L"></span>이면 앞선다.</li>
+<li><span data-tex="\omega_d = \omega = 1/\sqrt{LC}"></span> (31.4.13)이면 <b class="k">공명 (resonance)</b>이 일어나 <span data-tex="I"></span>가 최대 <span data-tex="\mathcal{E}_m/R"></span>이 된다. <span data-tex="R"></span>이 클수록 공명 곡선의 봉우리는 낮고 넓다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f3_rlc.svg" alt="(a) 전류 위상자 I와 같은 방향의 V_R, 그에 수직인 V_L − V_C, 두 위상자의 합인 기전력 위상자 ℰ_m과 I 사이의 위상 상수 ϕ (b) 저항만 다른 세 회로의 전류 진폭 I를 구동 각진동수 ω_d에 따라 그린 공명 곡선, ω_d = ω에서 봉우리가 있고 R이 클수록 낮고 넓다"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

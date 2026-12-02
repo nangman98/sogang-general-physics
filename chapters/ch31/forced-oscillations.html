@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="강제 진동">
+<title>강제 진동 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>강제 진동 (forced oscillations)</h1>
+<div class="cols">
+<div>
+<p>교류 기전력 <span data-tex="\mathcal{E} = \mathcal{E}_m\sin\omega_d t"></span> (31.3.1)를 회로에 이으면 전하, 전위차, 전류는 회로의 고유 각진동수와 상관없이 <b class="k">구동 각진동수 (driving angular frequency)</b> <span data-tex="\omega_d"></span>로 진동하고 이를 <b class="k">강제 진동 (forced oscillations)</b>이라 한다. 전류는 기전력과 위상이 다를 수 있어 <b class="k">위상 상수 (phase constant)</b> <span data-tex="\phi"></span>를 넣어 쓴다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{i = I\sin(\omega_d t - \phi)}"></div><span class="eq-no">(31.3.2)</span></div>
+<ul class="pts">
+<li>저항에서는 <span data-tex="\phi = 0"></span>이고 <span data-tex="V_R = I_RR"></span> (31.3.6)이다. 전류와 전위차를 나타내는 <b class="k">위상자 (phasor)</b>는 각속력 <span data-tex="\omega_d"></span>로 함께 돌고 길이는 진폭, 세로축 사영은 순간값이다.</li>
+<li>축전기에서는 전류가 전위차보다 90° 앞서고 <span data-tex="V_C = I_CX_C"></span> (31.3.15)다. <b class="k">용량 리액턴스 (capacitive reactance)</b>는 <span data-tex="X_C = 1/\omega_d C"></span> (31.3.12)다.</li>
+<li>인덕터에서는 전류가 전위차보다 90° 뒤지고 <span data-tex="V_L = I_LX_L"></span> (31.3.25)이다. <b class="k">유도 리액턴스 (inductive reactance)</b>는 <span data-tex="X_L = \omega_d L"></span> (31.3.22)다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f2_phasors.svg" alt="각속력 ω_d로 반시계 방향으로 도는 전위차 위상자 V와 전류 위상자 I. (a) 저항에서는 두 위상자가 겹쳐 돈다 (b) 축전기에서는 I_C가 V_C보다 90° 앞선다 (c) 인덕터에서는 I_L이 V_L보다 90° 뒤진다"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

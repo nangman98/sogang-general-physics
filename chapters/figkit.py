@@ -7,7 +7,10 @@ import pathlib
 
 INK, GRAY, LIGHT, FORCE, VEL, ACC, CRIMSON, NOTE = '#1a1a1a', '#8a8a8a', '#d0d0d0', '#D55E00', '#0072B2', '#CC79A7', '#840025', '#555555'
 SYM = 'font-family="Times New Roman, STIX Two Text, serif" font-style="italic"'
-MARK = {'ink': INK, 'gray': GRAY, 'f': FORCE, 'v': VEL, 'a': ACC, 'c': CRIMSON}
+# 일반물리 II(21장부터) 색. 05_디자인_기준.md 규칙대로 선과 화살표는 다섯 색, 전하는 채움 전용 색에 검정 테두리.
+# 전기장 초록(I의 운동량 색), 자기장 보라(I의 가속도 색), 양전하 주황 채움, 음전하 하늘 채움. 2026-12-02 [잠정]
+EFLD, BFLD, QPOS, QNEG = '#009E73', '#CC79A7', '#E69F00', '#56B4E9'
+MARK = {'ink': INK, 'gray': GRAY, 'f': FORCE, 'v': VEL, 'a': ACC, 'c': CRIMSON, 'e': EFLD, 'b': BFLD}
 
 
 def V(name, sub=''):
@@ -93,3 +96,12 @@ def spring(x0, x1, y, coils=8, amp=10):
         pts.append((x0 + 10 + (x1 - x0 - 20) * i / n, y + (amp if i % 2 else -amp)))
     pts += [(x1 - 10, y), (x1, y)]
     return poly(pts, INK, 1.8)
+
+
+def charge(cx, cy, r=14, sign=1, label=None):
+    """점전하. sign 1이면 양전하(주황 채움, +), -1이면 음전하(하늘 채움, −). label은 옆에 붙일 기호."""
+    fill, s = (QPOS, '+') if sign > 0 else (QNEG, '−')
+    out = [circle(cx, cy, r, fill, INK, 1.2), text(cx, cy + r * 0.42, s, size=round(r * 1.3), weight='700')]
+    if label:
+        out.append(text(cx + r + 6, cy - r + 2, label, 'start', size=18))
+    return ''.join(out)

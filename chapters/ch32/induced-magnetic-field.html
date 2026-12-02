@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="유도 자기장">
+<title>유도 자기장 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>유도 자기장 (induced magnetic field)</h1>
+<div class="cols">
+<div>
+<p>바뀌는 자기 선속이 전기장을 유도하듯이 바뀌는 전기 선속 <span data-tex="\Phi_E"></span>도 자기장을 유도한다. 원형 평행판 축전기를 일정한 전류 <span data-tex="i"></span>로 충전하면 판 사이 전기장이 커지는 동안 판 사이와 판 바깥에 중심축을 둘러싼 원형 자기장이 생기고 그 관계는 다음과 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\oint\vec B\cdot d\vec s = \mu_0\varepsilon_0\dfrac{d\Phi_E}{dt}}"></div><span class="eq-no">(32.2.2)</span></div>
+<ul class="pts">
+<li>이 식이 <b class="k">맥스웰 유도 법칙 (Maxwell's law of induction)</b>이다. 패러데이 법칙 <span data-tex="\oint\vec E\cdot d\vec s = -d\Phi_B/dt"></span> (32.2.1)와 달리 − 부호가 없어서 비슷한 상황에서 유도 전기장과 유도 자기장의 방향이 반대다.</li>
+<li>앙페르 법칙과 합친 <b class="k">앙페르–맥스웰 법칙 (Ampere–Maxwell law)</b>은 <span data-tex="\oint\vec B\cdot d\vec s = \mu_0\varepsilon_0\,d\Phi_E/dt + \mu_0 i_{enc}"></span> (32.2.4)다. 전류만 있으면 앙페르 법칙, 전기 선속 변화만 있으면 맥스웰 유도 법칙이 된다.</li>
+<li><span data-tex="i_d = \varepsilon_0\,d\Phi_E/dt"></span> (32.3.1)를 <b class="k">변위 전류 (displacement current)</b>라 한다. 충전 중인 축전기에서는 <span data-tex="i_d = i"></span> (32.3.6)라 실제 전류가 판 사이를 이어서 흐르는 것처럼 다루지만 전하가 판 사이를 건너지는 않는다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f1_capacitor.svg" alt="(a) 전류 i로 충전 중인 원형 평행판 축전기의 옆모습, 판 사이 전기장 E, 판 사이 점 1과 판 바깥 점 2 (b) 판 사이에서 본 판, 종이 면으로 들어가며 커지는 E, 반지름 r인 원 위 네 점에서 원에 접하는 유도 자기장 B"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

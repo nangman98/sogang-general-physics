@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="LC 진동">
+<title>LC 진동 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>LC 진동 (LC oscillations)</h1>
+<div class="cols">
+<div>
+<p>충전된 축전기 <span data-tex="C"></span>를 인덕터 <span data-tex="L"></span>에 이으면 전하, 전류, 전위차가 사인 꼴로 진동한다. 축전기의 전기장과 인덕터의 자기장이 번갈아 진동하는 이 현상을 <b class="k">전자기 진동 (electromagnetic oscillations)</b>이라 하고 저항이 없는 LC 회로의 각진동수는 다음과 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\omega = \dfrac{1}{\sqrt{LC}}}"></div><span class="eq-no">(31.1.4)</span></div>
+<ul class="pts">
+<li>전기 에너지 <span data-tex="U_E = q^2/2C"></span> (31.1.1)와 자기 에너지 <span data-tex="U_B = Li^2/2"></span> (31.1.2)는 한쪽이 최대일 때 다른 쪽이 0이고 그 합은 일정하다.</li>
+<li>전하는 <span data-tex="q = Q\cos(\omega t + \phi)"></span> (31.1.12)로 진동한다. 용수철에 매단 블록과 같은 꼴로 <span data-tex="q"></span>는 <span data-tex="x"></span>, <span data-tex="1/C"></span>는 <span data-tex="k"></span>, <span data-tex="i"></span>는 <span data-tex="v"></span>, <span data-tex="L"></span>은 <span data-tex="m"></span>에 대응한다.</li>
+<li>저항 <span data-tex="R"></span>이 있으면 에너지가 열에너지로 빠져나가 전하는 <span data-tex="q = Qe^{-Rt/2L}\cos(\omega' t + \phi)"></span> (31.2.4)로 진폭이 지수적으로 줄며 진동한다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f1_lc.svg" alt="인덕터 L과 축전기 C로 된 회로의 두 순간. (a) 축전기 전하가 가장 많고 전류가 0이며 에너지가 모두 전기 에너지 U_E (b) 축전기 전하가 0이고 전류 i가 가장 크며 에너지가 모두 인덕터 자기장의 자기 에너지 U_B"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

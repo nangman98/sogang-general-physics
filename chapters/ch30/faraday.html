@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="패러데이 법칙">
+<title>패러데이 법칙 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>패러데이 유도 법칙 (Faraday's law of induction)</h1>
+<div class="cols">
+<div>
+<p>넓이 <span data-tex="A"></span>를 지나는 <b class="k">자기 선속 (magnetic flux)</b>은 <span data-tex="\Phi_B = \int\vec B\cdot d\vec A"></span> (30.1.1)이고 단위는 웨버(<span data-tex="1\ \mathrm{Wb} = 1\ \mathrm{T\cdot m^2}"></span>)다. 도체 고리를 지나는 자기 선속이 바뀌면 고리에 <b class="k">유도 기전력 (induced emf)</b>과 <b class="k">유도 전류 (induced current)</b>가 생기고 기전력의 크기는 선속이 바뀌는 빠르기와 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\mathcal{E} = -\dfrac{d\Phi_B}{dt}}"></div><span class="eq-no">(30.1.4)</span></div>
+<ul class="pts">
+<li>선속은 고리 안 자기장의 크기, 자기장 안에 든 고리의 넓이, 자기장과 고리 면 사이의 각 가운데 하나만 바뀌어도 바뀐다. 촘촘히 감은 <span data-tex="N"></span>바퀴 코일에서는 <span data-tex="\mathcal{E} = -N\,d\Phi_B/dt"></span> (30.1.5)다.</li>
+<li><b class="k">렌츠 법칙 (Lenz's law)</b>에 따라 유도 전류는 자신이 만드는 자기장이 그 전류를 일으킨 선속 변화를 거스르는 방향으로 흐르고 식의 − 부호가 이 거스름을 나타낸다.</li>
+<li>자석의 N극이 다가오면 고리를 아래로 지나는 선속이 늘어 유도 전류는 위를 향하는 자기장 <span data-tex="\vec B_{ind}"></span>를 만든다. 자석이 멀어지면 <span data-tex="\vec B_{ind}"></span>는 <span data-tex="\vec B"></span>와 같은 방향이다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f1_lenz.svg" alt="N극을 아래로 한 막대자석이 속도 v로 도체 고리에 다가갈 때 고리를 아래로 지나는 자기장 B, 고리를 도는 유도 전류 i와 고리 안에서 위를 향하는 유도 자기장 B_ind"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="점유 상태 밀도">
+<title>점유 상태 밀도 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>점유 상태 밀도 (density of occupied states)</h1>
+<div class="cols">
+<div>
+<p>단위 부피의 시료에서 에너지가 <span data-tex="E"></span>와 <span data-tex="E + dE"></span> 사이인 상태의 수가 <span data-tex="N(E)\,dE"></span>이고 <span data-tex="N(E)"></span>를 <b class="k">상태 밀도 (density of states)</b>라 한다. 상태마다 점유 확률을 곱하면 전자가 실제로 찬 상태의 분포인 <b class="k">점유 상태 밀도 (density of occupied states)</b>가 된다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{N_{\text{o}}(E) = N(E)\,P(E)}"></div><span class="eq-no">(41.1.7)</span></div>
+<ul class="pts">
+<li>상태 밀도는 <span data-tex="N(E) = \dfrac{8\sqrt2\,\pi m^{3/2}}{h^3}E^{1/2}"></span> (41.1.5)로 에너지가 높을수록 커진다. 상태의 수만 셀 뿐 전자가 찼는지는 말하지 않고 시료의 모양, 온도, 성분과 상관없다.</li>
+<li><span data-tex="T = 0"></span> K에서는 <span data-tex="E_{\text{F}}"></span>까지의 상태가 모두 차 있어 <span data-tex="N_{\text{o}}(E)"></span> 곡선 아래 넓이가 <b class="k">전도 전자 (conduction electrons)</b>의 수 밀도 <span data-tex="n"></span>이다 (41.1.8).</li>
+<li>이 넓이에서 <span data-tex="E_{\text{F}} = 0.121\,h^2 n^{2/3}/m"></span> (41.1.9)을 얻는다. 전도 전자의 수 밀도 <span data-tex="n"></span>만 알면 금속의 페르미 에너지를 구한다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f2_occupied_states.svg" alt="T = 0에서 점유 상태 밀도 N_o(E)는 상태 밀도 N(E)와 점유 확률 P(E)의 곱이다. 왼쪽 N_o(E)는 E_F까지만 √E 꼴로 커지고 그 아래 칠한 넓이가 n, 가운데 N(E)는 √E 꼴 곡선, 오른쪽 P(E)는 E_F에서 1에서 0으로 떨어지는 계단"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

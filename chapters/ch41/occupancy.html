@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="점유 확률">
+<title>점유 확률 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>점유 확률 (occupancy probability)</h1>
+<div class="cols">
+<div>
+<p>금속에서 에너지 <span data-tex="E"></span>인 준위가 전자로 차 있을 확률이 <b class="k">점유 확률 (occupancy probability)</b> <span data-tex="P(E)"></span>이다. 온도 <span data-tex="T"></span>에서 이 확률은 <b class="k">페르미–디랙 통계 (Fermi–Dirac statistics)</b>를 따른다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{P(E) = \dfrac{1}{e^{(E - E_{\text{F}})/kT} + 1}}"></div><span class="eq-no">(41.1.6)</span></div>
+<ul class="pts">
+<li><b class="k">페르미 에너지 (Fermi energy)</b> <span data-tex="E_{\text{F}}"></span>는 0 K에서 전자가 찬 가장 높은 준위의 에너지다. <span data-tex="T = 0"></span> K이면 <span data-tex="E_{\text{F}}"></span> 아래 준위는 모두 차 있고 (<span data-tex="P = 1"></span>) 위 준위는 모두 비어 있다 (<span data-tex="P = 0"></span>).</li>
+<li>온도가 올라가도 바뀌는 것은 <span data-tex="E_{\text{F}}"></span> 근처 준위의 점유뿐이다. 열에너지 <span data-tex="kT"></span>가 작아 <span data-tex="E_{\text{F}}"></span> 가까이 있는 전자만 비어 있는 위 준위로 올라간다.</li>
+<li><span data-tex="E = E_{\text{F}}"></span>이면 온도와 상관없이 <span data-tex="P = 0.5"></span>다. 그래서 페르미 에너지를 점유 확률이 0.5인 상태의 에너지로 정의하기도 한다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f1_occupancy.svg" alt="(a) T = 0에서 점유 확률 P(E)는 페르미 에너지 E_F까지 1이고 그 위에서 0인 계단, (b) T > 0에서는 E_F 근처에서만 매끄럽게 1에서 0으로 내려가며 E = E_F에서 0.5"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="저항 연결">
+<title>저항 연결 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>저항의 병렬연결과 직렬연결 (resistances in parallel and in series)</h1>
+<div class="cols">
+<div>
+<p><b class="k">병렬 (in parallel)</b>로 연결한 저항은 모두 같은 전위차 <span data-tex="V"></span>를 받고 각 저항의 전류는 <span data-tex="V/R_j"></span>다. 이 전류들의 합이 전체 전류이므로 같은 <span data-tex="V"></span>와 같은 전체 전류를 갖는 <b class="k">등가 저항 (equivalent resistance)</b>은 다음과 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{R_\text{eq}} = \sum_{j=1}^{n}\dfrac{1}{R_j}}"></div><span class="eq-no">(27.2.7)</span></div>
+<ul class="pts">
+<li>전류를 더할 때 쓰는 <b class="k">접합점 법칙 (junction rule)</b>은 한 접합점으로 들어오는 전류의 합이 나가는 전류의 합과 같다는 것이고 전하 보존에서 나온다.</li>
+<li><b class="k">직렬 (in series)</b>로 연결한 저항은 모두 같은 전류 <span data-tex="i"></span>가 흐르고 각 전위차의 합이 전체 전위차다. 등가 저항은 <span data-tex="R_\text{eq} = \sum_{j=1}^{n} R_j"></span> (27.1.7)이다.</li>
+<li>병렬 등가 저항은 어느 저항보다 작고 직렬 등가 저항은 어느 저항보다 크다. 두 저항의 병렬이면 <span data-tex="R_\text{eq} = R_1R_2/(R_1 + R_2)"></span> (27.2.8)이다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f2_resistors.svg" alt="(a) 기전력 ℰ인 전지에 병렬로 이은 저항 R_1, R_2, R_3와 전체 전류 i, 가지 전류 i_1, i_2, i_3 (b) 같은 전지에 직렬로 이은 저항 R_1, R_2, R_3와 전류 i"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

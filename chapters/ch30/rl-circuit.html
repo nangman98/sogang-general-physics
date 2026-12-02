@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="RL 회로">
+<title>RL 회로 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>RL 회로 (RL circuits)</h1>
+<div class="cols">
+<div>
+<p>코일의 전류 <span data-tex="i"></span>가 바뀌면 그 코일 자체에 <b class="k">자체 유도 기전력 (self-induced emf)</b> <span data-tex="\mathcal{E}_L = -L\,di/dt"></span> (30.5.3)이 생긴다. <span data-tex="L = N\Phi_B/i"></span> (30.4.1)는 <b class="k">인덕턴스 (inductance)</b>다. 저항 <span data-tex="R"></span>과 인덕터 <span data-tex="L"></span>이 있는 회로에 기전력 <span data-tex="\mathcal{E}"></span>를 넣으면 <span data-tex="\mathcal{E}_L"></span>이 전류의 증가를 거슬러 전류가 서서히 커진다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{i = \dfrac{\mathcal{E}}{R}\left(1 - e^{-t/\tau_L}\right)}"></div><span class="eq-no">(30.6.6)</span></div>
+<ul class="pts">
+<li><b class="k">유도 시간 상수 (inductive time constant)</b> <span data-tex="\tau_L = L/R"></span> (30.6.7)는 전류가 평형값 <span data-tex="\mathcal{E}/R"></span>의 약 63 %에 이르는 시간이다 (30.6.8).</li>
+<li>처음에 인덕터는 전류의 변화를 거스르고 오랜 시간이 지나면 보통 도선처럼 행동한다.</li>
+<li>스위치를 b로 돌려 기전력을 빼면 전류는 <span data-tex="i = i_0e^{-t/\tau_L}"></span> (30.6.10)로 같은 시간 상수에 따라 준다. 전류 <span data-tex="i"></span>가 흐르는 인덕터의 자기장에는 에너지 <span data-tex="U_B = \tfrac12 Li^2"></span> (30.7.4)이 저장된다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f3_rl.svg" alt="기전력 ℰ, 스위치 S의 접점 a와 b, 저항 R, 인덕터 L로 이루어진 RL 회로와 스위치를 a에 닫은 뒤 전류 i가 시간 상수 τ_L로 ℰ/R에 다가가는 그래프"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

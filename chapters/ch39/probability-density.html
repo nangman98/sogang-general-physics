@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="card-title" content="확률 밀도">
+<title>확률 밀도 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page two">
+<a class="back" href="../../index.html">← 목차</a>
+<h1>갇힌 전자의 확률 밀도 (probability density)</h1>
+<div class="cols">
+<div>
+<p>무한 우물에 갇힌 전자의 파동 함수는 <span data-tex="\psi_n(x) = A\sin(n\pi x/L)"></span> (39.2.1)이고 우물 밖에서는 0이다. 위치 <span data-tex="x"></span> 둘레 폭 <span data-tex="dx"></span>에서 전자를 검출할 확률은 <span data-tex="\psi_n^2(x)\,dx"></span> (39.2.2)이고 <b class="k">확률 밀도 (probability density)</b>는 다음과 같다.</p>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\psi_n^2(x) = A^2\sin^2\!\left(\dfrac{n\pi}{L}x\right),\quad n = 1, 2, 3, \dots}"></div><span class="eq-no">(39.2.3)</span></div>
+<ul class="pts">
+<li>고전 물리라면 우물 어디서나 검출 확률이 같다. 실제로 <span data-tex="n = 2"></span>인 전자는 우물의 1/4과 3/4 지점에서 가장 잘 검출되고 가운데와 양 벽에서는 거의 검출되지 않는다.</li>
+<li>전자는 우물 어딘가에 반드시 있으므로 <span data-tex="\int_{-\infty}^{\infty}\psi_n^2(x)\,dx = 1"></span> (39.2.5)이고 여기서 <span data-tex="A = \sqrt{2/L}"></span>을 얻는다. 이 과정이 <b class="k">정규화 (normalization)</b>다.</li>
+<li><span data-tex="n"></span>이 커질수록 검출 확률이 우물 전체에 고르게 퍼져 고전 물리의 예측에 가까워진다. 이것이 <b class="k">대응 원리 (correspondence principle)</b>다.</li>
+</ul>
+</div>
+<div class="fig"><img src="fig/f2_probability.svg" alt="폭 L인 무한 우물에 갇힌 전자의 확률 밀도 ψₙ²(x). 위에서부터 n = 1, 2, 3, 15이고 양 벽에서 0이며 n이 클수록 봉우리가 촘촘해 고르게 퍼진다"></div>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+</body>
+</html>

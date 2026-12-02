@@ -93,5 +93,110 @@
     "ko": "엔트로피와 열역학 제2법칙",
     "pages": ["index.html", "carnot-engine.html"],
     "sims": ["entropy-sim.html", "carnot-sim.html"]
+  },
+  "21": {
+    "ko": "쿨롱 법칙",
+    "pages": ["coulomb.html", "superposition.html"],
+    "sims": []
+  },
+  "22": {
+    "ko": "전기장",
+    "pages": ["point-charge.html", "dipole.html", "charge-in-field.html", "dipole-in-field.html"],
+    "sims": []
+  },
+  "23": {
+    "ko": "가우스 법칙",
+    "pages": ["flux.html", "gauss.html", "sphere.html"],
+    "sims": []
+  },
+  "24": {
+    "ko": "전기 퍼텐셜",
+    "pages": ["potential.html", "equipotential.html", "point-potential.html", "potential-energy.html"],
+    "sims": []
+  },
+  "25": {
+    "ko": "전기용량",
+    "pages": ["capacitor.html", "combination.html", "dielectric.html"],
+    "sims": []
+  },
+  "26": {
+    "ko": "전류와 저항",
+    "pages": ["drift.html", "resistance.html", "ohm.html"],
+    "sims": []
+  },
+  "27": {
+    "ko": "회로",
+    "pages": ["single-loop.html", "resistors.html", "rc.html"],
+    "sims": []
+  },
+  "28": {
+    "ko": "자기장",
+    "pages": ["force.html", "circular.html", "wire.html", "dipole.html"],
+    "sims": []
+  },
+  "29": {
+    "ko": "전류가 만드는 자기장",
+    "pages": ["straight-wire.html", "parallel-currents.html", "ampere.html", "solenoid.html"],
+    "sims": []
+  },
+  "30": {
+    "ko": "유도와 인덕턴스",
+    "pages": ["faraday.html", "energy-transfer.html", "rl-circuit.html"],
+    "sims": []
+  },
+  "31": {
+    "ko": "전자기 진동과 교류",
+    "pages": ["lc-oscillations.html", "forced-oscillations.html", "rlc-resonance.html", "transformer.html"],
+    "sims": []
+  },
+  "32": {
+    "ko": "맥스웰 방정식과 물질의 자성",
+    "pages": ["induced-magnetic-field.html", "paramagnetism.html", "ferromagnetism.html"],
+    "sims": []
+  },
+  "33": {
+    "ko": "전자기파",
+    "pages": ["em-wave.html", "polarization.html", "refraction.html"],
+    "sims": []
+  },
+  "34": {
+    "ko": "상",
+    "pages": ["mirror.html", "thin-lens.html"],
+    "sims": []
+  },
+  "35": {
+    "ko": "간섭",
+    "pages": ["wavelength.html", "double-slit.html", "thin-film.html"],
+    "sims": []
+  },
+  "36": {
+    "ko": "회절",
+    "pages": ["single-slit.html", "rayleigh.html", "double-slit.html", "grating.html"],
+    "sims": []
+  },
+  "37": {
+    "ko": "상대성 이론",
+    "pages": ["time-dilation.html", "length-contraction.html", "kinetic-energy.html"],
+    "sims": []
+  },
+  "38": {
+    "ko": "광자와 물질파",
+    "pages": ["photoelectric.html", "compton.html", "matter-wave.html", "tunneling.html"],
+    "sims": []
+  },
+  "39": {
+    "ko": "물질파 더 알아보기",
+    "pages": ["infinite-well.html", "probability-density.html", "hydrogen.html"],
+    "sims": []
+  },
+  "40": {
+    "ko": "원자의 모든 것",
+    "pages": ["stern-gerlach.html", "x-rays.html", "stimulated-emission.html"],
+    "sims": []
+  },
+  "41": {
+    "ko": "고체의 전기 전도",
+    "pages": ["occupancy.html", "occupied-states.html", "led.html"],
+    "sims": []
   }
 }

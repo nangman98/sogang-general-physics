@@ -249,33 +249,56 @@ function labels(name, tz, tTop) {
   const { k, q, fs } = P, g = P[name].names, map = viewOf(name), unit = unitOf(name);
   const R = vR(), Fv = vF(), u = [Math.cos(rad(ra)), Math.sin(rad(ra))], n = [-u[1], u[0]], tip = [R[0] + SF * Fv[0], R[1] + SF * Fv[1]];
   const off = d => d / unit;   // 화면 px → 판 길이
-  const at = (txt, pt, color, sub = '') => { const [x, y] = map(pt); const t = sym(k, color, txt, sub, fs, g); k.set(t, { x, y: y + fs * 0.33 }); return t; };
+  // 이미 단 이름의 화면 자리. 자리 후보가 여럿인 이름은 앞 후보부터 보아 이미 단 이름과 NEAR px 넘게 떨어진 첫 후보에 단다(없으면 가장 먼 후보).
+  const placed = [...P[name].g.querySelectorAll('text')].filter(t => /^[xyz]$/.test(t.textContent)).map(t => { const b = t.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }), NEAR = 26 * q;   // 축 이름(x, y, z)부터
+  const far = pt => Math.min(Infinity, ...placed.map(([a, b]) => Math.hypot(pt[0] - a, pt[1] - b)));
+  const pick = cands => { const sc = cands.map(c => map(c)); const i = sc.findIndex(c => far(c) > NEAR); return cands[i >= 0 ? i : sc.reduce((b, c, j) => (far(c) > far(sc[b]) ? j : b), 0)]; };
+  const at = (txt, pt, color, sub = '') => { const [x, y] = map(pt); const t = sym(k, color, txt, sub, fs, g); k.set(t, { x, y: y + fs * 0.33 }); placed.push([x, y]); return t; };
   const fside = Math.sign(n[0] * Fv[0] + n[1] * Fv[1]) || side;   // F가 r의 어느 쪽으로 기울었나
   at('r', [R[0] * 0.5 - fside * n[0] * off(18 * q), R[1] * 0.5 - fside * n[1] * off(18 * q)], COLOR.a);
-  if (F > 0) { const d = [Fv[0] / F, Fv[1] / F]; at('F', [tip[0] + d[0] * off(24 * q), tip[1] + d[1] * off(24 * q)], COLOR.b); }
-  const plain = (txt, pt) => { const [x, y] = map(pt); halo(k.el('text', { x, y: y + 6 * q, 'font-size': 15 * q, 'font-weight': 600, fill: '#222222', 'text-anchor': 'middle' }, g)).textContent = txt; };
+  const plain = (txt, pt) => { const [x, y] = map(pt); halo(k.el('text', { x, y: y + 6 * q, 'font-size': 15 * q, 'font-weight': 600, fill: '#222222', 'text-anchor': 'middle' }, g)).textContent = txt; placed.push([x, y]); };
   plain('O', [-u[0] * off(24 * q) - fside * n[0] * off(12 * q), -u[1] * off(24 * q) - fside * n[1] * off(12 * q)]);
-  plain('A', [R[0] - fside * n[0] * off(22 * q), R[1] - fside * n[1] * off(22 * q)]);
+  plain('A', pick([[R[0] - fside * n[0] * off(22 * q), R[1] - fside * n[1] * off(22 * q)], [R[0] + u[0] * off(24 * q) - fside * n[0] * off(12 * q), R[1] + u[1] * off(24 * q) - fside * n[1] * off(12 * q)]]));
   if (phi >= 8 && F > 0) {   // ϕ는 호 바깥, 두 방향의 가운데
     const a = rad(ra + side * phi / 2), ar = off(52 * q);
     at('ϕ', [R[0] + ar * Math.cos(a), R[1] + ar * Math.sin(a)], COLOR.c);
   }
-  const sp = splitF(R, Fv);
-  if ($('fp').checked && F > 0 && sp.perpMag * SF * unit > 24 * q) {   // F⊥는 화살표 가운데, F 반대쪽
-    const mid = [R[0] + SF * sp.perp[0] / 2, R[1] + SF * sp.perp[1] / 2], s = -Math.sign(Fv[0] * u[0] + Fv[1] * u[1]) || 1;
-    at('F', [mid[0] + s * u[0] * off(22 * q), mid[1] + s * u[1] * off(22 * q)], COLOR.b, '⊥');
+  if (F > 0) {   // F는 화살촉 너머. F가 짧아 ϕ에 닿으면 화살촉 옆(ϕ 반대쪽)으로 비킨다
+    const d = [Fv[0] / F, Fv[1] / F], e = [-d[1] * side, d[0] * side];
+    at('F', pick([[tip[0] + d[0] * off(24 * q), tip[1] + d[1] * off(24 * q)], [tip[0] - e[0] * off(20 * q), tip[1] - e[1] * off(20 * q)],
+      [tip[0] + d[0] * off(44 * q), tip[1] + d[1] * off(44 * q)], ...[45, -45, 90, -90, 135, -135].map(a => { const c = Math.cos(rad(a)), sn = Math.sin(rad(a)); return [tip[0] + (d[0] * c - d[1] * sn) * off(28 * q), tip[1] + (d[1] * c + d[0] * sn) * off(28 * q)]; })]), COLOR.b);
   }
-  if ($('rp').checked && F > 0) {   // r⊥는 수선 가운데, A 반대쪽
+  const sp = splitF(R, Fv);
+  if ($('fp').checked && F > 0 && sp.perpMag * SF * unit > 24 * q) {   // F⊥는 화살표 가운데, F 반대쪽. ϕ나 F에 닿으면 다른 쪽이나 화살촉 너머로 비킨다
+    const mid = [R[0] + SF * sp.perp[0] / 2, R[1] + SF * sp.perp[1] / 2], s = -Math.sign(Fv[0] * u[0] + Fv[1] * u[1]) || 1;
+    const end = [R[0] + SF * sp.perp[0], R[1] + SF * sp.perp[1]], pd = [sp.perp[0] / sp.perpMag, sp.perp[1] / sp.perpMag];
+    at('F', pick([[mid[0] + s * u[0] * off(22 * q), mid[1] + s * u[1] * off(22 * q)], [mid[0] - s * u[0] * off(22 * q), mid[1] - s * u[1] * off(22 * q)],
+      [end[0] + pd[0] * off(22 * q), end[1] + pd[1] * off(22 * q)]]), COLOR.b, '⊥');
+  }
+  if ($('rp').checked && F > 0) {   // r⊥는 수선 가운데, A 반대쪽. r 이름에 닿으면 수선 반대쪽으로 비킨다
     const { foot, arm } = momentArm(R, Fv);
     if (arm * unit > 26 * q) {
       const e = [-foot[1] / arm, foot[0] / arm], s = -Math.sign(R[0] * e[0] + R[1] * e[1]) || 1;
-      at('r', [foot[0] / 2 + s * e[0] * off(18 * q), foot[1] / 2 + s * e[1] * off(18 * q)], '#222222', '⊥');
+      at('r', pick([1, -1, 2, -2].map(m => [foot[0] / 2 + m * s * e[0] * off(18 * q), foot[1] / 2 + m * s * e[1] * off(18 * q)])), '#222222', '⊥');
     }
   }
-  if (Math.abs(tz) > 0.05) {   // τ. 왼쪽 그림은 화살표 끝 오른쪽, 오른쪽 그림은 기호 왼쪽 위
+  if (Math.abs(tz) > 0.05) {   // τ. 왼쪽 그림은 화살표 끝 오른쪽, 오른쪽 그림은 기호 둘레에서 O, r, F 이름과 r 화살표를 비킨 자리
     const t = sym(k, COLOR.c, 'τ', '', fs, g);
-    if (name === 'pv') { k.set(t, { x: tTop[0] + 18 * q, y: tTop[1] + (tz > 0 ? 14 : 4) * q }); if (tz < 0) P.pv.underNames.appendChild(t); }
-    else { const [x, y] = map([0, 0]); k.set(t, { x: x - 20 * q, y: y - 12 * q }); }
+    if (name === 'pv') {
+      const dy = (tz > 0 ? 14 : 4) * q - fs * 0.33, cands = [[tTop[0] + 18 * q, tTop[1] + dy], [tTop[0] - 18 * q, tTop[1] + dy], [tTop[0], tTop[1] + (tz > 0 ? -16 : 22) * q]];
+      // 읽기 칸 밑에 들어가는 후보는 뺀다(장면 svg 좌표는 화면 px와 같다).
+      const ro = document.querySelector('.readout').getBoundingClientRect(), sv = $('scene').getBoundingClientRect();
+      const free = ([x, y]) => (x < ro.right - sv.left + 12 && y < ro.bottom - sv.top + 12 && x > ro.left - sv.left - 12 && y > ro.top - sv.top - 12 ? 0 : far([x, y]));
+      const i = cands.findIndex(c => free(c) > 18 * q), [cx, cy] = cands[i >= 0 ? i : cands.reduce((b, c, j) => (free(c) > free(cands[b]) ? j : b), 0)];
+      k.set(t, { x: cx, y: cy + fs * 0.33 }); if (tz < 0) P.pv.underNames.appendChild(t);
+    }
+    else {
+      const [x, y] = map([0, 0]), [ax, ay] = map(R);
+      for (const f of [0.25, 0.4, 0.55]) placed.push([x + (ax - x) * f, y + (ay - y) * f]);
+      const cands = [135, 45, 225, 315, 90, 270, 180, 0].map(a => [x + 24 * q * Math.cos(rad(a)), y - 24 * q * Math.sin(rad(a))]);
+      const i = cands.findIndex(c => far(c) > NEAR), [cx, cy] = cands[i >= 0 ? i : cands.reduce((b, c, j) => (far(c) > far(cands[b]) ? j : b), 0)];
+      k.set(t, { x: cx, y: cy + fs * 0.33 });
+    }
   }
 }
 

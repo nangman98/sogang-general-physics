@@ -227,8 +227,8 @@ function paint() {
   S.ring.replaceChildren();
   const rr = KV * VE, fs = 13 * Math.sqrt(K) + 2;
   el('path', { d: `M${X0},${Y0 - rr} A${rr},${rr} 0 0 1 ${X0 + rr},${Y0}`, fill: 'none', stroke: '#ff6f8e', 'stroke-width': 2.2, 'stroke-dasharray': '6 5' }, S.ring);
-  txt(S.ring, X0 + 0.55 * rr, Y0 + 1.3 * fs, '탈출 속력', '#ffb3c3', fs);
-  txt(S.ring, X0 + 0.55 * rr, Y0 + 2.45 * fs, `${fmt(VE, 1)} km/s`, '#ffb3c3', fs);
+  S.ringT = [txt(S.ring, X0 + 0.55 * rr, Y0 + 1.3 * fs, '탈출 속력', '#ffb3c3', fs),
+    txt(S.ring, X0 + 0.55 * rr, Y0 + 2.45 * fs, `${fmt(VE, 1)} km/s`, '#ffb3c3', fs)];
   draw();
 }
 
@@ -286,6 +286,18 @@ function draw() {
   S.v.set(X, Y, X + ux, Y - uy); if (!showV) S.v.g.style.display = 'none';
   set(S.lv, { x: X + ux + 16 * K * ux / (Lv || 1), y: Y - uy - 16 * K * uy / (Lv || 1) + 6 * K });
   S.lv.style.display = showV && Lv > 16 * K ? '' : 'none';
+  // 끝 너머 자리가 읽기 칸에 걸리면 화살표 가운데의 옆(읽기 칸에서 먼 쪽)으로 옮긴다.
+  if (S.lv.style.display === '') {
+    const ro = document.querySelector('.readout')?.getBoundingClientRect(), sv = S.lv.ownerSVGElement.getBoundingClientRect();
+    const hitR = () => { const b = S.lv.getBBox(); return ro && b.x < ro.right - sv.left + 2 && b.x + b.width > ro.left - sv.left - 2 && b.y < ro.bottom - sv.top + 2 && b.y + b.height > ro.top - sv.top - 2; };
+    if (hitR()) {
+      const nx = -uy / (Lv || 1), ny = -ux / (Lv || 1);   // 화면에서 화살표에 수직인 단위 벡터
+      for (const sg of ny > 0 ? [1, -1] : [-1, 1]) {
+        set(S.lv, { x: X + ux / 2 + sg * nx * 18 * K, y: Y - uy / 2 + sg * ny * 18 * K + 6 * K });
+        if (!hitR()) break;
+      }
+    }
+  }
   // 발사대의 v0 화살표, θ, 손잡이. 나는 동안에는 숨긴다.
   const V = v0(), A = th0() * Math.PI / 180, X0 = cx + s, Y0 = cy, L0 = KV * V, c = Math.cos(A), sn = Math.sin(A), ra = Math.min(30 * K, 0.4 * L0);
   S.launch.set(X0, Y0, X0 + L0 * sn, Y0 - L0 * c);
@@ -293,6 +305,14 @@ function draw() {
   S.arc.setAttribute('d', A > 0 ? `M${X0},${Y0 - ra} A${ra},${ra} 0 0 1 ${(X0 + ra * sn).toFixed(1)},${(Y0 - ra * c).toFixed(1)}` : '');
   set(S.lth, { x: X0 + (ra + 10 * K) * Math.sin(A / 2), y: Y0 - (ra + 10 * K) * Math.cos(A / 2) + 5 * K });
   set(S.grip, { cx: X0 + L0 * sn, cy: Y0 - L0 * c });
+  // 발사각이 지평선에 가까우면 v0 화살표가 '탈출 속력' 이름 위를 지난다. 이름 두 줄을 화살표 아래로 내린다.
+  if (S.ringT) {
+    for (const e of S.ringT) e.removeAttribute('transform');
+    const b0 = S.ringT[0].getBBox(), xa = Math.max(b0.x, X0), tipX = X0 + L0 * sn;
+    let dy = 0;
+    if (!moving && sn > 0.2 && xa < tipX + 18 * K) dy = Math.max(0, Y0 - (xa - X0) * c / sn + 9 * K / sn + 3 * K - b0.y);
+    if (dy) for (const e of S.ringT) e.setAttribute('transform', `translate(0,${dy.toFixed(1)})`);
+  }
   for (const e of [S.launch.g, S.lv0, S.arc, S.lth, S.grip]) if (moving) e.style.display = 'none'; else if (e !== S.launch.g) e.style.display = '';
   if (!moving) { S.lv0.style.display = L0 < 20 * K ? 'none' : ''; S.lth.style.display = th0() >= 14 && ra > 12 * K ? '' : 'none'; }
   S.sat.style.display = t > 0 || L0 < 1 ? '' : 'none';

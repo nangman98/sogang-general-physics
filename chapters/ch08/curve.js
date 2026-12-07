@@ -66,9 +66,6 @@ stage($('scene'), k => {
   const pts = f => Array.from({ length: 501 }, (_, i) => { const u = i * X_MAX / 500; return `${gx(u).toFixed(1)},${f(u).toFixed(1)}`; }).join(' ');
   el('polyline', { points: pts(u => gu(U(u))), fill: 'none', stroke: COLOR.c, 'stroke-width': 3, 'stroke-linejoin': 'round' });
   el('polyline', { points: pts(u => gf(F(u))), fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
-  // 평형점. 기울기가 0인 곡선의 바닥과 꼭대기.
-  const tag = (u, e, s) => { const t = halo(el('text', { x: gx(u), y: gu(e), 'text-anchor': 'middle', ...small })); t.textContent = s; };
-  tag(2, -0.95, '안정 평형'); tag(6, 0.15, '안정 평형'); tag(4, 3.45, '불안정 평형');
   // 철사(x축)와 양 끝 멈춤쇠. 갈 수 없는 구간은 철사 위에도 칠한다.
   el('line', { x1: gx(0) - 10 * q, x2: gx(X_MAX) + 10 * q, y1: TY, y2: TY, stroke: '#7b8691', 'stroke-width': 4 * q, 'stroke-linecap': 'round' });
   for (const u of [0, X_MAX]) el('rect', { x: gx(u) + (u ? 0 : -8 * q), y: TY - 12 * q, width: 8 * q, height: 24 * q, rx: 2, fill: '#9aa4ae', stroke: '#4c565f' });
@@ -80,6 +77,10 @@ stage($('scene'), k => {
   const eLine = el('line', { x1: PL, x2: PR, stroke: COLOR.ink, 'stroke-width': 2, 'stroke-dasharray': '8 5' });
   const eLab = el('text', { x: PR + 8 * q, 'font-size': 18 * q, 'font-style': 'italic', 'font-family': 'Times New Roman, serif' });
   eLab.innerHTML = sub('E', 'mec');
+  // 평형점. 기울기가 0인 곡선의 바닥과 꼭대기. E_mec 선과 K 막대보다 위에 그려 흰 테두리가 선을 가린다.
+  // 우물 아래 글자(side 1)는 E_mec 선이 글자를 지나면 선 아래로, 언덕 위 글자(side −1)는 선 위로 비킨다(draw).
+  const tag = (u, e, s, side) => { const t = halo(el('text', { x: gx(u), y: gu(e), 'text-anchor': 'middle', ...small })); t.textContent = s; return { t, X: gx(u), Y: gu(e), side }; };
+  const tags = [tag(2, -0.95, '안정 평형', 1), tag(6, 0.15, '안정 평형', 1), tag(4, 3.45, '불안정 평형', -1)];
   const dots = el('g');
   const mark = el('circle', { r: 7 * q, fill: '#ffffff', stroke: COLOR.c, 'stroke-width': 3, style: 'cursor: ew-resize' });
   const fdot = el('circle', { r: 5 * q, fill: COLOR.b });
@@ -91,7 +92,7 @@ stage($('scene'), k => {
   const bead = el('g', { style: 'cursor: ew-resize' });
   el('ellipse', { rx: 13 * q, ry: 11 * q, fill: '#d9484a', stroke: '#7a1c1d', 'stroke-width': 1.5 }, bead);
   el('ellipse', { cx: -4 * q, cy: -4 * q, rx: 4 * q, ry: 3 * q, fill: '#ffffff', 'fill-opacity': 0.7 }, bead);
-  S = { el, set, toSvg: k.toSvg, K, q, gx, ux, gu, eu, gf, PL, PR, UT, UB, FT, FB, TY, shade, drops, tline, tlab, Kbar, Klab, eLine, eLab, dots, mark, fdot, grip, FA, VA, FL, VL, bead,
+  S = { el, set, toSvg: k.toSvg, K, q, gx, ux, gu, eu, gf, PL, PR, UT, UB, FT, FB, TY, tags, shade, drops, tline, tlab, Kbar, Klab, eLine, eLab, dots, mark, fdot, grip, FA, VA, FL, VL, bead,
     FK: 90 * q / F_LIM, VK: 70 * q / Math.sqrt(2 * 6 / MASS) };   // 6 N, 가장 빠를 수 있는 속력이 화살표 90q, 70q px
   // 끌기. 장면 svg가 포인터를 잡아, 끄는 동안 장면을 다시 그려도 끌기가 이어진다.
   for (const [g, kind] of [[grip, 'E'], [mark, 'x'], [bead, 'x']]) g.addEventListener('pointerdown', ev => {
@@ -128,6 +129,13 @@ function draw() {
     S.el('rect', { x: gx(a), y: TY - 16 * q, width: gx(b) - gx(a), height: 32 * q, fill: '#8a8a8a', 'fill-opacity': 0.16 }, S.shade);
   }
   S.set(S.eLine, { y1: gu(e), y2: gu(e) }); S.set(S.eLab, { y: gu(e) - 12 * q }); S.set(S.grip, { cy: gu(e) });
+  // 글자 줄(기준선 위 11q부터 아래 3q)에 E_mec 선이 들어오면 글자를 선 반대쪽으로 옮긴다.
+  const YE = gu(e);
+  for (const g of S.tags) {
+    const hit = YE > g.Y - 15 * q && YE < g.Y + 7 * q;
+    g.y = !hit ? g.Y : g.side > 0 ? YE + 17 * q : YE - 7 * q;
+    S.set(g.t, { y: g.y });
+  }
   // 되돌이점. 구슬이 오가는 구간의 두 끝에서는 철사까지 점선을 내린다.
   S.dots.replaceChildren(); S.drops.replaceChildren();
   const span = allowed(e, x) ?? [x, x];
@@ -147,7 +155,14 @@ function draw() {
   S.tlab.setAttribute('text-anchor', right ? 'start' : 'end');
   S.set(S.tlab, { x: lx + (right ? 6 : -6) * q, y: Math.max(UT + 16 * q, Math.min(UB - 6 * q, Y0 + b * ey + (ey > 0 ? 16 : -4) * q)) });
   S.set(S.Kbar, { x: X - 5 * q, y: gu(e), height: gu(u) - gu(e) }); S.Kbar.style.display = kin > 1e-6 ? '' : 'none';
-  S.set(S.Klab, { x: X + 9 * q, y: (gu(e) + gu(u)) / 2 + 7 * q }); S.Klab.style.display = gu(u) - gu(e) > 18 * q ? '' : 'none';
+  // K 막대가 평형점 글자를 지나면 글자를 막대 왼쪽으로 비킨다(K 이름은 막대 오른쪽). K 이름이 글자에 닿으면 글자 위나 아래로 비킨다.
+  for (const g of S.tags) {
+    const half = g.t.getBBox().width / 2 + 4 * q, cross = kin > 1e-6 && Math.abs(X - g.X) < half + 5 * q && g.y - 11 * q < gu(u) && g.y + 3 * q > gu(e);
+    S.set(g.t, { x: cross ? X - 9 * q : g.X, 'text-anchor': cross ? 'end' : 'middle' });
+  }
+  let yK = (gu(e) + gu(u)) / 2 + 7 * q;
+  for (const g of S.tags) if (Math.abs(X - g.X) < 50 * q && Math.abs(yK - g.y) < 20 * q) yK = g.y - 20 * q > gu(e) + 14 * q ? g.y - 20 * q : g.y + 22 * q;
+  S.set(S.Klab, { x: X + 9 * q, y: yK }); S.Klab.style.display = gu(u) - gu(e) > 18 * q ? '' : 'none';
   S.set(S.mark, { cx: X, cy: gu(u) }); S.set(S.fdot, { cx: X, cy: gf(f) });
   // 철사 위 구슬과 힘·속도 화살표. 힘은 구슬 위, 속도는 구슬 아래에 그린다.
   S.set(S.bead, { transform: `translate(${X.toFixed(1)},${TY.toFixed(1)})` });

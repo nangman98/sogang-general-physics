@@ -163,7 +163,8 @@ function draw() {
   // 출발점의 v0 화살표와 θ0, 손잡이. 나는 동안에는 숨긴다.
   const c = Math.cos(A * Math.PI / 180), sn = Math.sin(A * Math.PI / 180), L0 = KV * V, ra = 26 * K, am = A * Math.PI / 360;
   S.launch.set(X0, Y0, X0 + L0 * c, Y0 - L0 * sn);
-  set(S.l0, { x: X0 + (L0 + 22 * K) * c, y: Y0 - (L0 + 22 * K) * sn + 6 * K });
+  const R0 = Math.max(L0 + 22 * K, ra + 34 * K);   // v0가 작아도 이름이 θ0 이름 바깥에 오게
+  set(S.l0, { x: X0 + R0 * c, y: Y0 - R0 * sn + 6 * K });
   S.arc.setAttribute('d', A > 0 ? `M${X0 + ra},${Y0} A${ra},${ra} 0 0 0 ${(X0 + ra * c).toFixed(1)},${(Y0 - ra * sn).toFixed(1)}` : '');
   set(S.lth, { x: X0 + (ra + 14 * K) * Math.cos(am), y: Y0 - (ra + 14 * K) * Math.sin(am) + 5 * K });
   set(S.grip, { cx: X0 + L0 * c, cy: Y0 - L0 * sn });
@@ -174,15 +175,25 @@ function draw() {
   S.vx.set(X, Y, X + ux, Y); S.vy.set(X + ux, Y, X + ux, Y - uy);
   if (!comp) { S.vx.g.style.display = 'none'; S.vy.g.style.display = 'none'; }
   set(S.lvx, { x: X + Math.max(ux / 2, 22 * K), y: Y + (uy >= 0 ? 26 * K : -12 * K) });
-  set(S.lvy, { x: X + ux + 18 * K, y: Y - uy / 2 + 6 * K });
   S.lvx.style.display = comp && ux >= 18 * K ? '' : 'none';
   S.lvy.style.display = comp && Math.abs(uy) >= 18 * K ? '' : 'none';
   S.v.set(X, Y, X + ux, Y - uy); if (!on) S.v.g.style.display = 'none';
   // v 이름은 화살촉 앞에 둔다. 장면 아래 끝을 넘으면 화살촉 오른쪽으로 옮긴다.
   let lx = X + ux + 16 * K * ux / (Lv || 1), ly = Y - uy - 16 * K * uy / (Lv || 1) + 6 * K;
   if (ly > S.h - 6) { lx = X + ux + 18 * K; ly = S.h - 8; }
-  set(S.lv, { x: lx, y: ly });
   S.lv.style.display = on && Lv >= 18 * K ? '' : 'none';
+  // 땅에 닿을 때 화살표가 땅 밑으로 내려가 v, v_y 이름이 x 눈금 숫자에 닿으면 차례로 다른 자리를 써 본다.
+  const hits = (e, more) => { const a = e.getBBox(); return [...S.axis.querySelectorAll('text'), ...more].some(o => { if (o.style.display === 'none') return false; const b = o.getBBox(); return Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1; }); };
+  for (const [x, y] of [[lx, ly], [lx + 18 * K, ly], [lx - 18 * K, ly], [lx + 18 * K, Math.min(ly, S.GY + 6 * K)]]) {
+    set(S.lv, { x, y });
+    if (S.lv.style.display === 'none' || !hits(S.lv, [])) break;
+  }
+  // v_y 이름은 화살표 가운데 오른쪽.
+  const yMid = Y - uy / 2 + 6 * K;
+  for (const [x, y] of [[X + ux + 18 * K, yMid], [X + ux + 18 * K, Math.min(yMid, S.GY + 6 * K)], [X + ux + 18 * K, S.GY - 4 * K], [X + ux - 16 * K, yMid]]) {
+    set(S.lvy, { x, y });
+    if (S.lvy.style.display === 'none' || !hits(S.lvy, [S.lvx, S.lv])) break;
+  }
   const La = KV * g;
   S.a.set(X, Y, X, Y + La); if (!inAir) S.a.g.style.display = 'none';
   set(S.la, { x: X - 14 * K, y: Y + La - 2 * K }); S.la.style.display = inAir ? '' : 'none';

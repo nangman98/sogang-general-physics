@@ -35,5 +35,5 @@ export function guide(k, color, html, { L, R }, below = false) {
   const line = k.el('line', { x1: L, x2: R, stroke: color, 'stroke-width': 1.6, 'stroke-dasharray': '6 5' });
   const lab = halo(k.el('text', { x: R - 6, 'text-anchor': 'end', 'font-size': 17, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: color }), 3);
   lab.innerHTML = html;
-  return { set(y) { k.set(line, { y1: y, y2: y }); k.set(lab, { y: below ? y + 19 : y - 6 }); } };
+  return { set(y, under = below) { k.set(line, { y1: y, y2: y }); k.set(lab, { y: under ? y + 19 : y - 6 }); } };   // under로 이름을 선 아래·위 어느 쪽에 둘지 바꿀 수 있다
 }

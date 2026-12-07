@@ -117,7 +117,9 @@ function draw() {
   const half = side / 2, at = (u, hgt) => ({ x: c.x + cs * u + nx * hgt, y: c.y + sn * u + ny * hgt });
   const fl = p.F * S.FK, F0 = at(Math.sign(p.F || 1) * half, 0), F1 = at(Math.sign(p.F || 1) * half + fl, 0);
   S.AR.F.set(F0.x, F0.y, F1.x, F1.y);
-  const FLp = at(Math.sign(p.F || 1) * half + fl + Math.sign(fl || 1) * 16 * q, 22 * q);
+  // F > 0이면 이름을 화살표 끝 너머 같은 줄(손잡이 바깥)에 둔다. 화살표 위에 두면 위쪽 v 이름과 겹치는 속력이 있다.
+  // F < 0이면 같은 쪽 아래에 f_k 이름이 있으므로 조금 위로 올린다.
+  const FLp = p.F > 0 ? at(half + fl + 25 * q, 0) : at(-half + fl - 25 * q, 10 * q);
   S.set(S.LB.F, { x: FLp.x, y: FLp.y + 7 * q }); S.LB.F.style.display = Math.abs(p.F) > 0.01 ? '' : 'none';
   S.set(S.grip, { cx: F1.x, cy: F1.y });
   const moving = v > 1e-9 || (t === 0 && rampEnd(p) > 0);   // 마찰력은 미끄러지는 동안만 그린다

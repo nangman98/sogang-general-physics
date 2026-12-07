@@ -187,7 +187,8 @@ function draw() {
     arc(d.arcT, d, d.yt, tau() / TAU_MAX);
     arc(d.arcA, d, d.ya, al / top.a);
     arc(d.arcW, d, d.yw, w / top.w);
-    d.lw.style.display = w / top.w < 0.03 ? 'none' : '';
+    // 화살표가 너무 짧아 숨으면 이름도 함께 숨긴다(이름만 남지 않게).
+    for (const [arw, lab] of [[d.arcT, d.lt], [d.arcA, d.la], [d.arcW, d.lw]]) lab.style.display = arw.g.style.display;
   }
   // 그래프. A는 timeGraphs의 실선, B는 덧그린 점선이다.
   const aA = alphaOf('A'), aB = alphaOf('B');

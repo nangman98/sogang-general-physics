@@ -94,8 +94,10 @@ function draw() {
     el('rect', { width: sz, height: sz, rx: 2, fill: 'url(#wood14)', stroke: '#6e4520', 'stroke-width': 2 }, g);
     el('rect', { x: b, y: b, width: sz - 2 * b, height: sz - 2 * b, fill: 'none', stroke: '#8a5a2b', 'stroke-width': 1.5 }, g);
     el('path', { d: `M${b},${b} L${sz - b},${sz - b} M${sz - b},${b} L${b},${sz - b}`, stroke: '#8a5a2b', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
-    const t = el('text', { x: sz / 2, y: sz / 2 + 5 * Math.sqrt(K), 'text-anchor': 'middle', 'font-size': Math.min(14 * Math.sqrt(K), sz / 3.6), 'font-weight': 700, fill: '#3b2410',
-      stroke: '#f3dfc2', 'stroke-width': 4, 'paint-order': 'stroke' }, g);
+    // 상자가 작아 글자가 11 px보다 작아지면 글자를 상자 바로 위에 단다.
+    const fz = Math.min(14 * Math.sqrt(K), sz / 3.6), out = fz < 11;
+    const t = el('text', { x: sz / 2, y: out ? -6 : sz / 2 + 5 * Math.sqrt(K), 'text-anchor': 'middle', 'font-size': out ? 12 * Math.sqrt(K) : fz, 'font-weight': 700, fill: '#3b2410',
+      stroke: out ? '#ffffff' : '#f3dfc2', 'stroke-width': 4, 'paint-order': 'stroke' }, g);
     t.textContent = `${fmt(m, m < 100 ? 1 : 0)} kg`;
   }
   // 압력계 셋. 바늘은 Δp를 가리킨다(Δp가 가장 클 때, 200 N을 5 cm²에 줄 때 끝까지).
@@ -134,7 +136,8 @@ function draw() {
   set(S.grip, { cx: X(xi), cy: hTop - LFi });
   const room = (yo - PIPE[1] - 1.5) * s, LFo = kF * hy.Fo, cut = LFo > room, Lo = Math.min(LFo, room), yb = Y(yo);
   S.Fo.set(X(XO), yb + Lo, X(XO), yb);
-  set(S.lFo, { x: X(XO) + (ro * s > 30 ? -28 : 28) * K, y: yb + Lo * 0.55 + 6 * K }); S.lFo.style.display = Lo > 4 ? '' : 'none';
+  // 관이 좁으면 이름을 관 밖에 둔다. 오른쪽 벽 밖에는 압력계가 있으므로 왼쪽 벽 밖에 둔다.
+  set(S.lFo, { x: ro * s > 30 ? X(XO) - 28 * K : X(XO - ro - WALL) - 16 * K, y: yb + Lo * 0.55 + 6 * K }); S.lFo.style.display = Lo > 4 ? '' : 'none';
   const mid = yb + Lo * 0.55, bw = 14 * K;
   S.brk.setAttribute('d', cut ? `M${X(XO) - bw},${mid + 4} L${X(XO) + bw},${mid - 4} M${X(XO) - bw},${mid + 10} L${X(XO) + bw},${mid + 2}` : '');
   $('tval').innerHTML = tex(`t = ${fmt(di / RATE, 2)}\\ \\mathrm{s}`);

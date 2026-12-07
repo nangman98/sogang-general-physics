@@ -107,7 +107,14 @@ function draw() {
   // 속도는 원의 접선 방향이다. th가 느는 쪽이 v > 0.
   const L = v * S.KV, tx = Math.cos(th), ty = -Math.sin(th);
   S.vA.set(X, Y, X + L * tx, Y + L * ty);
-  S.set(S.vL, { x: X + (L + Math.sign(L) * 18 * K) * tx, y: Y + (L + Math.sign(L) * 18 * K) * ty + 7 * K });
+  // v 이름은 화살촉 너머. 추가 처음 자리를 지날 때처럼 다른 글자(1, 2, y, y = 0)에 닿으면 화살표 양옆 중 닿지 않는 쪽으로 옮긴다.
+  const cands = [[X + (L + Math.sign(L) * 18 * K) * tx, Y + (L + Math.sign(L) * 18 * K) * ty + 7 * K],
+    ...[1, -1].map(sg => [X + 0.6 * L * tx - sg * ty * 20 * K, Y + 0.6 * L * ty + sg * tx * 20 * K + 7 * K])];
+  const others = [...S.vL.ownerSVGElement.querySelectorAll('text')].filter(o => o !== S.vL && o.style.display !== 'none' && o.getBBox().width > 0);
+  const over = () => { const a = S.vL.getBBox(); return others.reduce((sum, o) => { const b = o.getBBox(); return sum + Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)); }, 0); };
+  let best = cands[0], bo = Infinity;
+  for (const [x, y] of cands) { S.set(S.vL, { x, y }); const o = over(); if (o < bo) { bo = o; best = [x, y]; } if (o === 0) break; }
+  S.set(S.vL, { x: best[0], y: best[1] });
   S.vL.style.display = Math.abs(L) > 6 ? '' : 'none';
   const e1 = energy(a0, 0), e2 = energy(th, v);
   S.bars.set([e1, e2], [`${IT('t')} = 0 s`, `${IT('t')} = ${fmt(t, 2)} s`]);

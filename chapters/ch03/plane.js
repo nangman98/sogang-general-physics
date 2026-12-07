@@ -45,10 +45,16 @@ export function plane(k, { x, y, w, h, S, ox, oy, K = 1 }) {
     el('line', { x1: X, y1: y + h, x2: X, y2: y + h + tk, stroke: COLOR.ink });
     if (i % every === 0) el('text', { x: X, y: y + h + tk + fs + 1, 'text-anchor': 'middle', ...small }).textContent = minus(i);
   }
+  // 읽기 칸이 평면 왼쪽 위를 덮으면 그 밑에 깔리는 세로축 숫자는 조각만 비어져 보이므로 달지 않는다(눈금은 둔다).
+  const ro = document.querySelector('.readout')?.getBoundingClientRect();
   for (let j = Y0; j <= Y1; j++) {
     const Y = oy - j * S;
     el('line', { x1: x - tk, y1: Y, x2: x, y2: Y, stroke: COLOR.ink });
-    if (j % every === 0) el('text', { x: x - tk - 3, y: Y + fs * 0.35, 'text-anchor': 'end', ...small }).textContent = minus(j);
+    if (j % every !== 0) continue;
+    const t = el('text', { x: x - tk - 3, y: Y + fs * 0.35, 'text-anchor': 'end', ...small });
+    t.textContent = minus(j);
+    const r = t.getBoundingClientRect();
+    if (ro?.width && r.right > ro.left - 2 && r.left < ro.right && r.bottom > ro.top - 2 && r.top < ro.bottom + 2) t.remove();
   }
   const name = { 'font-size': 20 * Math.sqrt(K), 'font-style': 'italic', 'font-family': SERIF, fill: '#333333' };
   halo(el('text', { x: x + w - 8 * K, y: oy - 8 * K, 'text-anchor': 'end', ...name })).textContent = 'x';

@@ -159,7 +159,9 @@ function draw() {
   S.FT.set(fx, tipB, fx, tipB - KF * st.T);
   set(S.lg, { x: fx + 22 * K, y: my + KF * st.Fg - 4 * K });
   set(S.lb, { x: fx - 20 * K, y: (my + tipB) / 2 + 7 * K }); S.lb.style.display = st.Fb > 0.6 ? '' : 'none';
-  set(S.lt, { x: fx - 18 * K, y: tipB - KF * st.T / 2 + 7 * K }); S.lt.style.display = st.T > 0.6 ? '' : 'none';
+  // 두 화살표가 짧아 T 이름이 F_b 이름에 닿으면 T 이름을 화살표 오른쪽으로 옮긴다(오른쪽 F_g 이름은 아래 끝에 있다).
+  const lyT = tipB - KF * st.T / 2 + 7 * K, lyB = (my + tipB) / 2 + 7 * K, near = st.Fb > 0.6 && Math.abs(lyT - lyB) < 24 * K;
+  set(S.lt, { x: fx + (near ? 18 : -18) * K, y: lyT }); S.lt.style.display = st.T > 0.6 ? '' : 'none';
   // 그래프. 아래면 깊이 h(0–15 cm)에 따른 F_b와 F_g. 지금 점과 겉보기 무게 간격.
   S.graph.replaceChildren();
   const G2 = S.graph, { gx0, gx1, gy0, gy1 } = S, gx = x => gx0 + (gx1 - gx0) * x / HX, gy = v => gy1 - (gy1 - gy0) * v / F_TOP;

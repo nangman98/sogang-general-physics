@@ -132,8 +132,6 @@ function draw() {
   G.curve.setAttribute('points', line(Tk));
   G.ghost.setAttribute('points', line(T0));
   G.ghost.style.display = G.ghostLab.style.display = Tk === T0 ? 'none' : '';
-  const vg = 1.2 * vprob(T0, M);
-  G.ghostLab.setAttribute('x', (P.gx(vg) + 6 * q).toFixed(1)); G.ghostLab.setAttribute('y', (P.gy(1e3 * maxwell(vg, T0, M)) - 6 * q).toFixed(1));
   // 칠한 띠(곡선 아래 v1–v2)
   const pts = [`M${P.gx(a).toFixed(1)},${P.B}`];
   for (let i = 0; i <= 80; i++) { const v = a + (b - a) * i / 80; pts.push(`L${P.gx(v).toFixed(1)},${P.gy(1e3 * maxwell(v, Tk, M)).toFixed(1)}`); }
@@ -158,6 +156,30 @@ function draw() {
     const l = G.labs[i];
     l.setAttribute('text-anchor', 'middle'); l.setAttribute('x', lx.toFixed(1)); l.setAttribute('y', (row - 1).toFixed(1));
   });
+  // 겹침 검사. 글자 상자가 2 px 넘게 서로 들어가면 겹친 것으로 본다.
+  const hit = (e, o) => { const A = e.getBBox(), B = o.getBBox(); return A.width > 0 && B.width > 0 && Math.min(A.x + A.width, B.x + B.width) - Math.max(A.x, B.x) > 2 && Math.min(A.y + A.height, B.y + B.height) - Math.max(A.y, B.y) > 2; };
+  // v_1 이름 왼쪽에 세 속력 점선이 지나면 선 오른쪽으로 넘긴다(v_2 선과 칸 끝이 막지 않을 때).
+  {
+    const X = P.gx(a), w = G.glabs[0].getBBox().width, Xb = P.gx(b);
+    const crossL = sv.some(v => P.gx(v) < X - 4 * q && P.gx(v) > X - 15 * q - w - 4 * q);
+    const roomR = X + 15 * q + w + 6 * q < Math.min(P.R, Xb - 4 * q) && !sv.some(v => P.gx(v) > X + 4 * q && P.gx(v) < X + 15 * q + w + 4 * q);
+    if (G.glabs[0].getAttribute('text-anchor') === 'end' && crossL && roomR) { G.glabs[0].setAttribute('x', (X + 15 * q).toFixed(1)); G.glabs[0].setAttribute('text-anchor', 'start'); }
+    // 두 이름이 겹치면 v_2를 v_1 위로 올린다.
+    if (hit(G.glabs[0], G.glabs[1])) {
+      const b1 = G.glabs[0].getBBox(), b2 = G.glabs[1].getBBox();
+      G.glabs[1].setAttribute('y', (+G.glabs[1].getAttribute('y') - (b2.y + b2.height - b1.y + 2)).toFixed(1));
+    }
+  }
+  // 처음 온도 곡선 이름. 봉우리 오른쪽 기본 자리가 세 속력 이름에 걸리면 곡선을 따라 다른 자리를 찾는다.
+  if (G.ghost.style.display !== 'none') {
+    const vp0 = vprob(T0, M), gl = G.ghostLab;
+    for (const [f, side] of [[1.2, 1], [1.6, 1], [2.1, 1], [0.6, -1]]) {
+      const v = f * vp0;
+      gl.setAttribute('text-anchor', side > 0 ? 'start' : 'end');
+      gl.setAttribute('x', (P.gx(v) + side * 6 * q).toFixed(1)); gl.setAttribute('y', (P.gy(1e3 * maxwell(v, T0, M)) - 6 * q).toFixed(1));
+      if (!G.labs.some(l => hit(gl, l)) && !G.glabs.some(l => hit(gl, l))) break;
+    }
+  }
   const f = frac(a, b, Tk, M);
   $('fval').innerHTML = tex(`\\textcolor{#840025}{\\int_{v_1}^{v_2} P(v)\\,dv = ${fmt(f, 3)}}`);
   $('cval').innerHTML = `상자 속 분자 ${tex(`${count}/${N} = ${fmt(count / N, 3)}`)}`;

@@ -112,11 +112,22 @@ function buildGraph() {
   const Vw = (c.Vb + c.Vd) / 2;
   if (bot(Vw) - top(Vw) >= 20) mid = [PV.gx(Vw), (top(Vw) + bot(Vw)) / 2];
   else for (let j = 1; j < 60; j++) { const V = c.Va + (c.Vc - c.Va) * j / 60, d = bot(V) - top(V); if (d > thick) { thick = d; mid = [PV.gx(V), (top(V) + bot(V)) / 2]; } }
-  halo(sym(el, 'W', { x: mid[0], y: mid[1] + 7 * Kg, 'text-anchor': 'middle', 'font-size': 22 * Kg, 'font-weight': 700, fill: COLOR.b }, PV.g));
+  // 순환이 너무 얇아 W가 안에 들지 않으면(가장 두꺼운 곳도 16 px 아래) 아래 경계 밑이나 위 경계 위에 단다.
+  const Wt = halo(sym(el, 'W', { 'font-size': 22 * Kg, 'font-weight': 700, fill: COLOR.b }));
+  // 글자가 다른 글자와 겹치면 차례로 다른 자리를 써 본다(맨 아래 place). 자리는 [x, y, text-anchor]이다.
+  const Wout = [[PV.gx(Vw), bot(Vw) + 24 * Kg, 'middle'], [PV.gx(Vw) + 14 * Kg, top(Vw) - 10 * Kg, 'start']];
+  // 안쪽 후보는 정한 자리 다음에 두께 24 px 넘는 곳을 정한 자리에서 가까운 차례로 둔다.
+  const inner = Array.from({ length: 59 }, (_, j) => { const V = c.Va + (c.Vc - c.Va) * (j + 1) / 60; return [bot(V) - top(V), PV.gx(V), (top(V) + bot(V)) / 2 + 7 * Kg]; })
+    .filter(([d]) => d >= 24 * Kg).sort((A, B) => Math.abs(A[1] - mid[0]) - Math.abs(B[1] - mid[0])).map(([, x, y]) => [x, y, 'middle']);
+  const movable = [{ t: Wt, alts: thick >= 0 && thick < 16 ? Wout : [[mid[0], mid[1] + 7 * Kg, 'middle'], ...inner, ...Wout] }];
   // 등온선 이름. T_H는 ab 가운데 오른쪽 위, T_L은 cd 가운데 아래에 단다.
   const VH = (c.Va + c.Vb) / 2, VL = (c.Vc + c.Vd) / 2;
-  halo(el('text', { x: PV.gx(VH) + 12 * Kg, y: PV.gy(n * R * c.TH / VH / 1000) - 6 * Kg, 'text-anchor': 'start', 'font-size': 17 * Kg, fill: COLOR.b })).innerHTML = sub(it('T'), 'H');
-  halo(el('text', { x: PV.gx(VL), y: PV.gy(n * R * c.TL / VL / 1000) + 22 * Kg, 'text-anchor': 'middle', 'font-size': 17 * Kg, fill: COLOR.a })).innerHTML = sub(it('T'), 'L');
+  // 겹치면 T_H는 선 아래 왼쪽이나 b 바깥 오른쪽으로, T_L은 선 밑 다른 자리, 선 위, d 바깥 왼쪽 차례로 옮긴다.
+  const iso = (T, V, col, txt, alts) => { const t = halo(el('text', { 'font-size': 17 * Kg, fill: col })); t.innerHTML = sub(it('T'), txt); movable.push({ t, alts }); };
+  const xH = PV.gx(VH), yH = PV.gy(n * R * c.TH / VH / 1000), xL = PV.gx(VL), yL = PV.gy(n * R * c.TL / VL / 1000);
+  iso(c.TH, VH, COLOR.b, 'H', [[xH + 12 * Kg, yH - 6 * Kg, 'start'], [xH - 8 * Kg, yH + 22 * Kg, 'end'], [PV.gx(c.Vb) + 22 * Kg, PV.gy(n * R * c.TH / c.Vb / 1000) + 18 * Kg, 'start']]);
+  const belowL = [0.5, 0.35, 0.65, 0.2, 0.8].map(f => { const V = c.Vd + (c.Vc - c.Vd) * f; return [PV.gx(V), PV.gy(n * R * c.TL / V / 1000) + 22 * Kg, 'middle']; });   // 눈금 숫자를 피해 선 밑을 따라 옮겨 본다
+  iso(c.TL, VL, COLOR.a, 'L', [...belowL, [xL + 6 * Kg, yL - 10 * Kg, 'start'], [PV.gx(c.Vd) - 14 * Kg, PV.gy(n * R * c.TL / c.Vd / 1000) + 20 * Kg, 'end']]);
   PV.frame();
   // T-S. 직사각형 abcd
   for (let i = 0; i < 4; i++) {
@@ -132,9 +143,12 @@ function buildGraph() {
   ['a', 'b', 'c', 'd'].forEach((nm, i) => {
     for (const P of [PV, TS]) {
       const [x, y] = corner(P, i), o = P === TS ? { a: [10, -9], b: [-10, -9], c: [-10, 21], d: [10, 21] }[nm] : off[nm];
-      halo(sym(el, nm, { x: x + o[0] * qg, y: y + o[1] * qg, 'font-size': 19 * Kg, fill: COLOR.ink, 'text-anchor': 'middle' }));
+      const t = halo(sym(el, nm, { x: x + o[0] * qg, y: y + o[1] * qg, 'font-size': 19 * Kg, fill: COLOR.ink, 'text-anchor': 'middle' }));
+      // T-S 도표의 a는 세로축 이름 T (K) 바로 밑에 올 수 있어 겹치면 선 아래(직사각형 안)로 내리고, 직사각형이 낮아 d와 닿으면 꼭짓점 왼쪽 위(세로축 숫자 사이)나 선 위 오른쪽으로 민다.
+      if (P === TS && nm === 'a') movable.push({ t, alts: [[x + o[0] * qg, y + o[1] * qg, 'middle'], [x + 10 * qg, y + 21 * qg, 'middle'], [x - 14 * qg, y - 7 * qg, 'end'], [x + 62 * qg, y - 9 * qg, 'start']] });
     }
   });
+  place(root, movable, ['a', 'b', 'c'].map((nm, i) => { const [x, y] = corner(PV, i); return { x: x - 9 * qg, y: y - 9 * qg, width: 18 * qg, height: 18 * qg }; }));   // 꼭짓점 손잡이도 피한다
   const grips = { a: ['TH', 0], b: ['Vb', 1], c: ['TL', 2] };
   for (const [nm, [id, i]] of Object.entries(grips)) {
     const [x, y] = corner(PV, i);
@@ -155,6 +169,23 @@ function buildGraph() {
   const dots = [PV, TS].map(() => el('circle', { r: 7.5 * qg, fill: COLOR.c, stroke: '#ffffff', 'stroke-width': 2.5, 'pointer-events': 'none' }));
   Object.assign(G, { root, PV, TS, dots, c });
   draw();
+}
+// 옮길 수 있는 글자마다 자리 후보를 차례로 놓아 보아 다른 글자(눈금 숫자, 축 이름, 꼭짓점 이름)와 겹치지 않는 첫 자리에 둔다.
+// 모두 겹치면 겹친 넓이가 가장 작은 자리에 둔다.
+function place(root, movable, extra = []) {
+  const texts = [...root.querySelectorAll('text')];
+  // 두 글자 상자가 작은 쪽 넓이의 12% 넘게 겹치면 겹친 것으로 본다(손잡이 같은 다른 상자는 조금만 닿아도).
+  const hit = t => { const a = t.getBBox(); let s = 0; for (const o of [...texts, ...extra]) { if (o === t) continue; const b = o.getBBox?.() ?? o, w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y); if (w > 2 && h > 2 && (w * h > 0.12 * Math.min(a.width * a.height, b.width * b.height) || !o.getBBox)) s += w * h; } return s; };
+  for (const { t, alts } of movable) {
+    let best = null, bs = Infinity;
+    for (const [x, y, anchor] of alts) {
+      t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', anchor);
+      const s = hit(t);
+      if (s < bs) { bs = s; best = [x, y, anchor]; }
+      if (s === 0) break;
+    }
+    t.setAttribute('x', best[0]); t.setAttribute('y', best[1]); t.setAttribute('text-anchor', best[2]);
+  }
 }
 // 꺾은선 p의 가운데에 진행 방향 화살촉을 단다.
 function arrowHead(el, g, p, color, s) {

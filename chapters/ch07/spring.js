@@ -83,7 +83,7 @@ stage($('scene'), kit => {
 let last = 0;
 function tick(now) {
   if (held?.what !== 'block') return;
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = Math.max(last, now);
   if (t < T_END) { t = Math.min(T_END, t + dt); hist.push({ t, x, W }); }
   draw();
   requestAnimationFrame(tick);
@@ -148,8 +148,15 @@ function draw() {
   set(S.LB.F, { x: XC + len + (len >= 0 ? 22 : -22) * K, y: yF + 7 * K }); show(S.LB.F, Math.abs(len) >= 1);
   GR.draw({ x: hist.map(p => [p.t, p.x]), W: hist.map(p => [p.t, p.W]) }, t);
   const g0 = panel({ w: GR.k.w, h: GR.k.h, n: 2, i: 0, tEnd: T_END }, ...R.x), g1 = panel({ w: GR.k.w, h: GR.k.h, n: 2, i: 1, tEnd: T_END }, ...R.W);
-  GR.gi.set(g0.gy(xi())); GR.gf.set(g0.gy(xf()));
-  GR.gW.set(g1.gy(k() * xi() ** 2 / 2 - k() * xf() ** 2 / 2));
+  // x_i 이름은 선 아래, x_f 이름은 선 위가 기본이다. x_i > x_f이면 두 이름이 두 선 사이로 몰리므로 x_f 이름을 선 아래로 내린다.
+  // 두 선이 가까워(24 px 아래) 그래도 닿으면 x_i 이름을 선 위로 올린다.
+  const flip = xi() > xf(), tight = g0.gy(xf()) - g0.gy(xi()) < 24;
+  // 칸 바닥 가까이(구간 아래 끝)에서는 이름을 선 아래로 내리지 않는다.
+  const roomF = g0.gy(R.x[0]) - g0.gy(xf()) > 12;
+  GR.gi.set(g0.gy(xi()), !(flip && tight)); GR.gf.set(g0.gy(xf()), flip && roomF);
+  // W 기준선 이름은 선 아래가 기본이다. 선이 칸 바닥 가까이(구간 아래 끝)면 t 눈금 숫자에 닿으므로 선 위에 단다.
+  const Wq = k() * xi() ** 2 / 2 - k() * xf() ** 2 / 2;
+  GR.gW.set(g1.gy(Wq), g1.gy(R.W[0]) - g1.gy(Wq) > 12);
   $('tval').innerHTML = tex(`t = ${fmt(t, 2)}\\ \\mathrm{s}`);
   $('kval').innerHTML = tex(`${fmt(k(), 0)}\\ \\mathrm{N/m}`);
   $('xival').innerHTML = tex(`${fmt(xi(), 2)}\\ \\mathrm{m}`);

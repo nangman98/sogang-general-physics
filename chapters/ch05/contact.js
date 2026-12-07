@@ -105,7 +105,10 @@ function draw() {
   // 짝힘. 맞닿은 면 위쪽에서 시작해 F_AB는 A 쪽(−x), F_BA는 B 쪽(+x)으로 뻗는다. 이름은 화살촉 바깥에 단다.
   const yP = GY - 0.8 * Math.min(sA, sB);
   S.AR.AB.set(X, yP, X - k1 * N, yP); S.AR.BA.set(X, yP, X + k1 * N, yP);
-  S.set(S.LB.AB, { x: X - k1 * N - 5, y: yP + 7 * K }); S.set(S.LB.BA, { x: X + k1 * N + 5, y: yP + 7 * K });
+  // 화살표가 이름보다 짧고 큰 상자가 위로 솟아 있으면 이름이 그 상자 글자(A, B) 위로 번지므로 이름을 화살표 위로 올린다.
+  // 두 상자가 모두 작으면 위에 a 화살표가 있으므로 화살촉 바깥에 둔다.
+  const short = k1 * N < 44 * K && yP - (GY - Math.max(sA, sB)) > 12 * K, yL = short ? yP - 10 * K : yP + 7 * K;
+  S.set(S.LB.AB, { x: short ? X - 3 : X - k1 * N - 5, y: yL }); S.set(S.LB.BA, { x: short ? X + 3 : X + k1 * N + 5, y: yL });
   show(S.LB.AB, N > 0.05); show(S.LB.BA, N > 0.05);
   // 두 상자가 함께 갖는 가속도와 속도. 축 구간 끝값(절댓값 큰 쪽)이 ARROW(px)다.
   const big = r => Math.max(-r[0], r[1]), top = GY - Math.max(sA, sB);

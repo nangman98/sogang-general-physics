@@ -53,7 +53,7 @@ export function clock({ step, reset, ended = () => false }) {
   const show = () => { play.textContent = running ? '❚❚' : '▶'; play.setAttribute('aria-label', running ? '멈춤' : '재생'); };
   const frame = now => {
     if (!running) return;
-    const dt = Math.min(0.1, (now - last) / 1000) * Number(speed?.value ?? 1); last = now;   // 탭을 떠났다 오면 0.1 s만 진행
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)) * Number(speed?.value ?? 1); last = Math.max(last, now);   // 탭을 떠났다 오면 0.1 s만 진행. 첫 프레임의 시각이 시작 시각보다 이를 수 있어 음수는 0으로 둔다
     if (step(dt) === false) { running = false; show(); return; }
     requestAnimationFrame(frame);
   };
@@ -107,7 +107,7 @@ export function timeGraphs(k, { x, y, w, h, tEnd, panels, gap = 30 }) {
     for (let t = 0; t <= tEnd + 1e-9; t += dt) el('line', { x1: gx(t), y1: B, x2: gx(t), y2: B + 5, stroke: COLOR.ink });
     if (i === panels.length - 1) {
       for (let t = 0; t <= tEnd + 1e-9; t += dt) el('text', { x: gx(t), y: B + 19, 'text-anchor': 'middle', ...small }).textContent = String(t);
-      el('text', { x: R, y: B + 36, 'text-anchor': 'end', 'font-size': 16 }).innerHTML = qty('t', 's');
+      el('text', { x: R, y: B + 38, 'text-anchor': 'end', 'font-size': 16 }).innerHTML = qty('t', 's');
     }
     el('text', { x: L, y: T - 8, 'font-size': 16, fill: p.color }).innerHTML = p.name;
     q.zero = el('line', { x1: L, x2: R, stroke: '#d0d0d0' });
@@ -115,7 +115,8 @@ export function timeGraphs(k, { x, y, w, h, tEnd, panels, gap = 30 }) {
     q.dot = el('circle', { r: 4.5, fill: p.color });
     return q;
   });
-  const cursor = el('line', { y1: top, y2: bottom, stroke: '#8a8a8a', 'stroke-dasharray': '4 4' });
+  // 지금 시각 세로선은 칸마다 따로 그어 칸 사이의 그래프 이름을 가로지르지 않게 한다.
+  const cursors = P.map(q => el('line', { y1: q.T, y2: q.B, stroke: '#8a8a8a', 'stroke-dasharray': '4 4' }));
   const api = {
     // 세로축 구간을 바꾸고 눈금 숫자를 다시 단다.
     range(key, lo, hi) {
@@ -136,7 +137,7 @@ export function timeGraphs(k, { x, y, w, h, tEnd, panels, gap = 30 }) {
         const [u, v] = s[s.length - 1];
         set(q.dot, { cx: gx(u), cy: q.gy(v) });
       }
-      set(cursor, { x1: gx(t), x2: gx(t) });
+      for (const c of cursors) set(c, { x1: gx(t), x2: gx(t) });
     },
   };
   for (const q of P) api.range(q.key, -1, 1);

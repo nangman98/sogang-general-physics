@@ -111,6 +111,24 @@ function draw() {
   P.arc.style.display = P.lphi.style.display = p < 1 ? 'none' : '';
   P.Bv.set(...O, ...Bp); P.Av.set(...O, ...Ap);
   nameAtTip(P.la, O, Ap, Bp); nameAtTip(P.lb, O, Bp, Ap);
+  // 벡터가 짧거나 ϕ가 0°, 180° 가까이면 이름이 a cos ϕ 이름이나 ϕ에 얹힌다. 그때는 머리 너머 같은 줄(손잡이 바깥), 다른 벡터 쪽, 더 먼 줄 차례로 옮긴다.
+  // 겹친 넓이로 자리를 견준다(손잡이에 가린 것은 글자끼리 겹친 것보다 덜 나쁘게 친다).
+  const area = (A1, B1) => Math.max(0, Math.min(A1.x + A1.width, B1.x + B1.width) - Math.max(A1.x, B1.x) - 1) * Math.max(0, Math.min(A1.y + A1.height, B1.y + B1.height) - Math.max(A1.y, B1.y) - 1);
+  const gr = Q => ({ x: Q[0] - 10 * K, y: Q[1] - 10 * K, width: 20 * K, height: 20 * K });   // 머리 손잡이 자리
+  const tcost = (t, others) => { const A1 = t.getBBox(); return others.filter(o => o.style.display !== 'none').reduce((c, o) => c + area(A1, o.getBBox()), 0); };
+  const cost = (t, others) => { const A1 = t.getBBox(); return tcost(t, others) + 0.3 * (area(A1, gr(Ap)) + area(A1, gr(Bp))); };
+  for (const [t, Q, other] of [[P.lb, Bp, P.la], [P.la, Ap, P.lb]]) {
+    const L = Math.hypot(Q[0] - O[0], Q[1] - O[1]), obs = [P.lproj, P.lphi, other];
+    if (L < 1 || tcost(t, obs) === 0) continue;   // 글자끼리 겹치지 않으면 제자리에 둔다
+    const ux = (Q[0] - O[0]) / L, uy = (Q[1] - O[1]) / L, x0 = +t.getAttribute('x'), y0 = +t.getAttribute('y');
+    let best = [x0, y0], bc = cost(t, obs);
+    for (const [x, y] of [[Q[0] + ux * 28 * K, Q[1] + uy * 28 * K + 6 * K], [2 * Q[0] + ux * 16 * K - x0, 2 * Q[1] + uy * 16 * K - y0 + 12 * K], [Q[0] + ux * 50 * K, Q[1] + uy * 50 * K + 6 * K]]) {
+      set(t, { x, y }); const c = cost(t, obs);
+      if (c < bc) { bc = c; best = [x, y]; }
+      if (c === 0) break;
+    }
+    set(t, { x: best[0], y: best[1] });
+  }
   P.ga.at(...Ap); P.gb.at(...Bp);
   G.draw(t => A * B * Math.cos(rad(t)), p);
 

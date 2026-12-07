@@ -68,7 +68,15 @@ function buildGraphs() {
   for (const key of ['d', 'e']) G.range(key, -Y_MAX, Y_MAX);
   const P = panels({ w: GK.w, h: GK.h, n: 2, tEnd: T_END }), T = periodOf(p.w), X = P.gx(T);
   kit.el('line', { x1: X, y1: P.top, x2: X, y2: P.bottom, stroke: '#9a9a9a', 'stroke-dasharray': '2 5', 'stroke-width': 1.5 });
-  kit.el('text', { x: X, y: P.bottom + 36, 'text-anchor': 'middle', 'font-size': 16 }).innerHTML = `${qty('T')} = ${fmt(T, 2)} s`;   // 칸 이름과 겹치지 않게 시간축 아래에 단다
+  const lt = kit.el('text', { x: X, y: P.bottom + 36, 'text-anchor': 'middle', 'font-size': 16 });
+  lt.innerHTML = `${qty('T')} = ${fmt(T, 2)} s`;   // 칸 이름과 겹치지 않게 시간축 아래에 단다
+  // 바로 위 시간축 눈금 숫자와 겹치면 그 숫자만 뺀다(눈금선은 남는다). T 값이 그 자리를 대신 읽힌다.
+  const b = lt.getBBox();
+  if (b.width) for (const e of $('graphs').querySelectorAll('text')) {
+    if (e === lt || e.closest('text') !== e || !/^\s*[-−]?\d+(\.\d+)?\s*$/.test(e.textContent)) continue;
+    const c = e.getBBox();
+    if (c.y > P.bottom && c.x < b.x + b.width + 2 && c.x + c.width > b.x - 2 && c.y < b.y + b.height && c.y + c.height > b.y) e.style.display = 'none';
+  }
 }
 
 // 화살표가 따라가는 봉우리의 x. 봉우리는 kx ∓ ωt = π/2 + 2πj인 곳이다. 뒤로 한 파장(λ 표시)과 앞으로 화살표가 들어갈 범위 안에서 고른다.

@@ -77,7 +77,8 @@ function buildGraph() {
     sL: [pl(PS.g, CL, 1.6, '5 4'), pl(PS.g, CL, 3 * qg)], sR: [pl(PS.g, CR, 1.6, '5 4'), pl(PS.g, CR, 3 * qg)], sT: [pl(PS.g, COLOR.c, 1.8, '5 4'), pl(PS.g, COLOR.c, 4 * qg)],
   };
   PT.frame(); PS.frame();
-  const cursor = el('line', { stroke: '#8a8a8a', 'stroke-dasharray': '4 4' });
+  // 지금 |Q| 세로선은 칸마다 따로 그어 위 칸의 가로축 숫자와 아래 칸 이름을 가로지르지 않게 한다.
+  const cursor = [0, 1].map(() => el('line', { stroke: '#8a8a8a', 'stroke-dasharray': '4 4' }));
   const dots = {}, names = {};
   for (const [key, c] of [['TL', CL], ['TR', CR], ['sL', CL], ['sR', CR], ['sT', COLOR.c]]) dots[key] = el('circle', { r: 5.5 * qg, fill: c, stroke: '#ffffff', 'stroke-width': 1.5 });
   const lab = (key, html, c) => { names[key] = halo(el('text', { 'font-size': 17 * Kg, 'font-weight': 700, fill: c })); names[key].innerHTML = html; };
@@ -127,8 +128,10 @@ function draw() {
   // 이름은 곡선 끝(평형) 오른쪽 아래·위에 단다. 온도 두 줄은 처음 값 옆(왼쪽)에 둔다.
   const nm = (key, x, y, anchor) => { names[key].setAttribute('x', x.toFixed(1)); names[key].setAttribute('y', y.toFixed(1)); names[key].setAttribute('text-anchor', anchor); };
   const T0 = blocks({ ...p, Q: 0 });
-  nm('TL', PT.L + 8 * G.qg, PT.gy(T0.TL) + (T0.TL >= T0.TR ? 22 : -9) * G.Kg, 'start');   // 두 줄 사이(쐐기 안)에 단다
-  nm('TR', PT.L + 8 * G.qg, PT.gy(T0.TR) + (T0.TR > T0.TL ? 22 : -9) * G.Kg, 'start');
+  // 두 줄 사이(쐐기 안)에 단다. 처음 온도가 가까워 쐐기가 이름 둘을 담지 못하면 높은 줄 이름은 위, 낮은 줄 이름은 아래(쐐기 밖)로 옮긴다.
+  const wide = Math.abs(PT.gy(T0.TL) - PT.gy(T0.TR)) > 62 * G.Kg, hiL = T0.TL >= T0.TR;
+  nm('TL', PT.L + 8 * G.qg, PT.gy(T0.TL) + ((hiL === wide) ? 22 : -9) * G.Kg, 'start');
+  nm('TR', PT.L + 8 * G.qg, PT.gy(T0.TR) + ((!hiL === wide) ? 22 : -9) * G.Kg, 'start');
   // ΔS 세 곡선의 이름은 평형 끝 왼쪽에 단다. 가장 높은 곡선은 위, 가장 낮은 곡선은 아래, 가운데는 위에 두고 서로 22 px 이상 떨어뜨린다.
   const E = blocks({ ...p, Q: sgn * eq }), xe = PS.gx(eq / 1000), ends = [['sL', E.dSL], ['sR', E.dSR], ['sT', E.dS]].sort((u, v) => v[1] - u[1]);
   const ys = ends.map(([, v], i) => PS.gy(v) + (i === 2 ? 22 : -10) * G.Kg);
@@ -137,8 +140,7 @@ function draw() {
   if (over > 0) for (let i = 2; i >= 0; i--) ys[i] = Math.min(ys[i], (i === 2 ? PS.B - 4 : ys[i + 1] - 22 * G.Kg));
   ends.forEach(([key], i) => { nm(key, xe - 6, ys[i], 'end'); names[key].style.display = eq > 0 ? '' : 'none'; });
   const X = PT.gx(q / 1000);
-  G.cursor.setAttribute('x1', X.toFixed(1)); G.cursor.setAttribute('x2', X.toFixed(1));
-  G.cursor.setAttribute('y1', PT.T); G.cursor.setAttribute('y2', PS.B);
+  [PT, PS].forEach((P, i) => { const c = G.cursor[i]; c.setAttribute('x1', X.toFixed(1)); c.setAttribute('x2', X.toFixed(1)); c.setAttribute('y1', P.T); c.setAttribute('y2', P.B); });
   $('sL').innerHTML = tex(`\\Delta S_L = ${fmt(s.dSL, 2)}\\ \\mathrm{J/K}`);
   $('sR').innerHTML = tex(`\\Delta S_R = ${fmt(s.dSR, 2)}\\ \\mathrm{J/K}`);
   $('sT').innerHTML = tex(`\\textcolor{#840025}{\\Delta S = \\Delta S_L + \\Delta S_R = ${fmt(s.dS, 2)}\\ \\mathrm{J/K}}`);

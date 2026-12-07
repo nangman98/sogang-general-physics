@@ -24,10 +24,14 @@ function setRanges() {
 }
 setRanges();
 
+// 읽기 칸을 가장 넓은 값으로 먼저 채워 둔다. 장면은 그 오른쪽 끝을 재어 공과 화살표를 놓는다.
+$('yval').innerHTML = tex('y - y_0 = -30.00\\ \\mathrm{m}'); $('vval').innerHTML = tex('v = -31.43\\ \\mathrm{m/s}');
 stage($('scene'), k => {
   const { el, set, w, h } = k;
   const K = Math.max(1, Math.min(1.8, h / 240, w / 260)), SB = Math.round(Math.max(60, h * 0.22)), GY = h - SB;
-  const RX = w - 30 - 20 * Math.sqrt(K), BX1 = RX - 22 * K, BX0 = Math.max(w * 0.5, BX1 - 260), BR = 8 * K;
+  // 공이 높이 올라가도 a 화살표와 그 이름이 읽기 칸 밑에 들지 않게, 건물 왼쪽 면을 읽기 칸 오른쪽 끝에서 화살표 둘과 이름 자리만큼 띄운다(건물 폭 80 px 이상은 남긴다).
+  const ro = document.querySelector('.readout').getBoundingClientRect(), sv = $('scene').getBoundingClientRect(), RR = ro.right - sv.left;
+  const RX = w - 30 - 20 * Math.sqrt(K), BX1 = RX - 22 * K, BR = 8 * K, BX0 = Math.min(BX1 - 80, Math.max(w * 0.5, BX1 - 260, RR + 2 * BR + 3 + 46 * K + 34 * K));
   const bx = BX0 - BR - 3, ax = { v: bx - BR - 14 * K, a: bx - BR - 46 * K };
   el('defs').innerHTML = `
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6e7f7"/><stop offset="1" stop-color="#f5f9fc"/></linearGradient>

@@ -103,8 +103,9 @@ stage($('scene'), k => {
   const PL = { b1: plab(C1, SUB('P', '1<tspan font-style="italic">i</tspan>')), bP: plab(COLOR.c, IT('P')), b2: plab(C2, `${SUB('P', '2<tspan font-style="italic">i</tspan>')} = 0`),
     a1: plab(C1, SUB('P', '1<tspan font-style="italic">f</tspan>')), a2: plab(C2, SUB('P', '2<tspan font-style="italic">f</tspan>')), aP: plab(COLOR.c, IT('P')) };
   PL.b2.setAttribute('font-size', 16 * q); PL.b2.setAttribute('text-anchor', 'start');
+  const link = el('line', { stroke: '#8a8a8a', 'stroke-width': 1.4, 'stroke-dasharray': '3 3' });   // 한 줄 아래로 내린 P2f 꼬리와 P1f 머리를 잇는 점선
   const ruler = el('g');
-  S = { el, set, toSvg: k.toSvg, K, q, PX, HT, gx, gy, trail, contact, ghosts, centers, angles, anames, pk, VA, VL, grip, boxB, boxA, guides, PA, PL, ruler, VK: 110 * q };   // 1 m/s의 속도 화살표가 110q px
+  S = { el, set, toSvg: k.toSvg, K, q, PX, HT, gx, gy, trail, contact, ghosts, centers, angles, anames, pk, VA, VL, grip, boxB, boxA, guides, PA, PL, link, ruler, VK: 110 * q };   // 1 m/s의 속도 화살표가 110q px
   layout(); draw();
 });
 // 끌기. 원판 1을 위아래로 끌면 조준 높이 y1 = −2R sin θ2에서 θ2를, 손잡이를 좌우로 끌면 v1i를 정한다.
@@ -174,7 +175,10 @@ function draw() {
     S.VA[i].set(X, Y, X + vx * S.VK, Y - vy * S.VK);
     const nm = after ? SUB('v', `${i + 1}<tspan font-style="italic">f</tspan>`) : SUB('v', `${i + 1}<tspan font-style="italic">i</tspan>`);
     S.VL[i].innerHTML = nm;
-    S.set(S.VL[i], { x: X + ux * (L + 14 * q) - 8 * q, y: Y - uy * (L + 14 * q) + 7 * q });
+    // 이름이 다른 원판에 걸리면 화살표 가운데 위로 올린다.
+    const lx = X + ux * (L + 14 * q) - 8 * q, ly = Y - uy * (L + 14 * q) + 7 * q, [ox, oy] = now.p[1 - i];
+    const onDisc = Math.hypot(lx + 8 * q - gx(ox), ly - 7 * q - gy(oy)) < R * PX + 16 * q;
+    S.set(S.VL[i], onDisc ? { x: X + ux * L / 2 - 8 * q, y: Y - uy * L / 2 - 14 * q } : { x: lx, y: ly });
     S.VL[i].style.display = L > 4 ? '' : 'none';
   });
   const start = t === 0;
@@ -186,10 +190,14 @@ function draw() {
   S.set(S.PL.b2, { x: S.boxB.x + 12, y: S.boxB.y + S.boxB.h - 14 * q });
   const H1 = [Ox + p1[0] * DS, yA - p1[1] * DS];
   // 거의 정면 충돌이라 세 화살표가 한 줄에 겹치면 P를 위로 조금 띄워 나란히 그린다.
-  const yP = Math.abs(H1[1] - yA) < 18 * q ? yA - 28 * q : yA;
-  S.PA.a1.set(Ox, yA, H1[0], H1[1]); S.PA.a2.set(H1[0], H1[1], tipB, yA); S.PA.aP.set(Ox, yP, tipB, yP);
+  // P1f가 왼쪽(뒤)으로 튀면 P2f가 P1f 몸통을 덮으므로 1차원 충돌 그림처럼 P2f를 한 줄 아래에 그리고 점선으로 잇는다.
+  const flat = Math.abs(H1[1] - yA) < 18 * q, yP = flat ? yA - 28 * q : yA, back = flat && H1[0] < Ox - 2, y2 = back ? yA + 30 * q : H1[1];
+  S.PA.a1.set(Ox, yA, H1[0], H1[1]); S.PA.a2.set(H1[0], y2, tipB, back ? y2 : yA); S.PA.aP.set(Ox, yP, tipB, yP);
+  S.set(S.link, { x1: H1[0], x2: H1[0], y1: H1[1], y2 }); S.link.style.display = after && back ? '' : 'none';
   const mid = (a, b, off) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { x: mx + (b[1] - a[1]) / L * off, y: my - (b[0] - a[0]) / L * off + 7 * q }; };
-  S.set(S.PL.a1, mid([Ox, yA], H1, -20 * q)); S.set(S.PL.a2, mid(H1, [tipB, yA], -20 * q)); S.set(S.PL.aP, yP === yA ? { x: (Ox + tipB) / 2, y: yA - 12 * q } : { x: tipB + 18 * q, y: yP + 7 * q });
+  S.set(S.PL.a1, back ? { x: (Ox + H1[0]) / 2, y: yA - 12 * q } : mid([Ox, yA], H1, -20 * q));
+  S.set(S.PL.a2, back ? { x: tipB + 26 * q, y: y2 + 7 * q } : mid(H1, [tipB, yA], -20 * q));
+  S.set(S.PL.aP, yP === yA ? { x: (Ox + tipB) / 2, y: yA - 12 * q } : { x: tipB + 18 * q, y: yP + 7 * q });
   for (const key of ['a1', 'a2', 'aP']) { S.PA[key].g.style.display = after ? '' : 'none'; S.PL[key].style.display = after ? '' : 'none'; }
   if (after && Math.hypot(p1[0], p1[1]) * DS < 2) { S.PA.a1.g.style.display = 'none'; S.PL.a1.style.display = 'none'; }
   S.set(S.guides[0], { x1: Ox, x2: Ox, y1: yB - 30 * q, y2: after ? yA + 14 * q : yB + 24 * q });

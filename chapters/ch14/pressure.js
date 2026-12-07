@@ -120,7 +120,8 @@ function draw() {
   const v = VESSELS[probe.i], room = Math.max(0, v.hw(d) - 0.35);
   probe.u = Math.max(-room, Math.min(room, probe.u));
   const X = vx(v, probe.u), Y = Ys + d * PXM, gy = gYs + d * PXM;
-  set(S.line, { x1: S.X0 - 44 * K, y1: Y, x2: S.narrow ? S.X0 + VESSELS.W * PXM : gx1, y2: Y });
+  // 넓은 화면에서 깊이 점선은 그래프 세로축 숫자 앞에서 끊는다(칸 안 점선은 그래프에서 따로 긋는다).
+  set(S.line, { x1: S.X0 - 44 * K, y1: Y, x2: S.narrow ? S.X0 + VESSELS.W * PXM : gx0 - 12 - 2.2 * fs, y2: Y });
   // 사방을 누르는 힘. 길이는 압력에 비례하고 그릇 바닥의 압력에서 28K px이다.
   const pm = pressure(P0, L.rho, VD), len = 28 * K * p / pm, r0 = 14 * K, on = $('arrows').checked;
   S.arrows.forEach((a, i) => {

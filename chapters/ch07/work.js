@@ -128,16 +128,19 @@ function draw() {
   // 힘 F와 그 성분. F_x는 철사를 따라, 끝에서 F 끝까지 점선을 내린다.
   S.AR.F.set(X, WY, tx, ty);
   set(S.grip, { cx: tx, cy: ty });
-  set(S.LB.F, { x: tx + Math.cos(a) * 18 * K, y: ty - Math.sin(a) * 18 * K + 7 * K }); show(S.LB.F, Fl >= 1);
+  // F가 짧으면 이름이 구슬과 손잡이에 얹히므로 손잡이 바깥(구슬 중심에서 r + 30K 이상)으로 민다.
+  const LF = Math.max(Fl + 18 * K, S.r + 30 * K);
+  set(S.LB.F, { x: X + Math.cos(a) * LF, y: WY - Math.sin(a) * LF + 7 * K }); show(S.LB.F, Fl >= 1);
   const comp = Math.abs(tx - X) > 6 * K && Math.sin(a) > 0.05;   // 0°, 180°이면 F_x가 F 자체라 따로 그리지 않는다
   set(S.Fx, { x1: X, y1: WY, x2: tx, y2: WY }); show(S.Fx, comp);
-  set(S.LB.Fx, { x: tx, y: WY + 24 * K }); show(S.LB.Fx, comp);
+  set(S.LB.Fx, { x: tx, y: WY + 27 * K }); show(S.LB.Fx, comp);
   set(S.drop, { x1: tx, y1: ty, x2: tx, y2: WY }); show(S.drop, Fl >= 1 && Math.sin(a) > 0.05 && Math.abs(Math.cos(a)) > 0.05);
   // 각 φ. +x 쪽에서 F까지 반시계로 잰다.
   const ra = Math.min(30 * K, 0.7 * Fl);
   S.arc.setAttribute('d', `M${(X + ra).toFixed(1)},${WY} A${ra},${ra} 0 0 0 ${(X + ra * Math.cos(a)).toFixed(1)},${(WY - ra * Math.sin(a)).toFixed(1)}`);
   show(S.arc, Fl >= 1 && a > 0.01); show(S.phiLab, Fl >= 1 && a > 0.01);
-  set(S.phiLab, { x: X + (ra + 12 * K) * Math.cos(a / 2), y: WY - (ra + 12 * K) * Math.sin(a / 2) + 6 * K });
+  const Lp = Math.max(ra + 12 * K, S.r + 10 * K);   // 호가 구슬 안에 들 만큼 작아도 이름은 구슬 바깥
+  set(S.phiLab, { x: X + Lp * Math.cos(a / 2), y: WY - Lp * Math.sin(a / 2) + 6 * K });
   // 속도 v(철사 아래)와 변위 d(그 아래).
   const yv = WY + 46 * K, vl = 16 * K * v;
   S.AR.v.set(X, yv, X + vl, yv);
@@ -145,7 +148,10 @@ function draw() {
   const yd = WY + 78 * K;
   set(S.d, { x1: XS, y1: yd, x2: X, y2: yd }); show(S.d, X - XS > 8 * K);
   S.dLab.innerHTML = `d<tspan font-style="normal" font-weight="400"> = ${fmt(x, 2)} m</tspan>`;
-  set(S.dLab, { x: Math.max(XS + 50 * K, (XS + X) / 2), y: yd - 8 * K }); show(S.dLab, x > 0);
+  // d 이름은 보통 화살표 가운데 위. 구슬이 출발점 가까이 있어 위쪽 v 이름과 닿으면 화살표 끝 오른쪽 같은 줄로 옮긴다.
+  const dx = Math.max(XS + 50 * K, (XS + X) / 2), dw = S.dLab.getBBox().width, nearV = vl >= 1 && dx + dw / 2 > X - 10 * K - 16 * K;
+  S.dLab.setAttribute('text-anchor', nearV ? 'start' : 'middle');
+  set(S.dLab, nearV ? { x: X + 10 * K, y: yd + 6 * K } : { x: dx, y: yd - 8 * K }); show(S.dLab, x > 0);
   // 운동에너지 눈금 막대. 채운 길이가 K_f, 점선이 K_i, 위 화살표가 W.
   const gx = u => S.GX0 + (S.GX1 - S.GX0) * Math.min(1, u / R.gauge), XKi = gx(Ki), XKf = gx(Kf);
   set(S.gfill, { width: Math.max(0, XKf - S.GX0) });

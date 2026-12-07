@@ -200,7 +200,8 @@ function draw() {
   const frac = w / R.w[1], end = -Math.PI / 3;
   S.arcW.set(ellArc(X, S.yw, S.rw, S.rw * s, end - frac * 5 * Math.PI / 3, end, 60));
   S.set(S.lw, { x: X + S.rw * Math.cos(end) + 18 * K, y: S.yw - S.rw * s * Math.sin(end) + 16 * K });   // 화살촉 오른쪽 아래
-  S.lw.style.display = frac < 0.03 ? 'none' : '';
+  // 화살표가 너무 짧아 숨으면 이름도 함께 숨긴다(이름만 남지 않게).
+  S.lw.style.display = S.arcW.g.style.display; S.lL.style.display = S.Lv.g.style.display;
   // 손잡이를 손 자리에
   for (const [i, sd] of [1, -1].entries()) { const [x, y] = cam.p(world(handAt(sd))); S.hits[i].setAttribute('cx', x.toFixed(1)); S.hits[i].setAttribute('cy', y.toFixed(1)); }
   // 그래프. 기록한 점을 계단으로 잇는다(r은 사건 사이에 일정하다).

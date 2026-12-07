@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단일 슬릿 회절 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+.bar input[type=range] { width: 110px; }
+.bar { gap: 6px 14px; }
+#tval { display: inline-block; min-width: 84px; }
+#lamval, #aval, #thval { display: inline-block; min-width: 70px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="single-slit.html">← 단일 슬릿 회절</a>
+<h1>단일 슬릿 회절 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{a\sin\theta = m\lambda,\quad m = 1, 2, 3, \ldots}"></div><span class="eq-no">가시광선 <span data-tex="430\text{–}690\ \mathrm{nm}"></span></span></div>
+<p class="next"><a href="rayleigh.html">다음 → 레일리 기준</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위에서 본 폭 a인 단일 슬릿. 왼쪽에서 온 평면파가 슬릿을 지나 퍼지며 회절하고, 극소 방향의 점선, 오른쪽에 각 θ로 그린 먼 스크린의 회절무늬와 세기 그래프 I/I_m, 스크린 위 점 P" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="t1val"></div><div class="read" id="alval"></div><div class="read" id="Ival"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="a">슬릿 폭 <span data-tex="a"></span> <input type="range" id="a" min="0.4" max="10" step="0.05" value="2"> <span class="read" id="aval"></span></label>
+<label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
+<label for="th">점 P <span data-tex="\theta"></span> <input type="range" id="th" min="-90" max="90" step="0.1" value="10"> <span class="read" id="thval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="single-slit.js"></script>
+</body>
+</html>

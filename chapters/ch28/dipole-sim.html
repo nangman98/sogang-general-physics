@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자기 쌍극자 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="dipole.html">← 자기 쌍극자 모멘트</a>
+<h1>자기 쌍극자 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\vec\tau = \vec\mu \times \vec B}"></div><span class="eq-no">코일의 관성 모멘트 <span data-tex="I = 5.00\times10^{-3}\ \mathrm{kg\cdot m^2}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="비스듬히 본 자석의 N극과 S극 사이 균일한 자기장 B 속에서 세로 축에 걸린 정사각형 코일, 쌍극자 모멘트 μ, 네 변이 받는 힘, 축 방향 토크 τ, μ와 B 사이 각 θ, 코일을 끌어 돌림, 빈 곳을 끌면 시점이 돎" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="muval"></div><div class="read" id="tauval"></div><div class="read" id="Uval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="N">감은 수 <span data-tex="N"></span> <input type="range" id="N" min="1" max="50" step="1" value="10"> <span class="read" id="Nv"></span></label>
+<label for="i">전류 <span data-tex="i"></span> <input type="range" id="i" min="0.1" max="5" step="0.1" value="2"> <span class="read" id="iv"></span></label>
+<label for="A">넓이 <span data-tex="A"></span> <input type="range" id="A" min="10" max="400" step="10" value="200"> <span class="read" id="Av"></span></label>
+<label for="B">자기장 <span data-tex="B"></span> <input type="range" id="B" min="0" max="1" step="0.05" value="0.5"> <span class="read" id="Bv"></span></label>
+<label for="th">처음 각 <span data-tex="\theta"></span> <input type="range" id="th" min="0" max="180" step="1" value="60"> <span class="read" id="thv"></span></label>
+<label for="flip"><input type="checkbox" id="flip"> 반 바퀴마다 전류 뒤집기</label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="μ와 B 사이 각 θ에 따른 토크 τ와 에너지 U, 지금 각의 점"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="dipole.js"></script>
+</body>
+</html>

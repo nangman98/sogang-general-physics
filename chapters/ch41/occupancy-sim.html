@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>점유 확률 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.6em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 380px; } }
+@media (max-width: 500px) { .readout { font-size: 16px; } }
+.sim-head .eq-no .katex { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="occupancy.html">← 점유 확률</a>
+<h1>점유 확률 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{P(E) = \dfrac{1}{e^{(E - E_{\text{F}})/kT} + 1}}"></div><span class="eq-no"><span data-tex="k = 8.62\times10^{-5}\ \mathrm{eV/K}"></span>, 구리 <span data-tex="E_{\text{F}} = 7.0\ \mathrm{eV}"></span></span></div>
+<p class="next"><a href="occupied-states.html">다음 → 점유 상태 밀도</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="온도계를 꽂은 구리 덩어리와 페르미 에너지 근처 에너지 준위. 준위마다 전자가 찬 정도를 칠했고 고른 에너지 E를 주황 선으로 표시한다. 온도계 눈금과 주황 선을 끌어 T와 E를 바꾼다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="ktval"></div><div class="read" id="dEval"></div><div class="read" id="pval"></div></div></div>
+<div class="bar">
+<label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="0" max="1350" step="10" value="1000"> <span class="read" id="Tval"></span></label>
+<label for="E">에너지 <span data-tex="E"></span> <input type="range" id="E" min="6" max="8" step="0.01" value="7.1"> <span class="read" id="Eval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="점유 확률 P(E) 그래프. 0 K의 계단(점선)과 지금 온도의 곡선, 고른 에너지 E의 점. 점을 끌어 E를 바꾼다" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="occupancy.js"></script>
+</body>
+</html>

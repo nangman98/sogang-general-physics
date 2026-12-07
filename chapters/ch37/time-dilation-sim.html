@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간 팽창 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 3.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="time-dilation.html">← 시간 팽창</a>
+<h1>시간 팽창 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta t = \gamma\,\Delta t_0}"></div><span class="eq-no"><span data-tex="c = 299\,792\,458\ \mathrm{m/s}"></span></span></div>
+<p class="next"><a href="length-contraction.html">다음 → 길이 수축</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위 칸은 기차 기준틀에서 본 빛 시계, 광원에서 거리 D 위의 거울까지 수직으로 오가는 빛과 시계 하나. 아래 칸은 역 기준틀에서 본 같은 빛 시계, 기차가 속력 v로 가는 동안 빛이 비스듬한 경로 L로 오가고 역의 두 시계 C1, C2가 출발과 도착을 잰다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="t0val"></div><div class="read" id="tval"></div><div class="read" id="gval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="beta">기차 속력 <span data-tex="\beta = v/c"></span> <input type="range" id="beta" min="0" max="0.99" step="0.01" value="0.6"> <span class="read" id="bval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="lightclock.js"></script>
+</body>
+</html>

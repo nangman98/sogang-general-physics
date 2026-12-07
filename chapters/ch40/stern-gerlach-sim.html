@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>슈테른–게를라흐 실험 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar button#fire { width: auto; border-radius: 18px; padding: 0 16px; }
+#grad { width: 150px; }
+.bar label .read { display: inline-block; min-width: 5.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .sim-head .eq { flex-wrap: wrap; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } #grad { width: 100px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="stern-gerlach.html">← 슈테른–게를라흐 실험</a>
+<h1>슈테른–게를라흐 실험 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_z = -\dfrac{dU}{dz} = \mu_z\dfrac{dB}{dz}}"></div><span class="eq-no"><span data-tex="\mu_B = 9.274\times10^{-24}\ \mathrm{J/T}"></span></span></div>
+<p class="next"><a href="x-rays.html">다음 → X선 스펙트럼</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="옆에서 본 슈테른–게를라흐 장치. 왼쪽 오븐에서 나온 은 원자가 두 슬릿을 지나 뾰족한 S극과 홈이 있는 N극 사이의 불균일한 자기장을 지나며 z 방향으로 휘어 오른쪽 유리판에 점을 남긴다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Fval"></div><div class="read" id="cval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="grad">기울기 <span data-tex="dB/dz"></span> <input type="range" id="grad" min="0" max="2" step="0.1" value="1.4"> <span class="read" id="gradval"></span></label>
+<label for="model">모형 <select id="model"><option value="quantum" selected>양자</option><option value="classical">고전</option></select></label>
+<button id="fire">쏘기</button>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="stern-gerlach.js"></script>
+</body>
+</html>

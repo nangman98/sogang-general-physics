@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물질파 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } .page.screen svg.graphs { height: 320px; } }
+@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="matter-wave.html">← 물질파</a>
+<h1>물질파 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda = \dfrac{h}{p}}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s},\ m = 9.11\times10^{-31}\ \mathrm{kg}"></span></span></div>
+<p class="next"><a href="tunneling.html">다음 → 터널 효과</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽은 옆에서 본 전자총, 간격 d인 이중 슬릿, 거리 D 뒤의 화면. 오른쪽은 앞에서 본 화면에 전자가 하나씩 점으로 찍혀 쌓이는 모습" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Nval"></div><div class="read" id="pval"></div><div class="read" id="lval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="지우기">↺</button>
+<label for="speed">배속 <select id="speed"><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+<label for="K">운동 에너지 <span data-tex="K"></span> <input type="range" id="K" min="1" max="100" step="1" value="50"> <span class="read" id="Kv"></span></label>
+<label for="rate">초당 전자 수 <input type="range" id="rate" min="1" max="500" step="1" value="40"> <span class="read" id="rv"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="화면 위치 y에 따라 찍힌 전자 수 막대와 같은 수의 전자가 확률대로 찍힐 때의 곡선" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="matter.js"></script>
+</body>
+</html>

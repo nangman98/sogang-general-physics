@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>평행 전류 사이의 힘 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 5.4em; }
+#ia, #ib, #d { width: 130px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="parallel-currents.html">← 평행 전류 사이의 힘</a>
+<h1>평행 전류 사이의 힘 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_{ba} = i_b L B_a\sin 90^\circ = \dfrac{\mu_0 L i_a i_b}{2\pi d}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span></span></div>
+<p class="next"><a href="ampere.html">다음 → 앙페르 법칙</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 평행 도선 a, b의 단면과 두 전류가 함께 만드는 자기장선, 도선 b 자리의 자기장 B_a, 두 도선이 서로에게 받는 힘 F_ba와 F_ab, 도선 b를 끌어 거리 d를 바꿈" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Bval"></div><div class="read" id="Fval"></div></div></div>
+<div class="bar">
+<label for="ia">전류 <span data-tex="i_a"></span> <input type="range" id="ia" min="-10" max="10" step="0.5" value="10"> <span class="read" id="iaval"></span></label>
+<label for="ib">전류 <span data-tex="i_b"></span> <input type="range" id="ib" min="-10" max="10" step="0.5" value="5"> <span class="read" id="ibval"></span></label>
+<label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="2" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="parallel-currents.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전기 선속 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#Eval { display: inline-block; min-width: 78px; }
+#Aval { display: inline-block; min-width: 66px; }
+#thval { display: inline-block; min-width: 40px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } }
+@media (max-width: 600px) { .bar input[type=range] { width: 96px; } .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="flux.html">← 전기 선속</a>
+<h1>전기 선속 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Phi = \int \vec E\cdot d\vec A}"></div></div>
+<p class="next"><a href="gauss.html">다음 → 가우스 법칙</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="균일한 전기장 E의 전기력선 속에 놓인 평평한 사각형 면과 넓이 벡터 A, 둘 사이 각 θ, 면을 뚫는 전기력선의 점. 닫힌 원통을 고르면 축이 E와 나란한 원통의 두 마개 a, c와 옆면 b" style="touch-action:none"></svg>
+<div class="readout" id="ro"></div></div>
+<div class="bar">
+<label for="mode">면 <select id="mode"><option value="plate" selected>평평한 면</option><option value="cyl">닫힌 원통</option></select></label>
+<label for="E">전기장 <span data-tex="E"></span> <input type="range" id="E" min="0" max="1000" step="10" value="500"> <span class="read" id="Eval"></span></label>
+<label for="A" id="Alab">넓이 <span data-tex="A"></span> <input type="range" id="A" min="0.1" max="1" step="0.05" value="0.5"> <span class="read" id="Aval"></span></label>
+<label for="th" id="thlab">각 <span data-tex="\theta"></span> <input type="range" id="th" min="0" max="180" step="1" value="60"> <span class="read" id="thval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="flux.js"></script>
+</body>
+</html>

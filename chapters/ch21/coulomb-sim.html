@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쿨롱 법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#q1val, #q2val { display: inline-block; min-width: 76px; }
+#rval { display: inline-block; min-width: 70px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="coulomb.html">← 쿨롱 법칙</a>
+<h1>쿨롱 법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F = \dfrac{1}{4\pi\varepsilon_0}\dfrac{|q_1||q_2|}{r^2}}"></div><span class="eq-no"><span data-tex="k = 1/4\pi\varepsilon_0 = 8.99\times10^9\ \mathrm{N\cdot m^2/C^2}"></span> (21.1.5)</span></div>
+<p class="next"><a href="superposition.html">다음 → 알짜 정전기력</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="절연 막대 위에 세운 두 대전 구슬 q_1, q_2와 거리 r, 각 구슬이 받는 정전기력 F와 −F 화살표, 아래 cm 눈금자, q_2 구슬을 끌어 거리를 바꿈" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Fread"></div></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="q1">전하 <span data-tex="q_1"></span> <input type="range" id="q1" min="-10" max="10" step="0.5" value="2"> <span class="read" id="q1val"></span></label>
+<label for="q2">전하 <span data-tex="q_2"></span> <input type="range" id="q2" min="-10" max="10" step="0.5" value="3"> <span class="read" id="q2val"></span></label>
+<label for="r">거리 <span data-tex="r"></span> <input type="range" id="r" min="5" max="50" step="0.5" value="20"> <span class="read" id="rval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="coulomb.js"></script>
+</body>
+</html>

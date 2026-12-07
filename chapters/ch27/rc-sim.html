@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC 회로 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="rc.html">← RC 회로</a>
+<h1>RC 회로 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{q = C\mathscr{E}\left(1 - e^{-t/RC}\right)}"></div></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="기전력 ℰ인 전지, 스위치 S, 저항 R, 축전기 C의 회로, 스위치를 a에 닫으면 충전되고 b에 닫으면 방전, 축전기 판의 전하와 전류 방향으로 움직이는 전하 운반자" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="qval"></div><div class="read" id="ival"></div><div class="read" id="tauval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="sw">스위치 S <select id="sw"><option value="a" selected>a (충전)</option><option value="b">b (방전)</option></select></label>
+<label for="E">기전력 <span data-tex="\mathscr{E}"></span> <input type="range" id="E" min="1" max="24" step="0.5" value="12"> <span class="read" id="Eval"></span></label>
+<label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="1" max="6" step="0.05" value="4"> <span class="read" id="Rval"></span></label>
+<label for="C">전기용량 <span data-tex="C"></span> <input type="range" id="C" min="-9" max="-3" step="0.05" value="-4"> <span class="read" id="Cval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 전하 q와 전류 i 그래프, 시간 상수 τ마다 점선"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="rc.js"></script>
+</body>
+</html>

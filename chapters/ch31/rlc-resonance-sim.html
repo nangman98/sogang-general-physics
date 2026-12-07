@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>직렬 RLC 회로 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 130px; }
+#wval, #Rval, #Lval, #Cval { display: inline-block; min-width: 86px; }
+.readout { font-size: 18px; }
+@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="rlc-resonance.html">← 직렬 RLC 회로</a>
+<h1>직렬 RLC 회로 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{I = \dfrac{\mathcal{E}_m}{\sqrt{R^2 + (\omega_d L - 1/\omega_d C)^2}}}"></div></div>
+<p class="next"><a href="transformer.html">다음 → 변압기</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="교류 발전기, 저항 R, 인덕터 L, 축전기 C를 직렬로 이은 회로와 각 소자의 리액턴스, 오른쪽에 전류 위상자 I, 전위차 위상자 V_R, V_L, V_C, 그 합인 기전력 위상자 ℰ_m과 위상 상수 ϕ" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Zval"></div><div class="read" id="Ival"></div><div class="read" id="phval"></div></div></div>
+<div class="bar">
+<label for="wd">구동 각진동수 <span data-tex="\omega_d"></span> <input type="range" id="wd" min="100" max="4000" step="10" value="800"> <span class="read" id="wval"></span></label>
+<label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="10" max="200" step="1" value="20"> <span class="read" id="Rval"></span></label>
+<label for="L">인덕턴스 <span data-tex="L"></span> <input type="range" id="L" min="20" max="200" step="1" value="100"> <span class="read" id="Lval"></span></label>
+<label for="C">전기 용량 <span data-tex="C"></span> <input type="range" id="C" min="5" max="50" step="0.5" value="10"> <span class="read" id="Cval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="전류 진폭 I를 구동 각진동수 ω_d에 따라 그린 공명 곡선과 지금 점, 공명 각진동수 ω = 1/√(LC) 점선. 점을 끌면 ω_d가 바뀐다" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="rlc-resonance.js"></script>
+</body>
+</html>

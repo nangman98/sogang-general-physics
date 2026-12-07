@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>강자성 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 240px; }
+#ival { display: inline-block; min-width: 76px; }
+.readout { font-size: 18px; }
+.eq-no.stack { display: flex; flex-direction: column; line-height: 1.35; font-size: 14px; }
+@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 400px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="ferromagnetism.html">← 강자성</a>
+<h1>강자성 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{B = B_0 + B_M}"></div><span class="eq-no stack"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span><span data-tex="n = 1000\ \mathrm{turns/m}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="코일 P를 감은 철심 롤런드 고리와 코일 전류 i_P 화살표, 철심 안 자기장 B 화살표, 철심 한 부분을 키워 본 자기 구역과 구역마다 자기 쌍극자 방향" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="B0val"></div><div class="read" id="BMval"></div><div class="read" id="Bval"></div></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="i">코일 전류 <span data-tex="i_P"></span> <input type="range" id="i" min="-2" max="2" step="0.01" value="0"> <span class="read" id="ival"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="철심 몫의 자기장 B_M을 코일의 자기장 B_0에 따라 그린 지나온 길과 지금 점. 점을 끌면 코일 전류가 바뀐다" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="ferromagnetism.js"></script>
+</body>
+</html>

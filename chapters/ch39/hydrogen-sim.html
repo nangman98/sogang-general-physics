@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수소 원자의 에너지 준위 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.sim-head .eq { flex: 1 1 620px; order: 3; }
+.sim-head .eq-tex .katex { font-size: 1.3em; }
+#nh, #nl { width: 140px; }
+.bar label .read { display: inline-block; min-width: 1.6em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="hydrogen.html">← 수소 원자의 에너지 준위</a>
+<h1>수소 원자의 에너지 준위 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E_n = -\dfrac{2.180\times10^{-18}\ \text{J}}{n^2} = -\dfrac{13.61\ \text{eV}}{n^2}}"></div><span class="eq-no"><span data-tex="R = 1.097\,373\times10^{7}\ \mathrm{m^{-1}}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="수소 원자의 에너지 준위 도표. n = 1부터 위로 갈수록 준위가 촘촘해져 n = ∞인 E = 0에 모인다. 위 준위와 아래 준위 사이를 뛰는 전자와 광자, 오른쪽에 파장 축 위의 스펙트럼 건판과 같은 계열의 선, 계열 한계" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="dEval"></div><div class="read" id="lamval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="nh">위 준위 <span data-tex="n_{\text{high}}"></span> <input type="range" id="nh" min="2" max="20" step="1" value="3"> <span class="read" id="nhval"></span></label>
+<label for="nl">아래 준위 <span data-tex="n_{\text{low}}"></span> <input type="range" id="nl" min="1" max="5" step="1" value="2"> <span class="read" id="nlval"></span></label>
+<label for="mode"><select id="mode"><option value="emit" selected>방출</option><option value="absorb">흡수</option></select></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="hydrogen.js"></script>
+</body>
+</html>

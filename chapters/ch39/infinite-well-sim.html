@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무한 퍼텐셜 우물 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.sim-head .eq { flex: 1 1 620px; order: 3; }
+.sim-head .eq-tex .katex { font-size: 1.3em; }
+.sim-head .next { margin-left: auto; }
+.sim-head .eq-no { white-space: normal; }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
+.bar button#fire { width: auto; border-radius: 18px; padding: 0 16px; }
+#L, #lam { width: 150px; }
+.bar label .read { display: inline-block; min-width: 4.6em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="infinite-well.html">← 무한 퍼텐셜 우물</a>
+<h1>무한 퍼텐셜 우물 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E_n = \left(\dfrac{h^2}{8mL^2}\right)n^2,\quad n = 1, 2, 3, \dots}"></div><span class="eq-no"><span data-tex="h = 6.626\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="m = 9.109\times10^{-31}\ \mathrm{kg}"></span>, <span data-tex="c = 2.998\times10^{8}\ \mathrm{m/s}"></span></span></div>
+<p class="next"><a href="probability-density.html">다음 → 갇힌 전자의 확률 밀도</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="폭 L인 무한 퍼텐셜 우물과 그 안의 에너지 준위 E1부터 E5, 왼쪽 광원에서 날아오는 광자, 준위 사이를 뛰는 전자와 그 정상파, 광자 에너지 hf 화살표. 오른쪽 벽을 끌면 L, hf 화살표 끝을 끌면 광자 파장이 바뀐다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="hfval"></div><div class="read" id="dEval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="L">우물 폭 <span data-tex="L"></span> <input type="range" id="L" min="100" max="1000" step="10" value="300"> <span class="read" id="Lval"></span></label>
+<label for="lam">광자 파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="0" max="3.3" step="0.001" value="1.995"> <span class="read" id="lamval"></span></label>
+<button id="fire">쏘기</button>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="infinite-well.js"></script>
+</body>
+</html>

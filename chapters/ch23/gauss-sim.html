@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가우스 법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#qval { display: inline-block; min-width: 70px; }
+#sval { display: inline-block; min-width: 62px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="gauss.html">← 가우스 법칙</a>
+<h1>가우스 법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\varepsilon_0\Phi = q_{\mathrm{enc}}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{C^2/N\cdot m^2}"></span></span></div>
+<p class="next"><a href="sphere.html">다음 → 구 대칭</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="단면으로 본 가우스 면과 그 안팎에 놓인 점전하 셋, 점전하들이 만드는 전기력선. 전하는 끌어 옮긴다" style="touch-action:none"></svg>
+<div class="readout" id="ro"></div></div>
+<div class="bar">
+<label for="shape">가우스 면 <select id="shape"><option value="sphere" selected>구</option><option value="cube">정육면체</option></select></label>
+<label for="size"><span id="sizename">반지름</span> <input type="range" id="size" min="1" max="7" step="0.5" value="5"> <span class="read" id="sval"></span></label>
+<label for="who">전하 <select id="who"><option value="0" selected>q₁</option><option value="1">q₂</option><option value="2">q₃</option></select></label>
+<label for="q">크기와 부호 <input type="range" id="q" min="-5" max="5" step="1" value="3"> <span class="read" id="qval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="gauss.js"></script>
+</body>
+</html>

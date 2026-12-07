@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전자기파 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+.bar input[type=range] { width: 120px; }
+#tval { display: inline-block; min-width: 96px; }
+#lval, #xval { display: inline-block; min-width: 66px; }
+#fval { display: inline-block; min-width: 150px; }
+.eq-no.stack { display: flex; flex-direction: column; line-height: 1.3; font-size: 14px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 340px; } .sim-head .eq { flex-wrap: wrap; } .eq-no.stack { flex-direction: row; flex-wrap: wrap; gap: 0 12px; flex-basis: 100%; } .readout { font-size: 15px; padding: 4px 10px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="em-wave.html">← 전자기파</a>
+<h1>전자기파 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E = E_m\sin(kx - \omega t)}"></div><span class="eq-no stack"><span data-tex="c = 3.0\times10^{8}\ \mathrm{m/s}"></span><span data-tex="E_m = 300\ \mathrm{V/m}"></span></span></div>
+<p class="next"><a href="polarization.html">다음 → 편광</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="비스듬히 본 x, y, z 축과 x축 위 점마다 붙은 y 방향 전기장 E 화살표와 z 방향 자기장 B 화살표가 +x 방향으로 속력 c로 나아가는 모습, 이웃 봉우리 사이 파장 λ, x축 위 점 P와 P를 +x 쪽에서 본 작은 창" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Eval"></div><div class="read" id="Bval"></div><div class="read" id="EBval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="400" max="700" step="10" value="500"> <span class="read" id="lval"></span></label>
+<span class="read" id="fval"></span>
+<label for="xp">P 위치 <span data-tex="x"></span> <input type="range" id="xp" min="0" max="2000" step="10" value="600"> <span class="read" id="xval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 점 P의 E-t, B-t 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="em-wave.js"></script>
+</body>
+</html>

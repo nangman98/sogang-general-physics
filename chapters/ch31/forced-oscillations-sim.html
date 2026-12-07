@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>강제 진동 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 130px; }
+#wval, #Eval { display: inline-block; min-width: 92px; }
+#tval { display: inline-block; min-width: 110px; }
+.readout { font-size: 18px; }
+@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 420px; } .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="forced-oscillations.html">← 강제 진동</a>
+<h1>강제 진동 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{i = I\sin(\omega_d t - \phi)}"></div></div>
+<p class="next"><a href="rlc-resonance.html">다음 → 직렬 RLC 회로</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="교류 발전기에 저항, 축전기, 인덕터 가운데 하나를 이은 회로와 도선의 전류 i 화살표, 오른쪽에 각속력 ω_d로 도는 전위차 위상자 V와 전류 위상자 I, 세로축 사영. V 위상자 끝을 끌면 ℰ_m이 바뀐다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Xval"></div><div class="read" id="Ival"></div><div class="read" id="phval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.001">1/1000×</option><option value="0.003">1/300×</option><option value="0.01" selected>1/100×</option><option value="0.03">1/30×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="kind">소자 <select id="kind"><option value="R">저항</option><option value="C" selected>축전기</option><option value="L">인덕터</option></select></label>
+<label for="wd">구동 각진동수 <span data-tex="\omega_d"></span> <input type="range" id="wd" min="50" max="2000" step="1" value="377"> <span class="read" id="wval"></span></label>
+<label for="Em">기전력 진폭 <span data-tex="\mathcal{E}_m"></span> <input type="range" id="Em" min="1" max="50" step="1" value="36"> <span class="read" id="Eval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 소자 양단 전위차 v와 전류 i 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="forced-oscillations.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>점전하의 전기장 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#qval, #q2val { display: inline-block; min-width: 76px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="point-charge.html">← 점전하의 전기장</a>
+<h1>점전하의 전기장 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E = \dfrac{1}{4\pi\varepsilon_0}\dfrac{|q|}{r^2}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{C^2/N\cdot m^2}"></span> (21.1.6)</span></div>
+<p class="next"><a href="dipole.html">다음 → 쌍극자의 전기장</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="1 cm 격자 평면 위의 점전하 q와 켜면 나타나는 두 번째 전하 q_2, 격자점마다 전기장 방향을 가리키는 작은 화살표와 전기력선, 끌어 옮기는 시험 전하 q_0와 그 자리의 전기장 E 화살표, q에서 시험 전하까지 거리 r" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="rread"></div><div class="read" id="Eread"></div></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="-10" max="10" step="0.5" value="5"> <span class="read" id="qval"></span></label>
+<label for="two"><input type="checkbox" id="two"> 두 번째 전하</label>
+<label for="q2">전하 <span data-tex="q_2"></span> <input type="range" id="q2" min="-10" max="10" step="0.5" value="-5"> <span class="read" id="q2val"></span></label>
+<label for="lines"><input type="checkbox" id="lines" checked> 전기력선</label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="point-charge.js"></script>
+</body>
+</html>

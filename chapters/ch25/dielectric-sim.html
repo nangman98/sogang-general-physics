@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>유전체가 있는 축전기 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.2em; }
+#x { width: 140px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="dielectric.html">← 유전체가 있는 축전기</a>
+<h1>유전체가 있는 축전기 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C = \kappa\varepsilon_0\mathscr{L} = \kappa C_\text{air}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{F/m}"></span><br><span id="kconst"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 칼날 스위치, 전위차계에 이은 평행판 축전기, 오른쪽에서 극판 사이로 밀어 넣는 유전체 판, 극판의 자유 전하와 유전체 면의 유도 전하, 극판 사이 전기력선, 판을 좌우로 끌면 넣은 길이가 바뀜" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Cval"></div><div class="read" id="qval"></div><div class="read" id="Vval"></div></div></div>
+<div class="bar">
+<label for="mat">유전체 <select id="mat"></select></label>
+<label for="x">넣은 길이 <input type="range" id="x" min="0" max="10" step="0.5" value="0"> <span class="read" id="xval"></span></label>
+<label for="on"><input type="checkbox" id="on" checked> 전지 연결</label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="dielectric.js"></script>
+</body>
+</html>

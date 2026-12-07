@@ -1,0 +1,211 @@
+// 29장 "앙페르 법칙" 시뮬레이션(공용 틀 core/simshell.js). 장면 두 가지를 고른다.
+// 전류 세 개: 1 cm 모눈 판 위에 종이 면에 수직인 도선 1, 2, 3(i > 0은 나오는 쪽 ⊙)과 육각형 앙페르 고리. 고리는 꼭짓점 순서대로(처음에는 반시계) 적분한다.
+//   꼭짓점과 도선을 끌어 옮긴다. 고리 변은 도선 중심에서 0.5 cm 안으로 들어올 수 없다(고리가 도선을 자르지 않게). 고리 위 20곳에 그 점의 B(보라)를 그린다.
+//   읽기 칸의 ∮B·ds는 고리 변마다 400칸으로 나눈 중점 합(수치 적분)이고 μ0 i_enc의 i_enc는 고리가 감은 횟수로 센 알짜 전류다(magfield.js).
+// 굵은 도선: 반지름 R = 2 cm인 도선에 전류 i가 고르게 흐른다. 반지름 r인 원형 고리(끌거나 slider)의 ∮B·ds = B(2πr)와 μ0 i_enc를 비교하고
+//   오른쪽 B–r 그래프에 안쪽 (29.3.7)과 바깥 (29.3.4) 곡선과 지금 점을 찍는다.
+// 자기장선은 A가 일정한 선이고 선 간격이 1/B에 비례한다. B 화살표는 굵기가 작은 bigArrow이고 길이는 B에 비례하되 1.4 cm에서 자른다.
+import { wiresA, wiresB, loopIntegral, enclosed, segDist, thickB, thickEnc, circleIntegral, MU0 } from './magfield.js';
+import { sig } from './fieldlines.js';
+import { tex } from '../../core/simkit.js';
+import { stage, bigArrow, qty } from '../../core/simshell.js';
+import { paints, board, wireDot, sym, note, draggable, fieldLines, chevron, grip, BF, INK } from './scenery.js';
+
+const RW = 0.3, GAP = 0.5, MINW = 1.2, DA = 2e-7 * 5 * 0.3, RT = 2, RMAX = 6, BMAX = 100;
+const $ = id => document.getElementById(id);
+const mode = () => $('mode').value;
+const cur = () => [Number($('i1').value), Number($('i2').value), Number($('i3').value)];
+let wires = [{ x: -2, y: 0.5 }, { x: 1.5, y: -1 }, { x: 5.5, y: 1 }];
+let loop = [[-4.5, -2.5], [0.5, -3], [3.2, -1.8], [3, 2], [-0.5, 2.8], [-4.6, 1.8]];
+let S = null;
+
+let KK = null;
+function build(k) {
+  const { el, w, h } = k;
+  const K = Math.max(1, Math.min(1.7, h / 320));
+  KK = k;
+  paints(el);
+  S = { k, el, set: k.set, K, w, h };
+  if (mode() === 'three') buildThree(); else buildThick();
+  draw();
+}
+const W = () => wires.map((q, j) => ({ ...q, i: cur()[j] }));
+function readBox() {
+  const a = document.querySelector('.readout').getBoundingClientRect(), b = $('scene').getBoundingClientRect();
+  return { r: a.right - b.left, b: a.bottom - b.top };
+}
+
+// ── 전류 세 개 ──
+function buildThree() {
+  const { el, w, h, K, k } = S, s = Math.min(w / 17, h / 9.4), cx = w / 2 + 0.3 * s, cy = h / 2 + 0.4 * s;
+  const X = x => cx + x * s, Y = y => cy - y * s;
+  Object.assign(S, { s, cx, cy, X, Y, toCm: p => ({ x: (p.x - cx) / s, y: (cy - p.y) / s }),
+    x0: -cx / s, x1: (w - cx) / s, y0: (cy - h) / s, y1: cy / s });
+  board(el, w, h, X, Y, S.x0, S.x1, S.y0, S.y1);
+  S.lines = el('g'); S.loopG = el('g'); S.barrows = el('g'); S.wireG = el('g'); S.grips = el('g'); S.labels = el('g');
+  S.lab = [1, 2, 3].map(j => sym(el, INK, 'i', String(j), 21 * K, S.labels));
+  // 끌기 대상은 그릴 때마다 옮긴다.
+  S.wgrab = wires.map((q, j) => {
+    const c = el('circle', { r: 20 * K, fill: '#ffffff', 'fill-opacity': 0.01 });
+    draggable($('scene'), c, k.toSvg, { move: p => moveWire(j, S.toCm(p)) });
+    return c;
+  });
+  S.vgrab = loop.map((q, j) => {
+    const c = grip(el, S.grips, 8 * K);
+    draggable($('scene'), c, k.toSvg, { move: p => moveVertex(j, S.toCm(p)) });
+    return c;
+  });
+  drawLines();
+}
+const inScene = (x, y, m = 0.6) => x > S.x0 + m && x < S.x1 - m && y > S.y0 + m && y < S.y1 - m;
+const clear = (poly, ws) => ws.every(q => poly.every((p, j) => segDist(q.x, q.y, p, poly[(j + 1) % poly.length]) >= GAP));
+function underBox(x, y) { const rb = readBox(); return S.X(x) < rb.r + 30 * S.K && S.Y(y) < rb.b + 30 * S.K; }
+function moveWire(j, p) {
+  const x = Math.round(p.x * 10) / 10, y = Math.round(p.y * 10) / 10, nw = wires.map((q, k) => (k === j ? { x, y } : q));
+  if (!inScene(x, y, 1) || underBox(x, y) || !clear(loop, [nw[j]])) return;
+  if (nw.some((q, k) => k !== j && Math.hypot(q.x - x, q.y - y) < MINW)) return;
+  wires = nw; drawLines(); draw();
+}
+function moveVertex(j, p) {
+  const v = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10], nl = loop.map((q, k) => (k === j ? v : q));
+  if (!inScene(v[0], v[1], 0.3) || !clear(nl, wires)) return;
+  loop = nl; draw();
+}
+function drawLines() {
+  const { el, X, Y, w, h, K } = S, ws = W().filter(q => q.i !== 0);
+  S.lines.replaceChildren();
+  if (!ws.length) return;
+  fieldLines(el, S.lines, { A: (x, y) => wiresA(ws.map(q => ({ ...q, x: q.x / 100, y: q.y / 100 })), x / 100, y / 100), Bdir: (x, y) => wiresB(ws, x, y), X, Y,
+    x0: S.x0, x1: S.x1, y0: S.y0, y1: S.y1, nx: Math.round(w / 4), ny: Math.round(h / 4), dA: DA, width: 1.3, arrow: 8 * Math.sqrt(K),
+    skip: (x, y) => ws.some(q => Math.hypot(x - q.x, y - q.y) < RW * 1.2) });
+  S.lines.setAttribute('opacity', 0.75);
+}
+function drawThree() {
+  const { el, set, K, X, Y, s } = S, ws = W();
+  // 고리. 검은 선, 변마다 적분 방향 화살촉.
+  S.loopG.replaceChildren();
+  el('polygon', { points: loop.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' '), fill: '#0072B2', 'fill-opacity': 0.05, stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, S.loopG);
+  loop.forEach(([x1, y1], j) => {
+    const [x2, y2] = loop[(j + 1) % loop.length], L = Math.hypot(x2 - x1, y2 - y1);
+    if (L * s > 40) chevron(el, S.loopG, X((x1 + x2) / 2), Y((y1 + y2) / 2), (x2 - x1) / L, -(y2 - y1) / L, 14 * Math.sqrt(K), INK);
+  });
+  // 고리 위 B. 둘레 20곳.
+  S.barrows.replaceChildren();
+  const per = loop.reduce((a, p, j) => a + Math.hypot(loop[(j + 1) % loop.length][0] - p[0], loop[(j + 1) % loop.length][1] - p[1]), 0);
+  for (let m = 0; m < 20; m++) {
+    let want = (m + 0.5) * per / 20, j = 0;
+    for (; j < loop.length; j++) { const [x1, y1] = loop[j], [x2, y2] = loop[(j + 1) % loop.length], L = Math.hypot(x2 - x1, y2 - y1); if (want <= L) break; want -= L; }
+    j = Math.min(j, loop.length - 1);
+    const [x1, y1] = loop[j], [x2, y2] = loop[(j + 1) % loop.length], L = Math.hypot(x2 - x1, y2 - y1) || 1, px = x1 + (x2 - x1) * want / L, py = y1 + (y2 - y1) * want / L;
+    const [bx, by] = wiresB(ws.map(q => ({ ...q, x: q.x / 100, y: q.y / 100 })), px / 100, py / 100), B = Math.hypot(bx, by) * 1e6;
+    if (B * 0.9 * K < 3) continue;
+    const len = Math.min(B * 0.9 * K, 1.4 * s), a = bigArrow(S.k, BF, { bw: 3.2 * K, hl: 9 * K, hw: 10 * K });
+    S.barrows.appendChild(a.g);
+    a.set(X(px), Y(py), X(px) + bx / Math.hypot(bx, by) * len, Y(py) - by / Math.hypot(bx, by) * len);
+  }
+  S.wireG.replaceChildren();
+  ws.forEach((q, j) => {
+    wireDot(el, S.wireG, X(q.x), Y(q.y), RW * s, q.i);
+    set(S.wgrab[j], { cx: X(q.x), cy: Y(q.y) });
+    // 이름은 도선 오른쪽 위. 그 자리가 다른 도선 가까이면 왼쪽 아래.
+    const near = ws.some((o, k) => k !== j && o.x > q.x && o.x - q.x < 2 && o.y > q.y - 0.5 && o.y - q.y < 1.5);
+    const sx = near ? -1 : 1;
+    set(S.lab[j], { x: X(q.x) + sx * (RW * s + 13 * K), y: Y(q.y) - sx * (RW * s + 2 * K) + 7 * K * (near ? 1.8 : 0.6) });
+  });
+  loop.forEach(([x, y], j) => set(S.vgrab[j], { cx: X(x), cy: Y(y) }));
+  const I = loopIntegral(loop.map(([x, y]) => [x / 100, y / 100]), ws.map(q => ({ ...q, x: q.x / 100, y: q.y / 100 }))) * 1e6;
+  const enc = enclosed(loop, ws);
+  $('intval').innerHTML = tex(`\\textcolor{#840025}{\\oint\\vec B\\cdot d\\vec s = ${sig(I)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('encval').innerHTML = tex(`\\textcolor{#840025}{\\mu_0 i_{enc} = \\mu_0(${sig(enc)}\\ \\mathrm{A}) = ${sig(MU0 * enc * 1e6)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('bval').innerHTML = '';
+  for (const j of [1, 2, 3]) $(`i${j}val`).innerHTML = tex(`${sig(cur()[j - 1])}\\ \\mathrm{A}`) + (cur()[j - 1] > 0 ? ' ' + tex('\\odot') : cur()[j - 1] < 0 ? ' ' + tex('\\otimes') : '');
+}
+
+// ── 굵은 도선 ──
+function buildThick() {
+  const { el, w, h, K, k } = S, rb = readBox();
+  const narrow = w < 700, fs = 14 * Math.sqrt(K);
+  let s, cx, cy, gx0, gx1, gy0, gy1;
+  if (!narrow) {   // 넓은 화면은 왼쪽 읽기 칸 아래에 그래프, 오른쪽에 도선(고리가 읽기 칸 밑으로 가지 않게)
+    s = Math.min((h - 24) / (2 * RMAX + 1), (w * 0.5 - 20) / (2 * RMAX + 1)); cx = w - 14 - (RMAX + 0.5) * s; cy = h / 2;
+    gx0 = 60; gx1 = Math.min(cx - (RMAX + 0.5) * s - 50, gx0 + 560); gy0 = Math.max(rb.b, 118 * Math.sqrt(K)) + 50; gy1 = h - 40 - 2 * fs;
+  } else {
+    s = Math.min((w - 30) / (2 * RMAX + 1), (h * 0.55 - rb.b) / (2 * RMAX + 1)); cx = w / 2; cy = rb.b + 14 + (RMAX + 0.5) * s;
+    gx0 = 60; gx1 = w - 20; gy0 = cy + (RMAX + 0.5) * s + 40; gy1 = h - 50;
+  }
+  const X = x => cx + x * s, Y = y => cy - y * s;
+  Object.assign(S, { s, cx, cy, X, Y, gx0, gx1, gy0, gy1, fs });
+  board(el, w, h, X, Y, -cx / s, (w - cx) / s, (cy - h) / s, cy / s);
+  // 도선 단면. 구리 판에 고르게 흐르는 전류(작은 ⊙).
+  el('circle', { cx: X(0), cy: Y(0), r: RT * s, fill: 'url(#cuflat29)', stroke: '#5a2c10', 'stroke-width': 1.5 });
+  for (let x = -RT; x <= RT; x += 0.5) for (let y = -RT; y <= RT; y += 0.5) if (Math.hypot(x, y) < RT - 0.25) {
+    el('circle', { cx: X(x), cy: Y(y), r: 0.09 * s, fill: 'none', stroke: '#3a1a08', 'stroke-width': 1 }); el('circle', { cx: X(x), cy: Y(y), r: 1.6, fill: '#3a1a08' });
+  }
+  el('line', { x1: X(0), y1: Y(0), x2: X(RT * Math.cos(-2.4)), y2: Y(RT * Math.sin(-2.4)), stroke: INK, 'stroke-width': 1.5 });
+  S.lR = note(el, el('g'), X(RT * Math.cos(-2.4)) - 6, Y(RT * Math.sin(-2.4)) + 20 * K, fs, `${'<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">R</tspan>'} = 2.00 cm`, 'end');
+  S.circ = el('g'); S.barrows = el('g');
+  S.lr = sym(el, INK, 'r', '', 20 * K);
+  S.rgrip = grip(el, el('g'), 9 * K);
+  draggable($('scene'), S.rgrip, k.toSvg, { cursor: 'ew-resize', move: p => {
+    const r = Math.max(0, Math.min(RMAX, Math.round(Math.hypot(p.x - cx, p.y - cy) / s * 10) / 10));
+    if (r !== Number($('r').value)) { $('r').value = r; draw(); }
+  } });
+  // 그래프 틀
+  const g = el('g'), gx = r => gx0 + (gx1 - gx0) * r / RMAX, gy = b => gy1 - (gy1 - gy0) * b / BMAX;
+  S.gx = gx; S.gy = gy;
+  el('rect', { x: gx0, y: gy0, width: gx1 - gx0, height: gy1 - gy0, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 }, g);
+  for (let r = 0; r <= RMAX; r += 1) { el('line', { x1: gx(r), y1: gy1, x2: gx(r), y2: gy1 + 5, stroke: INK }, g); el('text', { x: gx(r), y: gy1 + 7 + fs, 'text-anchor': 'middle', 'font-size': fs, fill: '#555555' }, g).textContent = String(r); }
+  for (let b = 0; b <= BMAX; b += 25) { el('line', { x1: gx0 - 5, y1: gy(b), x2: gx0, y2: gy(b), stroke: INK }, g); el('text', { x: gx0 - 8, y: gy(b) + fs * 0.35, 'text-anchor': 'end', 'font-size': fs, fill: '#555555' }, g).textContent = String(b); }
+  el('text', { x: gx1, y: gy1 + 12 + 2.2 * fs, 'text-anchor': 'end', 'font-size': 15 * Math.sqrt(K) }, g).innerHTML = qty('r', 'cm');
+  el('text', { x: gx0, y: gy0 - 10, 'font-size': 15 * Math.sqrt(K) }, g).innerHTML = qty('B', 'μT');
+  el('line', { x1: gx(RT), y1: gy0, x2: gx(RT), y2: gy1, stroke: '#8a8a8a', 'stroke-dasharray': '5 4' }, g);
+  S.lRg = sym(el, '#555555', 'R', '', 17 * K, g); set2(S.lRg, gx(RT) + 12 * K, gy1 - 10 * K);
+  S.graph = el('g');
+}
+function set2(e, x, y) { S.set(e, { x, y }); }
+function drawThick() {
+  const { el, set, K, X, Y, s, gx, gy } = S, i = Number($('it').value), r = Number($('r').value);
+  const B = thickB(i, RT / 100, r / 100) * 1e6, enc = thickEnc(i, RT, r), I = r > 0 ? circleIntegral(i, RT / 100, r / 100) * 1e6 : 0;
+  S.circ.replaceChildren(); S.barrows.replaceChildren();
+  if (r > 0) {
+    el('circle', { cx: X(0), cy: Y(0), r: r * s, fill: '#0072B2', 'fill-opacity': 0.05, stroke: INK, 'stroke-width': 2.6, 'stroke-dasharray': r < RT ? '8 5' : 'none' }, S.circ);
+    for (const a of [Math.PI / 2, -Math.PI / 2]) if (r * s > 20) chevron(el, S.circ, X(r * Math.cos(a)), Y(r * Math.sin(a)), -Math.sin(a), -Math.cos(a), 14 * Math.sqrt(K), INK);
+    el('line', { x1: X(0), y1: Y(0), x2: X(r), y2: Y(0), stroke: INK, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, S.circ);
+    const len = Math.min(B * 0.45 * K, 1.2 * s), na = Math.max(4, Math.min(12, Math.round(2 * Math.PI * r * s / 55)));
+    if (len >= 3) for (let m = 0; m < na; m++) {
+      const a0 = (m + 0.5) * 2 * Math.PI / na, px = r * Math.cos(a0), py = r * Math.sin(a0), ux = -Math.sin(a0), uy = Math.cos(a0);
+      const ar = bigArrow(S.k, BF, { bw: 3.6 * K, hl: 10 * K, hw: 11 * K }); S.barrows.appendChild(ar.g);
+      ar.set(X(px), Y(py), X(px) + ux * len, Y(py) - uy * len);
+    }
+  }
+  set(S.rgrip, { cx: X(r), cy: Y(0) });
+  S.lr.style.display = r * s > 26 ? '' : 'none';
+  set(S.lr, { x: X(r / 2), y: Y(0) - 8 * K });
+  // 그래프
+  S.graph.replaceChildren();
+  const pts = [];
+  for (let q = 0; q <= RMAX + 1e-9; q += 0.05) pts.push(`${gx(q).toFixed(1)},${gy(thickB(i, RT / 100, q / 100) * 1e6).toFixed(1)}`);
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: BF, 'stroke-width': 3 }, S.graph);
+  el('circle', { cx: gx(r), cy: gy(B), r: 6 * Math.sqrt(K), fill: '#840025', stroke: '#ffffff', 'stroke-width': 1.5 }, S.graph);
+  $('intval').innerHTML = tex(`\\textcolor{#840025}{\\oint\\vec B\\cdot d\\vec s = B(2\\pi r) = ${sig(I)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('encval').innerHTML = tex(`\\textcolor{#840025}{\\mu_0 i_{enc} = \\mu_0(${sig(enc)}\\ \\mathrm{A}) = ${sig(MU0 * enc * 1e6)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('bval').innerHTML = tex(`B = ${sig(B)}\\ \\mu\\mathrm{T}`);
+  $('itval').innerHTML = tex(`${sig(i)}\\ \\mathrm{A}`);
+  $('rval').innerHTML = tex(`${sig(r)}\\ \\mathrm{cm}`);
+}
+
+function draw() { if (!S) return; if (mode() === 'three') drawThree(); else drawThick(); }
+// 장면을 바꾸면 조작 막대를 바꾸고 같은 층에 다시 짓는다.
+function rebuild() {
+  for (const e of document.querySelectorAll('.m3')) e.hidden = mode() !== 'three';
+  for (const e of document.querySelectorAll('.mt')) e.hidden = mode() !== 'thick';
+  $('bval').style.display = mode() === 'thick' ? '' : 'none';
+  if (!KK) return;
+  $('scene').lastChild.replaceChildren();
+  build(KK);
+}
+$('mode').addEventListener('change', rebuild);
+for (const id of ['i1', 'i2', 'i3']) $(id).addEventListener('input', () => { if (mode() === 'three') { drawLines(); draw(); } });
+for (const id of ['it', 'r']) $(id).addEventListener('input', draw);
+$('bval').style.display = 'none';
+stage($('scene'), build);

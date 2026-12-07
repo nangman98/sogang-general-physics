@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>발광 다이오드 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.2em; }
+#emf, #Eg { width: 120px; }
+.sim-head .eq-no { white-space: normal; line-height: 1.5; font-size: 14px; max-width: 420px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 480px; } .page.screen svg.graphs { height: 520px; } }
+@media (max-width: 500px) { .readout { font-size: 16px; } }
+.sim-head .eq-no .katex { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="led.html">← 발광 다이오드</a>
+<h1>발광 다이오드 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda = \dfrac{c}{f} = \dfrac{c}{E_g/h} = \dfrac{hc}{E_g}}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="c = 3.00\times10^{8}\ \mathrm{m/s}"></span>, <span data-tex="1\ \mathrm{eV} = 1.60\times10^{-19}\ \mathrm{J}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전원 장치와 저항 R에 이은 p-n 접합. p형 쪽의 양공과 n형 쪽의 전자가 접합으로 모여 결합하며 양옆으로 빛을 내고, 아래 띠에 빛의 파장을 표시한다. 전원 장치의 손잡이를 돌려 기전력을 바꾼다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="ival"></div><div class="read" id="lval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="emf">기전력 <span data-tex="\mathscr{E}"></span> <input type="range" id="emf" min="-5" max="5" step="0.1" value="3"> <span class="read" id="emfval"></span></label>
+<label for="Eg">에너지 간격 <span data-tex="E_g"></span> <input type="range" id="Eg" min="1.2" max="3.4" step="0.01" value="1.9"> <span class="read" id="Egval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="에너지 간격 E_g에 따른 빛의 파장 λ 그래프와 기전력에 따른 전류 I 그래프, 지금 값의 점" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="led.js"></script>
+</body>
+</html>

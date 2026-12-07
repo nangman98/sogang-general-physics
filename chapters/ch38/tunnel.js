@@ -1,0 +1,142 @@
+// 38장 "터널 효과" 시뮬레이션(공용 틀 core/simshell.js). 교재 그림 38.9.2, 38.9.3처럼 x = 0에서 x = L까지 높이 U_b인 퍼텐셜 장벽에 에너지 E < U_b인 전자를 하나씩 쏜다.
+// 장벽에 닿은 전자는 투과 계수 T ≈ e^{−2bL} (38.9.1), b = √(8π²m(U_b − E)/h²) (38.9.2)의 확률로 장벽을 지나고 나머지는 되돌아간다.
+// 지나간 전자는 처음 에너지 E 그대로 같은 높이로 간다. 위 칸은 퍼텐셜 에너지 그림, 아래 칸은 같은 x축의 확률 밀도 |ψ|²다.
+// |ψ|²는 들어오는 파동의 진폭을 1로 둔 사각 장벽의 정상 상태 해(quantum.js barrier)로 그리고 세로축은 장벽 앞의 가장 큰 값에 맞춘다.
+// 오른쪽 그래프는 지금 U_b, E에서 두께 L에 따른 T를 로그 눈금으로 그린 직선, 지금 두께의 점, 쏜 전자 가운데 지나간 비율이다.
+// 재생(쏘기)하면 1배속에서 초당 4개를 쏜다. 무엇을 바꾸든 개수를 처음으로 돌린다. E는 U_b − 0.1 eV를 넘지 않게 맞춘다.
+import { bOf, transmission, barrier } from './quantum.js';
+import { COLOR, tex } from '../../core/simkit.js';
+import { stage, clock } from '../../core/simshell.js';
+import { clamp, halo, it, sub, text, plotFrame, texNum, qname, cardBox } from './scenery.js';
+
+const X0 = -1.2e-9, X1 = 2.6e-9, V = 1.4e-9, GAP = 0.25, UMAX = 10.5;   // 보이는 x(m), 화면 속력(m/s, 1배속), 쏘는 간격(s), 에너지 축 끝(eV)
+const $ = id => document.getElementById(id);
+const L = () => Number($('L').value) * 1e-9, Ub = () => Number($('Ub').value), En = () => Number($('E').value);
+let S = null, G = null, el2 = [], shot = 0, passed = 0, acc = GAP;
+let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+function reads() {
+  $('bval').innerHTML = tex(`b = ${texNum(bOf(Ub(), En()))}\\ \\mathrm{m^{-1}}`);
+  $('Tval').innerHTML = tex(`\\textcolor{#840025}{T = ${texNum(transmission(Ub(), En(), L()))}}`);
+  $('cnt').textContent = `통과 ${passed} / 쏜 전자 ${shot}`;
+  $('Lv').innerHTML = tex(`${texNum(L() * 1e9)}\\ \\mathrm{nm}`);
+  $('Uv').innerHTML = tex(`${texNum(Ub())}\\ \\mathrm{eV}`);
+  $('Ev').innerHTML = tex(`${texNum(En())}\\ \\mathrm{eV}`);
+}
+reads();
+
+stage($('scene'), k => {
+  const { el, w, h } = k, q = clamp(Math.min(w / 640, h / 440), 0.8, 1.35), card = cardBox($('scene'));
+  el('defs').innerHTML = `
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#f9fbfd"/></linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa3ab"/><stop offset="0.5" stop-color="#cdd3d8"/><stop offset="1" stop-color="#9aa3ab"/></linearGradient>
+    <radialGradient id="eball" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#d4ecfa"/><stop offset="1" stop-color="#56B4E9"/></radialGradient>`;
+  el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg)' });
+  const xl = 56 * q, xr = w - 20 * q, gx = x => xl + (xr - xl) * (x - X0) / (X1 - X0);
+  const eT = card.b + 16 * q, eB = eT + (h - eT - 34 * q) * 0.56, pT = eB + 34 * q, pB = h - 34 * q;
+  const ge = u => eB - (eB - eT) * u / UMAX;
+  S = { el, w, h, q, gx, ge, xl, xr, eT, eB, pT, pB, dyn: el('g'), balls: el('g') };
+  S.dyn.remove(); S.balls.remove();
+  // 축: 에너지(위 칸 왼쪽), x(아래)
+  el('line', { x1: xl, y1: eT, x2: xl, y2: eB, stroke: '#000000', 'stroke-width': 1.2 });
+  for (const u of [0, 2, 4, 6, 8, 10]) {
+    el('line', { x1: xl - 5 * q, x2: xl, y1: ge(u), y2: ge(u), stroke: '#000000' });
+    el('text', { x: xl - 8 * q, y: ge(u) + 4 * q, 'text-anchor': 'end', 'font-size': 12 * q, fill: '#555555' }).textContent = String(u);
+  }
+  text(el, `${it('U')} (eV)`, { x: xl + 6 * q, y: eT + 2 * q, 'font-size': 14 * q, fill: COLOR.ink });
+  el('line', { x1: xl, y1: eB, x2: xr, y2: eB, stroke: '#000000', 'stroke-width': 1.2 });
+  el('line', { x1: xl, y1: pB, x2: xr, y2: pB, stroke: '#000000', 'stroke-width': 1.2 });
+  for (let x = -1; x <= 2; x++) {
+    el('line', { x1: gx(x * 1e-9), x2: gx(x * 1e-9), y1: pB, y2: pB + 5 * q, stroke: '#000000' });
+    el('text', { x: gx(x * 1e-9), y: pB + 18 * q, 'text-anchor': 'middle', 'font-size': 12 * q, fill: '#555555' }).textContent = String(x).replace('-', '−');
+  }
+  text(el, `${it('x')} (nm)`, { x: xr, y: pB + 30 * q, 'text-anchor': 'end', 'font-size': 14 * q, fill: COLOR.ink });
+  el('g').appendChild(S.dyn); el('g').appendChild(S.balls);
+  build();
+});
+
+// 장벽, E 선, |ψ|² 곡선. 매개변수가 바뀔 때 다시 그린다.
+function build() {
+  if (!S) return;
+  const { el, q, gx, ge, eB, pT, pB, xl, xr } = S, g = S.dyn, e = (n, a) => el(n, a, g);
+  g.replaceChildren();
+  const xb0 = gx(0), xb1 = gx(L()), yU = ge(Ub()), yE = ge(En());
+  e('rect', { x: xb0, y: yU, width: xb1 - xb0, height: eB - yU, fill: 'url(#wall)', stroke: '#000000', 'stroke-width': 1.3 });
+  e('rect', { x: xb0, y: pT - 4 * q, width: xb1 - xb0, height: pB - pT + 4 * q, fill: '#cdd3d8', opacity: 0.45 });
+  e('line', { x1: xl, x2: xr, y1: yE, y2: yE, stroke: COLOR.a, 'stroke-width': 1.6, 'stroke-dasharray': '7 5' });
+  // 이름. U_b는 장벽 위(장벽이 좁으면 오른쪽, E 선과 가까우면 전자 위로 올린다), E는 오른쪽 끝 선 아래(선 위로 전자가 지나간다)
+  const nar = xb1 - xb0 < 34 * q;
+  halo(text(el, sub(it('U'), 'b'), { x: nar ? xb1 + 6 * q : (xb0 + xb1) / 2, y: Math.min(yU - 7 * q, yE - 14 * q), 'text-anchor': nar ? 'start' : 'middle', 'font-size': 18 * q, fill: COLOR.ink }, g));
+  halo(text(el, it('E'), { x: xr - 6 * q, y: yE + 27 * q, 'text-anchor': 'end', 'font-size': 18 * q, fill: COLOR.a, 'font-weight': 700 }, g));
+  // L 표시(장벽 아래 x축 위)
+  e('line', { x1: xb0, x2: xb1, y1: eB + 14 * q, y2: eB + 14 * q, stroke: '#000000', 'stroke-width': 1.2 });
+  for (const x of [xb0, xb1]) e('line', { x1: x, x2: x, y1: eB + 8 * q, y2: eB + 20 * q, stroke: '#000000', 'stroke-width': 1.2 });
+  halo(text(el, it('L'), { x: nar ? xb1 + 6 * q : (xb0 + xb1) / 2, y: eB + 30 * q, 'text-anchor': nar ? 'start' : 'middle', 'font-size': 16 * q, fill: COLOR.ink }, g));
+  // |ψ|²
+  const s = barrier(Ub(), En(), L()), n = 500, xs = Array.from({ length: n + 1 }, (_, i) => X0 + (X1 - X0) * i / n), ys = xs.map(s.psi2);
+  const top = Math.max(...ys.filter((_, i) => xs[i] < 0)), gp = v => pB - (pB - pT - 16 * q) * v / top;
+  e('polyline', { points: xs.map((x, i) => `${gx(x).toFixed(1)},${gp(ys[i]).toFixed(1)}`).join(' '), fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 * q, 'stroke-linejoin': 'round' });
+  halo(text(el, `|${it('ψ')}|²`, { x: xl + 8 * q, y: pT + 6 * q, 'font-size': 17 * q, fill: '#D55E00', 'font-weight': 700 }, g));
+  graph();
+}
+
+function draw() {
+  if (!S) return;
+  const { el, q, gx, ge } = S;
+  S.balls.replaceChildren();
+  const y = ge(En());
+  for (const b of el2) {
+    const inside = b.x > 0 && b.x < L();
+    el('circle', { cx: gx(b.x), cy: y, r: 8 * q, fill: 'url(#eball)', stroke: '#000000', 'stroke-width': 1, opacity: inside ? 0.5 : 1 }, S.balls);
+  }
+}
+
+stage($('graphs'), k => { G = { k }; graph(); });
+function graph() {
+  if (!G) return;
+  G.root?.remove();
+  const Gk = G.k, root = Gk.el('g'), kk = { ...Gk, el: (n, a = {}, p = root) => Gk.el(n, a, p) }, { el, w, h } = kk;
+  G.root = root;
+  const Kg = clamp(Math.min(w, h) / 420, 1, 1.3), b = bOf(Ub(), En());
+  const lo = Math.min(-2, Math.floor(-2 * b * 1e-9 / Math.LN10 / 2) * 2);   // 1 nm에서의 log T를 담는 짝수 지수
+  const pow = v => v === 0 ? '1' : `10<tspan baseline-shift="super" font-size="0.75em">${String(v).replace('-', '−')}</tspan>`;
+  const step = lo <= -12 ? 4 : 2, yt = []; for (let v = 0; v >= lo; v -= step) yt.push(v);
+  const F = plotFrame(kk, { x: 0, y: 10, w, h: Math.min(h - 10, 0.85 * w), xr: [0, 1], yr: [lo, 0], K: Kg, yticks: yt, yfmt: pow, xticks: [0, 0.25, 0.5, 0.75, 1],
+    xname: qname('L', 'nm'), yname: qname('T', '') });
+  el('line', { x1: F.gx(0), y1: F.gy(0), x2: F.gx(1), y2: F.gy(-2 * b * 1e-9 / Math.LN10), stroke: '#000000', 'stroke-width': 2.4 * Kg }, F.g);
+  el('circle', { cx: F.gx(L() * 1e9), cy: F.gy(Math.log10(transmission(Ub(), En(), L()))), r: 6.5 * Kg, fill: '#840025', stroke: '#ffffff', 'stroke-width': 1.5 }, F.g);
+  if (passed > 0) {   // 쏜 전자 가운데 지나간 비율
+    const yv = F.gy(Math.log10(passed / shot));
+    el('rect', { x: F.gx(L() * 1e9) - 6 * Kg, y: yv - 6 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 }, F.g);
+  }
+  F.frame();
+  // 범례. 오른쪽 위
+  const lx = F.R - 150 * Kg, ly = F.T + 20 * Kg;
+  el('circle', { cx: lx, cy: ly - 5 * Kg, r: 6 * Kg, fill: '#840025' });
+  text(el, `${it('T')} ≈ ${it('e')}<tspan baseline-shift="super" font-size="0.75em">−2${it('bL')}</tspan>`, { x: lx + 12 * Kg, y: ly, 'font-size': 15 * Kg, fill: COLOR.ink });
+  el('rect', { x: lx - 6 * Kg, y: ly + 16 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 });
+  text(el, '통과 / 쏜 전자', { x: lx + 12 * Kg, y: ly + 27 * Kg, 'font-size': 15 * Kg, fill: COLOR.ink });
+}
+
+function zero() { el2 = []; shot = 0; passed = 0; acc = GAP; reads(); draw(); graph(); }
+clock({
+  step(dt) {
+    acc += dt;
+    while (acc >= GAP) { acc -= GAP; el2.push({ x: X0, v: V, fate: null }); }
+    const T = transmission(Ub(), En(), L());
+    for (const b of el2) {
+      const x0 = b.x; b.x += b.v * dt;
+      if (b.fate === null && x0 < 0 && b.x >= 0) {   // 장벽에 닿은 순간 지날지 정한다
+        shot++; b.fate = rnd() < T;
+        if (b.fate) passed++; else { b.v = -b.v; b.x = -b.x; }
+        reads(); graph();
+      }
+    }
+    el2 = el2.filter(b => b.x <= X1 && b.x >= X0);
+    draw();
+  },
+  reset: zero,
+});
+function clampE() { const m = +(Ub() - 0.1).toFixed(1); if (En() > m) $('E').value = m; }
+for (const id of ['L', 'Ub', 'E']) $(id).addEventListener('input', () => { clampE(); zero(); build(); });
+zero();

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>편광 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+#a1val, #a2val { display: inline-block; min-width: 48px; }
+.readout { min-width: 190px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .readout { font-size: 15px; min-width: 0; padding: 4px 10px; } }
+@media (max-width: 480px) { .bar input[type=range] { width: 100px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="polarization.html">← 편광</a>
+<h1>편광 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{I = I_0\cos^2\theta}"></div></div>
+<p class="next"><a href="refraction.html">다음 → 반사와 굴절</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광원에서 나온 빛줄기가 편광판 P_1과 P_2를 차례로 지나 스크린에 닿는 모습, 판 앞과 사이와 뒤의 전기장 진동 방향 화살표, 두 판의 편광 방향 사이 각 θ, 지난 세기에 따라 밝기가 바뀌는 스크린, 오른쪽에 θ에 따른 지난 세기 그래프" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="thval"></div><div class="read" id="I1val"></div><div class="read" id="I2val"></div></div></div>
+<div class="bar">
+<label for="src">들어오는 빛 <select id="src"><option value="unpol" selected>편광되지 않은 빛</option><option value="vert">수직으로 편광된 빛</option></select></label>
+<label for="a1"><span data-tex="P_1"></span> 편광 방향 <input type="range" id="a1" min="-90" max="90" step="1" value="0"> <span class="read" id="a1val"></span></label>
+<label for="a2"><span data-tex="P_2"></span> 편광 방향 <input type="range" id="a2" min="-90" max="90" step="1" value="40"> <span class="read" id="a2val"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="polarization.js"></script>
+</body>
+</html>

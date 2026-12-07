@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>콤프턴 산란 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 360px; } }
+@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="compton.html">← 콤프턴 산란</a>
+<h1>콤프턴 산란 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta\lambda = \dfrac{h}{mc}(1 - \cos\phi)}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s},\ c = 3.00\times10^{8}\ \mathrm{m/s}"></span></span></div>
+<p class="next"><a href="matter-wave.html">다음 → 물질파</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="x축을 따라 정지한 전자로 날아오는 파장 λ의 X선 광자, x축과 각 ϕ로 산란된 파장 λ′의 광자, x축 아래로 각 θ로 튕겨 나가는 전자, 아래에 λ와 λ′을 찍은 파장 축" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="lpval"></div><div class="read" id="dlval"></div><div class="read" id="Kval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="target">표적 <select id="target"><option value="e" selected>느슨한 전자 (m = 9.11×10⁻³¹ kg)</option><option value="C">탄소 원자 (m = 1.99×10⁻²⁶ kg)</option></select></label>
+<label for="phi">산란 각 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="180" step="1" value="90"> <span class="read" id="phival"></span></label>
+<label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="1" max="100" step="0.1" value="71.1"> <span class="read" id="lamval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="가로축 산란 각 ϕ, 세로축 콤프턴 이동 Δλ. 0°에서 0이고 180°에서 2h/mc인 곡선과 지금 각의 점" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="comptonsim.js"></script>
+</body>
+</html>

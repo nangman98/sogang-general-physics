@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>얇은 렌즈 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
+#pval, #faval { display: inline-block; min-width: 62px; }
+#fval { display: inline-block; min-width: 118px; }
+.readout { min-width: 190px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 300px; } .readout { font-size: 15px; min-width: 0; padding: 4px 10px; } }
+@media (max-width: 480px) { .bar input[type=range] { width: 100px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="thin-lens.html">← 얇은 렌즈</a>
+<h1>얇은 렌즈 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{f} = \dfrac{1}{p} + \dfrac{1}{i}}"></div></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광학대 위 얇은 렌즈와 중심축, 두 초점 F_1과 F_2, 물체인 촛불 O와 불꽃 끝에서 나온 특별한 광선 세 개, 광선이 만드는 상 I, 허상이면 물체 쪽으로 이은 점선 연장선" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="ival"></div><div class="read" id="mval"></div><div class="read" id="kindval"></div></div></div>
+<div class="bar">
+<label for="kind">렌즈 <select id="kind"><option value="converging" selected>수렴 렌즈</option><option value="diverging">발산 렌즈</option></select></label>
+<label for="p">물체 거리 <span data-tex="p"></span> <input type="range" id="p" min="2" max="100" step="1" value="45"> <span class="read" id="pval"></span></label>
+<label for="fa">초점 거리의 크기 <span data-tex="|f|"></span> <input type="range" id="fa" min="5" max="50" step="1" value="20"> <span class="read" id="faval"></span></label>
+<span class="read" id="fval"></span>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="thin-lens.js"></script>
+</body>
+</html>

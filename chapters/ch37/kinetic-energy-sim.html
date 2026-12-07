@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상대론적 운동 에너지 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 5.2em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 340px; } .page.screen svg.graphs { height: 420px; } }
+@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="kinetic-energy.html">← 상대론적 운동 에너지</a>
+<h1>상대론적 운동 에너지 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{K = mc^2(\gamma - 1)}"></div><span class="eq-no"><span data-tex="mc^2"></span> 전자 511 keV, 양성자 938 MeV</span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="진공 가속관 안에서 같은 출발선을 떠난 빛 펄스와 입자. 빛이 끝에 닿을 때 입자는 v/c만큼만 와 있다. 입자의 속도 화살표 v" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="gval"></div><div class="read" id="bval"></div><div class="read" id="Kval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="part">입자 <select id="part"><option value="electron" selected>전자</option><option value="proton">양성자</option></select></label>
+<label for="W">가해 준 일 <span data-tex="W"></span> <input type="range" id="W" min="-3" max="2" step="0.01" value="0"> <span class="read" id="Wval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="가로축 v/c, 세로축 운동 에너지 K. 상대론 곡선 K = mc²(γ − 1)과 고전 곡선 ½mv², v = c 점선, 지금 입자의 두 점. 그래프를 끌면 W가 바뀐다" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="kinetic.js"></script>
+</body>
+</html>

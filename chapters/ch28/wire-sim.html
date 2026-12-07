@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도선이 받는 자기력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="wire.html">← 전류가 흐르는 도선이 받는 자기력</a>
+<h1>도선이 받는 자기력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\vec F_B = i\vec L \times \vec B}"></div></div>
+<p class="next"><a href="dipole.html">다음 → 자기 쌍극자 모멘트</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="비스듬히 본 자석의 N극과 S극 사이 균일한 자기장 B 속에 뒤 판에서 나온 두 절연 막대로 잡은 유연한 도선, 길이 벡터 L, 자기력 F_B로 휜 도선, L과 B 사이 각 ϕ, 위 고정점을 끌어 도선을 기울임, 빈 곳을 끌면 시점이 돎" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Fval"></div><div class="read" id="phival"></div></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="i">전류 <span data-tex="i"></span> <input type="range" id="i" min="-10" max="10" step="0.5" value="8"> <span class="read" id="iv"></span></label>
+<label for="B">자기장 <span data-tex="B_x"></span> <input type="range" id="B" min="-1" max="1" step="0.05" value="0.8"> <span class="read" id="Bv"></span></label>
+<label for="phi">도선 각 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="180" step="1" value="90"> <span class="read" id="phiv"></span></label>
+<label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0.05" max="0.3" step="0.01" value="0.25"> <span class="read" id="Lv"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="wire.js"></script>
+</body>
+</html>

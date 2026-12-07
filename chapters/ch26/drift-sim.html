@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전류와 유동 속력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 5.6em; }
+#vd, #A { width: 120px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 520px; } }
+@media (max-width: 500px) { #vd, #A { width: 90px; } .bar label .read { min-width: 0; } }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="drift.html">← 전류와 유동 속력</a>
+<h1>전류와 유동 속력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\vec J = (ne)\vec v_d}"></div><span class="eq-no"><span data-tex="e = 1.60\times10^{-19}\ \mathrm{C}"></span><br>구리 <span data-tex="n = 8.49\times10^{28}\ \mathrm{m^{-3}}"></span></span></div>
+<p class="next"><a href="resistance.html">다음 → 저항과 비저항</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="구리 도선 한 토막 속에서 무작위로 움직이며 떠밀려 가는 전하 운반자, 가운데 단면과 그 단면을 지난 알짜 전하, 전기장 E, 유동 속도 v_d, 전류 밀도 J, 전류 i 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Jval"></div><div class="read" id="ival"></div><div class="read" id="vval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="field"><input type="checkbox" id="field" checked> 전기장 <span data-tex="\vec E"></span></label>
+<label for="vd">유동 속력 <span data-tex="v_d"></span> <input type="range" id="vd" min="0" max="20" step="0.5" value="4"> <span class="read" id="vdval"></span></label>
+<label for="A">단면적 <span data-tex="A"></span> <input type="range" id="A" min="0.1" max="10" step="0.1" value="4"> <span class="read" id="Aval"></span></label>
+<label for="carrier">운반자 <select id="carrier"><option value="1" selected>양전하</option><option value="-1">전자</option></select></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="drift.js"></script>
+</body>
+</html>

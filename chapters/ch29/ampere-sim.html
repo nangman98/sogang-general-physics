@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>앙페르 법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 5.2em; }
+#i1, #i2, #i3, #it, #r { width: 110px; }
+.bar [hidden] { display: none; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 470px; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="ampere.html">← 앙페르 법칙</a>
+<h1>앙페르 법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\oint\vec B\cdot d\vec s = \mu_0 i_{enc}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span></span></div>
+<p class="next"><a href="solenoid.html">다음 → 솔레노이드</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 전류 세 개와 자기장선, 꼭짓점을 끌어 모양을 바꾸는 앙페르 고리와 고리 위 자기장 B 화살표. 굵은 도선 장면에서는 고르게 전류가 흐르는 도선 단면과 반지름 r인 원형 고리, 오른쪽에 B–r 그래프" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="intval"></div><div class="read" id="encval"></div><div class="read" id="bval"></div></div></div>
+<div class="bar">
+<label for="mode">장면 <select id="mode"><option value="three" selected>전류 세 개</option><option value="thick">굵은 도선</option></select></label>
+<label for="i1" class="m3"><span data-tex="i_1"></span> <input type="range" id="i1" min="-10" max="10" step="0.5" value="5"> <span class="read" id="i1val"></span></label>
+<label for="i2" class="m3"><span data-tex="i_2"></span> <input type="range" id="i2" min="-10" max="10" step="0.5" value="-3"> <span class="read" id="i2val"></span></label>
+<label for="i3" class="m3"><span data-tex="i_3"></span> <input type="range" id="i3" min="-10" max="10" step="0.5" value="4"> <span class="read" id="i3val"></span></label>
+<label for="it" class="mt" hidden>전류 <span data-tex="i"></span> <input type="range" id="it" min="0" max="10" step="0.5" value="10"> <span class="read" id="itval"></span></label>
+<label for="r" class="mt" hidden>고리 반지름 <span data-tex="r"></span> <input type="range" id="r" min="0" max="6" step="0.1" value="1"> <span class="read" id="rval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="ampere-loop.js"></script>
+</body>
+</html>

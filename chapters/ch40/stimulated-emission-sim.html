@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>유도 방출 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar button#inject { width: auto; border-radius: 18px; padding: 0 16px; }
+#T { width: 160px; }
+.bar label .read { display: inline-block; min-width: 5.6em; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 520px; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="stimulated-emission.html">← 유도 방출</a>
+<h1>유도 방출 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{N_x = N_0\,e^{-(E_x - E_0)/kT}}"></div><span class="eq-no"><span data-tex="k = 8.62\times10^{-5}\ \mathrm{eV/K}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="양 끝 거울 사이에 놓인 원자 30개. 원자마다 바닥 상태 E0와 들뜬 상태 Ex 두 준위 가운데 전자가 있는 준위에 점을 찍었다. 거울 사이를 오가는 광자, 위의 펌프 램프, 오른쪽에 두 준위에 놓인 원자 수 도표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="rval"></div><div class="read" id="cval"></div><div class="read" id="pval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="300" max="100000" step="100" value="10000"> <span class="read" id="Tval"></span></label>
+<label for="inv"><input type="checkbox" id="inv"> 밀도 반전 (population inversion)</label>
+<button id="inject">광자 넣기</button>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="stimulated-emission.js"></script>
+</body>
+</html>

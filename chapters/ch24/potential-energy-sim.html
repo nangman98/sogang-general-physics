@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전하 계의 퍼텐셜 에너지 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.qv { display: inline-block; min-width: 58px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 480px; } }
+@media (max-width: 600px) { .bar input[type=range] { width: 96px; } .readout { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="potential-energy.html">← 전하 계의 퍼텐셜 에너지</a>
+<h1>전하 계의 퍼텐셜 에너지 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{U = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1q_2}{r}}"></div><span class="eq-no"><span data-tex="\dfrac{1}{4\pi\varepsilon_0} = 8.99\times10^{9}\ \mathrm{N\cdot m^2/C^2}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="무한히 먼 곳(오른쪽 칸)에서 하나씩 끌어와 놓는 전하 셋, 놓인 전하 짝마다 잇는 선과 거리 r" style="touch-action:none"></svg>
+<div class="readout" id="ro"></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="q1"><span data-tex="q_1"></span> <input type="range" id="q1" min="-5" max="5" step="1" value="3"> <span class="read qv" id="q1val"></span></label>
+<label for="q2"><span data-tex="q_2"></span> <input type="range" id="q2" min="-5" max="5" step="1" value="2"> <span class="read qv" id="q2val"></span></label>
+<label for="q3"><span data-tex="q_3"></span> <input type="range" id="q3" min="-5" max="5" step="1" value="-4"> <span class="read qv" id="q3val"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="potential-energy.js"></script>
+</body>
+</html>

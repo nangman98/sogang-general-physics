@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>등퍼텐셜면 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#Eval { display: inline-block; min-width: 82px; }
+#qval { display: inline-block; min-width: 64px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="equipotential.html">← 등퍼텐셜면</a>
+<h1>등퍼텐셜면 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V_f - V_i = -\int_i^f \vec E\cdot d\vec s}"></div><span class="eq-no">시험 전하 <span data-tex="q_0 = +1.00\ \mathrm{nC}"></span></span></div>
+<p class="next"><a href="point-potential.html">다음 → 점전하의 퍼텐셜</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전기력선과 그에 수직인 등퍼텐셜면의 단면, 점 i에서 출발해 끌어 옮긴 시험 전하 q_0의 경로. 균일한 전기장 또는 점전하의 전기장" style="touch-action:none"></svg>
+<div class="readout" id="ro"></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="mode">전기장 <select id="mode"><option value="uni" selected>균일한 전기장</option><option value="pt">점전하</option></select></label>
+<label for="E" id="Elab">세기 <span data-tex="E"></span> <input type="range" id="E" min="0" max="2000" step="50" value="1000"> <span class="read" id="Eval"></span></label>
+<label for="q" id="qlab">전하 <span data-tex="q"></span> <input type="range" id="q" min="-10" max="10" step="1" value="5"> <span class="read" id="qval"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="equipotential.js"></script>
+</body>
+</html>

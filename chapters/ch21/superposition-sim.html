@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>알짜 정전기력 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.readout { left: auto; right: 12px; font-size: 18px; }
+#q2val, #q3val, #q4val { display: inline-block; min-width: 76px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 760px; } .readout { font-size: 13px; padding: 4px 8px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="superposition.html">← 알짜 정전기력</a>
+<h1>알짜 정전기력 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\vec F_{1,\mathrm{net}} = \vec F_{12} + \vec F_{13} + \vec F_{14} + \vec F_{15} + \cdots + \vec F_{1n}}"></div><span class="eq-no"><span data-tex="k = 8.99\times10^9\ \mathrm{N\cdot m^2/C^2}"></span> (21.1.5), <span data-tex="q_1 = +2.00\ \text{μC}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽은 1 cm 격자 평면 위에 끌어 옮기는 대전 입자 1, 2, 3, 4, 오른쪽은 입자 1의 자유물체도, 다른 입자가 주는 힘 F_12, F_13, F_14와 그 힘들을 꼬리에서 머리로 이어 붙인 끝을 가리키는 알짜힘 F_1,net, +x축에서 잰 방향 각 θ" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="parts"></div><div class="read" id="netval"></div><div class="read" id="angval"></div></div></div>
+<div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
+<label for="q2">전하 <span data-tex="q_2"></span> <input type="range" id="q2" min="-10" max="10" step="0.5" value="3"> <span class="read" id="q2val"></span></label>
+<label for="q3">전하 <span data-tex="q_3"></span> <input type="range" id="q3" min="-10" max="10" step="0.5" value="-4"> <span class="read" id="q3val"></span></label>
+<label for="q4">전하 <span data-tex="q_4"></span> <input type="range" id="q4" min="-10" max="10" step="0.5" value="2"> <span class="read" id="q4val"></span></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="superposition.js"></script>
+</body>
+</html>

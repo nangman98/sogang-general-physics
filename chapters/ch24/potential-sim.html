@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전기 퍼텐셜 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+#dVval { display: inline-block; min-width: 64px; }
+#tval { display: inline-block; min-width: 100px; }
+#mval { display: inline-block; min-width: 150px; }
+.bar input[type=range] { width: 120px; }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="potential.html">← 전기 퍼텐셜</a>
+<h1>전기 퍼텐셜 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V = \dfrac{-W_\infty}{q_0} = \dfrac{U}{q_0}}"></div><span class="eq-no"><span data-tex="e = 1.602\times10^{-19}\ \mathrm{C}"></span>, <span data-tex="1\ \mathrm{eV} = 1.602\times10^{-19}\ \mathrm{J}"></span></span></div>
+<p class="next"><a href="equipotential.html">다음 → 등퍼텐셜면</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="퍼텐셜 차 ΔV가 걸린 평행한 두 금속판 사이 균일한 전기장과 퍼텐셜 눈금, 판 사이에서 놓인 양성자 또는 전자와 속도 화살표, 오른쪽에 운동 에너지 K와 퍼텐셜 에너지 U 막대" style="touch-action:none"></svg>
+<div class="readout" id="ro"></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="kind">입자 <select id="kind"><option value="p" selected>양성자</option><option value="e">전자</option></select> <span class="read" id="mval"></span></label>
+<label for="dV">퍼텐셜 차 <span data-tex="\Delta V"></span> <input type="range" id="dV" min="0" max="1000" step="10" value="500"> <span class="read" id="dVval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 퍼텐셜 에너지 U-t, 운동 에너지 K-t 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="potential.js"></script>
+</body>
+</html>

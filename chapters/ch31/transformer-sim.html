@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>변압기 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar input[type=range] { width: 110px; }
+#Npval, #Nsval { display: inline-block; min-width: 46px; }
+#Vpval, #Rval { display: inline-block; min-width: 70px; }
+#tval { display: inline-block; min-width: 110px; }
+.readout { font-size: 18px; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+.readout { width: 188px; }
+@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 400px; } .readout { font-size: 15px; width: auto; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="transformer.html">← 변압기</a>
+<h1>변압기 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V_s = V_p\dfrac{N_s}{N_p}}"></div></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="철심에 감은 1차 코일 N_p와 2차 코일 N_s, 1차 코일에 이은 교류 발전기, 스위치 S로 2차 코일에 잇는 부하 저항 R, 철심 속 자기 선속 Φ_B 화살표와 두 회로의 전류 화살표. 코일 위 손잡이를 끌면 감은 수가 바뀌고 스위치를 누르면 열리고 닫힌다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Vsval"></div><div class="read" id="Ipval"></div><div class="read" id="Isval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.003">1/300×</option><option value="0.01" selected>1/100×</option><option value="0.03">1/30×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="Np">1차 감은 수 <span data-tex="N_p"></span> <input type="range" id="Np" min="50" max="1000" step="10" value="200"> <span class="read" id="Npval"></span></label>
+<label for="Ns">2차 감은 수 <span data-tex="N_s"></span> <input type="range" id="Ns" min="50" max="1000" step="10" value="400"> <span class="read" id="Nsval"></span></label>
+<label for="Vp">1차 전압 <span data-tex="V_p"></span> <input type="range" id="Vp" min="10" max="240" step="1" value="120"> <span class="read" id="Vpval"></span></label>
+<label for="R">부하 <span data-tex="R"></span> <input type="range" id="R" min="10" max="1000" step="10" value="100"> <span class="read" id="Rval"></span></label>
+<label for="S"><input type="checkbox" id="S" checked> 스위치 <span data-tex="S"></span> 닫힘</label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 1차, 2차 전압 v_p, v_s와 1차, 2차 전류 i_p, i_s 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="transformer.js"></script>
+</body>
+</html>

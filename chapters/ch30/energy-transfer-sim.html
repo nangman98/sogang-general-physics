@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>유도와 에너지 전달 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.4em; }
+.bar { gap: 6px 14px; }
+#v, #B, #R, #L { width: 72px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } }
+@media (max-width: 500px) { .readout { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="energy-transfer.html">← 유도와 에너지 전달</a>
+<h1>유도와 에너지 전달 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{P = Fv = \dfrac{B^2L^2v^2}{R}}"></div></div>
+<p class="next"><a href="rl-circuit.html">다음 → RL 회로</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면으로 들어가는 균일한 자기장 영역과 그 밖으로 일정한 속도 v로 끌려 나가는 길이 10 cm인 구리 고리, 자기장 안에 남은 길이 x, 시계 방향 유도 전류 i, 고리 변이 받는 힘 F_1, F_2, F_3과 끄는 힘 F" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="ival"></div><div class="read" id="Fval"></div><div class="read" id="Pval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="v">속도 <span data-tex="v"></span> <input type="range" id="v" min="2" max="10" step="0.5" value="5"> <span class="read" id="vval"></span></label>
+<label for="B">자기장 <span data-tex="B"></span> <input type="range" id="B" min="0.1" max="1" step="0.05" value="0.5"> <span class="read" id="Bval"></span></label>
+<label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="0.01" max="0.2" step="0.01" value="0.05"> <span class="read" id="Rval"></span></label>
+<label for="L">폭 <span data-tex="L"></span> <input type="range" id="L" min="2" max="10" step="0.5" value="8"> <span class="read" id="Lval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 유도 전류 i 그래프와 끄는 힘의 일률 Fv, 열에너지가 생기는 빠르기 i²R 그래프"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="energy-transfer.js"></script>
+</body>
+</html>

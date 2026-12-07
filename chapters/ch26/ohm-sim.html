@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>옴의 법칙 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.6em; }
+#V { width: 160px; }
+.sim-head .eq-no { line-height: 1.5; }
+@media (max-width: 500px) { .sim-head .eq-no { font-size: 12px; } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 380px; } }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="ohm.html">← 옴의 법칙</a>
+<h1>옴의 법칙 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\rho = \dfrac{m}{e^2 n\tau}}"></div><span class="eq-no"><span data-tex="m = 9.11\times10^{-31}\ \mathrm{kg},\ e = 1.60\times10^{-19}\ \mathrm{C}"></span><br>구리 <span data-tex="n = 8.49\times10^{28}\ \mathrm{m^{-3}},\ \tau = 2.48\times10^{-14}\ \mathrm{s}"></span><br>도선 <span data-tex="L = 1.00\ \mathrm{m},\ A = 1.00\ \mathrm{mm^2}"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="구리 원자 사이를 충돌하며 움직이는 전도 전자들, 전자 하나가 A에서 여섯 번 충돌하며 가는 경로, 전기장이 없을 때 닿는 B(점선)와 전기장이 있을 때 닿는 B′(실선), 전기장 E 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="rhoval"></div><div class="read" id="vval"></div><div class="read" id="ival"></div><div class="read" id="Rval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="V">전위차 <span data-tex="V"></span> <input type="range" id="V" min="-0.1" max="0.1" step="0.005" value="0.05"> <span class="read" id="Vval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="전위차 V를 바꿀 때마다 찍힌 i-V 점들과 지금 점, 원점을 지나는 한 직선 위에 놓임" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="ohm.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>광전 효과 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 5.6em; }
+.bar input[type=range] { width: 120px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 520px; } }
+@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } .bar label { flex-wrap: wrap; white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="photoelectric.html">← 광전 효과</a>
+<h1>광전 효과 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{hf = K_{\text{max}} + \Phi}"></div><span class="eq-no"><span data-tex="h = 4.14\times10^{-15}\ \mathrm{eV\cdot s}"></span></span></div>
+<p class="next"><a href="compton.html">다음 → 콤프턴 산란</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="진공관 속 표적 T를 비추는 진동수 f의 빛, T에서 튀어나와 집전기 C로 가거나 저지 전위차 때문에 되돌아오는 전자, 바깥 회로의 전류계 A와 조절되는 전위차 V" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="hfval"></div><div class="read" id="Kval"></div><div class="read" id="Vsval"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="metal">표적 <select id="metal"><option value="2.28" selected>나트륨 (Φ = 2.28 eV)</option><option value="4.50">텅스텐 (Φ = 4.50 eV)</option></select></label>
+<label for="f">진동수 <span data-tex="f"></span> <input type="range" id="f" min="3" max="20" step="0.1" value="7"> <span class="read" id="fval"></span></label>
+<label for="R">빛의 세기 (초당 광자 수) <input type="range" id="R" min="0" max="2" step="0.05" value="1"> <span class="read" id="Rval"></span></label>
+<label for="V">전위차 <span data-tex="V"></span> <input type="range" id="V" min="0" max="8" step="0.02" value="0"> <span class="read" id="Vval"></span></label>
+</div>
+<svg id="graphs" class="graphs" role="img" aria-label="위는 지금 진동수에서 전위차 V에 따른 전류 i, 아래는 전류가 0이 된 저지 전압을 진동수마다 찍은 점과 기울기 h/e인 직선" style="touch-action:none"></svg>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="photo.js"></script>
+</body>
+</html>

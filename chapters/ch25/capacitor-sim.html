@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전기용량 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar label .read { display: inline-block; min-width: 4.6em; }
+#A, #d, #V { width: 130px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 520px; } #A, #d, #V { width: 110px; } }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="capacitor.html">← 전기용량</a>
+<h1>전기용량 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C = \dfrac{\varepsilon_0 A}{d}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{F/m}"></span></span></div>
+<p class="next"><a href="combination.html">다음 → 축전기의 병렬연결과 직렬연결</a></p>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 칼날 스위치에 이은 평행판 축전기를 비스듬히 본 그림, 극판의 전하, 극판 사이 전기력선과 전기장이 차지하는 부피, 위 극판을 위아래로 끌면 간격 d, 오른쪽 손잡이를 끌면 넓이 A가 바뀜" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Cval"></div><div class="read" id="qval"></div><div class="read" id="Eval"></div><div class="read" id="Uval"></div></div></div>
+<div class="bar">
+<label for="A">넓이 <span data-tex="A"></span> <input type="range" id="A" min="50" max="400" step="10" value="200"> <span class="read" id="Aval"></span></label>
+<label for="d">간격 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
+<label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
+<label for="on"><input type="checkbox" id="on" checked> 전지 연결</label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="capacitor.js"></script>
+</body>
+</html>

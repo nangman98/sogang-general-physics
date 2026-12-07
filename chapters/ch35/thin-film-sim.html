@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>얇은 막의 간섭 시뮬레이션 · 서강대 일반물리</title>
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../core/chapter.css">
+<style>
+/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다. 흰빛일 때 파장 칸은 흐리게 둔다 */
+.bar input[type=range] { width: 100px; }
+#tval { display: inline-block; min-width: 84px; }
+#Lval, #lamval { display: inline-block; min-width: 72px; }
+#nval { display: inline-block; min-width: 40px; }
+.bar label:has(input:disabled) { opacity: 0.4; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+</style>
+</head>
+<body>
+<div class="page screen">
+<div class="sim-head">
+<a class="back" href="thin-film.html">← 얇은 막의 간섭</a>
+<h1>얇은 막의 간섭 시뮬레이션</h1>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{2L = \left(m + \tfrac12\right)\dfrac{\lambda}{n_2},\quad m = 0, 1, 2, \ldots}"></div><span class="eq-no">공기 <span data-tex="n = 1.00"></span>, 물 <span data-tex="n = 1.33"></span></span></div>
+</div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽은 옆에서 본 공기 속 얇은 막. 입사 광선 i가 앞면 a에서 반사된 r_1과 막 속을 지나 뒷면 b에서 반사되어 c로 나온 r_2, 각 광선 위의 파동과 같은 높이에서 두 반사광의 변위 화살표. 오른쪽은 막을 정면에서 본 반사광의 색과 밝기, 쐐기 모양이면 두께에 따른 띠" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="r1"></div><div class="read" id="r2"></div><div class="read" id="r3"></div></div></div>
+<div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="read" id="tval"></span>
+<label for="L">두께 <span data-tex="L"></span> <input type="range" id="L" min="0" max="1000" step="5" value="300"> <span class="read" id="Lval"></span></label>
+<label for="n2"><span data-tex="n_2"></span> <input type="range" id="n2" min="1.05" max="2.42" step="0.01" value="1.33"> <span class="read" id="nval"></span></label>
+<label for="light">빛 <select id="light"><option value="mono" selected>단색</option><option value="white">흰빛</option></select></label>
+<label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
+<label for="shape">막 모양 <select id="shape"><option value="flat" selected>평평함</option><option value="wedge">쐐기</option></select></label>
+</div>
+</div>
+<script type="module" src="../../core/chapter.js"></script>
+<script type="module" src="thin-film.js"></script>
+</body>
+</html>

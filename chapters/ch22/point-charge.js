@@ -1,161 +1,168 @@
-// 22장 "점전하의 전기장" 시뮬레이션(계산 efield.js, 장면 도우미 view.js). 1 cm 격자 평면 위 (−8, 0) cm에 점전하 q,
-// "두 번째 전하"를 켜면 (8, 0) cm에 q2가 놓인다(q2 slider를 움직여도 켜진다). 2.5 cm마다 격자점에 전기장 방향 화살표를 그리고
-// 셀수록 진하게 칠한다. 전기력선은 양전하에서 나와 음전하로 들어가거나 평면 밖으로 나간다(전하 크기 1 nC당 1.6가닥).
-// 양전하가 하나도 없으면 음전하로 들어오는 선을 거꾸로 따라 그리고, 양전하가 있으면 그 선 가운데 양전하에서 나온 선과 겹치는 것은 뺀다.
-// 노란 시험 전하 q0를 끌면 그 자리의 전기장 E(초록 굵은 화살표)와 q까지 거리 r을 보인다. 전하가 하나면 E = |q|/(4πε0 r²) (22.2.2)이고
-// 둘이면 두 전기장의 벡터 합(22.2.3)이다. 화살표 축척은 E가 칸을 넘거나 아주 짧아질 때만 바꿔 r을 두 배로 하면 화살표가 1/4로 주는 것이 보인다.
-import { fieldAt, pointE, traceLine } from './efield.js';
+// 22장 "점전하의 전기장" 시뮬레이션(계산 efield.js, 장면 도우미 view.js·probe.js, 2026-12-08 다시 만듦).
+// 학생이 알아내는 것: 점전하의 전기장 크기는 거리 제곱에 반비례하고(E ∝ 1/r²) |q|에 비례하며, 방향은 q의 부호로 정해진다.
+// 1 cm 격자 평면 가운데에 점전하 q. 전기장 측정기를 끌어 옮기면 그 점의 전기장 E(초록 굵은 화살표)와 q까지 거리 r을 읽는다.
+// "기록"을 누르면 (r, E)를 오른쪽 그래프에 점으로 찍는다. 위 칸은 E–r, 아래 칸은 E–1/r²이고 지금 q의 교재 식 (22.2.2)
+// 곡선과 직선(진한 빨강, 기울기 |q|/4πε0)을 겹친다. 아래 칸 가로축은 SI(m⁻²)라 기울기가 바로 |q|/4πε0이다. 기록한 점이 아래 칸에서 원점을 지나는 직선 위에 오면 E ∝ 1/r²이다.
+// q를 바꾸면 전에 기록한 점은 속 빈 점이 되고 직선의 기울기가 |q|에 비례해 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { fieldAt } from './efield.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
-import { num, numShort, arrowScale, barValue, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, arrowBoxes, readoutBox, scaleOf, EFLD, INK, SERIF } from './view.js';
+import { num, numShort, arrowScale, barValue, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, arrowBoxes, readoutBox, scaleOf, EFLD, FORCE, CRIMSON, INK, SERIF } from './view.js';
+import { fieldGrid, fieldLines, meterDefs, meter, upTo, linPanel, italic } from './probe.js';
 
-const P1 = [-8, 0], P2 = [8, 0], START = { q: 5, q2: -5, test: [0, 6] }, RMIN = 1;
+const START = { q: 5, at: [4.5, 6] }, RMIN = 2, MAXREC = 40;
 const $ = id => document.getElementById(id);
-let test = [...START.test], S = null, sc = 0;
-const charges = () => {
-  const c = [{ p: P1, q: Number($('q').value) }];
-  if ($('two').checked) c.push({ p: P2, q: Number($('q2').value) });
-  return c.filter(x => x.q !== 0);
-};
-const si = c => c.map(x => ({ p: [x.p[0] / 100, x.p[1] / 100], q: x.q * 1e-9 }));   // cm, nC → m, C
-const Eat = p => fieldAt([p[0] / 100, p[1] / 100], si(charges()));
+// 화살표 축척. view.js의 arrowScale처럼 가장 긴 화살표가 칸을 넘을 때 다시 맞추되, 칸의 1/12보다 짧아져도 다시 맞춘다
+// (거리를 두 배로 하면 1/4이나 1/8로 주는 것은 한 번은 그대로 보인다).
+const fitScale = (s, v, max) => arrowScale(s && v * s < max / 12 ? 0 : s, v, max);
+let at = [...START.at], S = null, G = null, sc = 0, recs = [];
+const qnC = () => Number($('q').value);
+const ch = () => (qnC() ? [{ p: [0, 0], q: qnC() * 1e-9 }] : []);
+const Evec = p => fieldAt([p[0] / 100, p[1] / 100], ch());
+const meas = () => { const [ex, ey] = Evec(at); return { r: Math.hypot(...at), E: Math.hypot(ex, ey), ex, ey }; };
 
 texts();
 stage($('scene'), k => {
   const { el, w, h } = k;
-  const K = scaleOf(w, h), q = Math.sqrt(K), U = Math.min(h / 26, w / 34);
-  ballDefs($('scene'), 'c22');
+  const K = scaleOf(w, h), q = Math.sqrt(K), U = Math.min(w / 30, h / 22);
+  ballDefs($('scene'), 'c22'); meterDefs($('scene'));
   el('defs').innerHTML = `<linearGradient id="bg22p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#e9eef3"/></linearGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg22p)' });
   const CX = w / 2, CY = h / 2, XR = w / 2 / U, YR = h / 2 / U;
   for (let i = Math.ceil(-XR); i <= XR; i++) el('line', { x1: CX + i * U, y1: 0, x2: CX + i * U, y2: h, stroke: i % 5 ? '#e1e6eb' : '#d0d7de', 'stroke-width': 1 });
   for (let j = Math.ceil(-YR); j <= YR; j++) el('line', { x1: 0, y1: CY - j * U, x2: w, y2: CY - j * U, stroke: j % 5 ? '#e1e6eb' : '#d0d7de', 'stroke-width': 1 });
-  S = { k, q, U, CX, CY, XR, YR, R: 15 * q, Lmax: Math.min(170 * q, 0.22 * w) };
+  S = { k, q, U, CX, CY, XR, YR, w, h, R: 15 * q, MR: 14 * q, Lmax: Math.min(150 * q, 0.3 * w) };
   S.toP = ([x, y]) => [CX + x * U, CY - y * U];
-  S.grid = el('g'); S.fl = el('g');
+  S.grid = el('g'); S.fl = el('g'); S.marks = el('g');
   S.rline = el('line', { stroke: INK, 'stroke-width': 1.4, 'stroke-dasharray': '6 5' });
-  S.b1 = el('g'); S.b2 = el('g');
-  S.tb = el('g'); ball(k, S.tb, 1, 9 * q, 'c22', 'test');
+  S.b = el('g');
+  S.m = el('g'); meter(k, S.m, S.MR);
   S.E = bigArrow(k, EFLD, { bw: 8 * q, hl: 19 * q, hw: 23 * q });
-  const nm = sub => { const t = halo(el('text', { 'font-size': 19 * q, 'font-style': 'italic', 'font-family': SERIF, fill: INK, 'text-anchor': 'middle' }), 3); t.innerHTML = `q${sub ? `<tspan font-size="0.7em" dy="0.3em">${sub}</tspan>` : ''}`; return t; };
-  S.n1 = nm(''); S.n2 = nm('2'); S.n0 = nm('0');
-  S.rn = halo(el('text', { 'font-size': 19 * q, 'font-style': 'italic', 'font-family': SERIF, fill: INK, 'text-anchor': 'middle' }), 3); S.rn.textContent = 'r';
-  S.En = sym(k, EFLD, 'E', { size: 22 * q });
+  S.nq = halo(el('text', { 'font-size': 20 * q, 'font-style': 'italic', 'font-family': SERIF, fill: INK, 'text-anchor': 'middle' }), 3); S.nq.textContent = 'q';
+  S.nr = halo(el('text', { 'font-size': 19 * q, 'font-style': 'italic', 'font-family': SERIF, fill: INK, 'text-anchor': 'middle' }), 3); S.nr.textContent = 'r';
+  S.nE = sym(k, EFLD, 'E', { size: 22 * q });
   S.bar = scaleBar(k, { x: w - 20 * q, y: h - 20 * q, size: 13 * q });
-  // 시험 전하 끌기(0.5 cm 단위). 전하에서 1 cm 안으로는 못 들어가고 화살표가 들어갈 만큼 가장자리를 남긴다.
-  S.grip = grip(k, INK, { name: '시험 전하 q0, 끌어서 옮김', K: q, ring: false, body: S.tb,
-    move: (X, Y) => moveTest([(X - CX) / U, (CY - Y) / U]), key: (dx, dy) => moveTest([test[0] + 0.5 * dx, test[1] + 0.5 * dy]) });
+  S.grip = grip(k, INK, { name: '전기장 측정기, 끌어서 옮김', K: q, ring: false, body: S.m,
+    move: (X, Y) => moveTo([(X - CX) / U, (CY - Y) / U]), key: (dx, dy) => moveTo([at[0] + 0.5 * dx, at[1] + 0.5 * dy]) });
   S.key = '';
   draw();
 });
 
-function moveTest([x, y]) {
-  const m = 30 * S.q / S.U;
-  x = Math.min(S.XR - m, Math.max(-S.XR + m, Math.round(x * 2) / 2)); y = Math.min(S.YR - m, Math.max(-S.YR + m, Math.round(y * 2) / 2));
-  if ([P1, P2].some((p, i) => (i === 0 || $('two').checked) && Math.hypot(p[0] - x, p[1] - y) < RMIN)) return;
-  if (x === test[0] && y === test[1]) return;
-  test = [x, y]; draw();
+// 그래프 두 칸. 위 E–r, 아래 E–1/r². 세로 끝값은 기록한 값과 지금 측정값 가운데 큰 것에 맞춘다.
+stage($('graphs'), k => {
+  const { el, w, h } = k;
+  const L = 74, R = w - 18, T1 = 30, gap = 70, ph = (h - 44 - T1 - gap) / 2, B1 = T1 + ph, T2 = B1 + gap, B2 = h - 44;
+  const yname = `${italic('E')} (N/C)`;
+  G = { k };
+  G.top = linPanel(k, { L, T: T1, R, B: B1, xname: `${italic('r')} (cm)`, yname, id: 'c22pt' });
+  G.bot = linPanel(k, { L, T: T2, R, B: B2, xname: `1/${italic('r')}<tspan dy="-6" font-size="11">2</tspan><tspan dy="6"> (m</tspan><tspan dy="-6" font-size="11">−2</tspan><tspan dy="6">)</tspan>`, yname, id: 'c22pb' });
+  for (const P of [G.top, G.bot]) {
+    P.line = el('polyline', { fill: 'none', stroke: CRIMSON, 'stroke-width': 2.6, 'clip-path': P.clip });
+    P.dots = el('g', { 'clip-path': P.clip });
+    P.now = el('circle', { r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
+  }
+  // 범례(아래 칸 왼쪽 위. 그 칸의 직선과 점은 원점에서 오른쪽 위로 가므로 이 자리는 비어 있다)
+  const lx = L + 12, ly = T2 + 10;
+  el('rect', { x: lx, y: ly, width: 168, height: 76, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' });
+  el('line', { x1: lx + 10, y1: ly + 18, x2: lx + 38, y2: ly + 18, stroke: CRIMSON, 'stroke-width': 2.6 });
+  el('text', { x: lx + 46, y: ly + 23, 'font-size': 14, fill: INK }).textContent = '식 (22.2.2)';
+  el('circle', { cx: lx + 24, cy: ly + 40, r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 });
+  el('text', { x: lx + 46, y: ly + 45, 'font-size': 14, fill: INK }).textContent = '기록';
+  el('circle', { cx: lx + 24, cy: ly + 61, r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
+  el('text', { x: lx + 46, y: ly + 66, 'font-size': 14, fill: INK }).textContent = '지금 측정값';
+  drawGraph();
+});
+
+function moveTo([x, y]) {
+  const m = (S.MR + 6 * S.q) / S.U, mb = (S.MR * 3.2) / S.U;   // 아래와 오른쪽에는 손잡이 자리를 더 남긴다
+  x = Math.min(S.XR - mb, Math.max(-S.XR + m, Math.round(x * 2) / 2)); y = Math.min(S.YR - m, Math.max(-S.YR + mb, Math.round(y * 2) / 2));
+  if (Math.hypot(x, y) < RMIN - 1e-9) return;
+  if (x === at[0] && y === at[1]) return;
+  at = [x, y]; draw();
 }
 
-// 격자 화살표와 전기력선(전하가 바뀔 때만 다시 그린다)
 function drawField() {
-  const { k, U, XR, YR, q, toP } = S, ch = charges(), key = JSON.stringify([ch, $('lines').checked]);
+  const key = JSON.stringify([qnC(), $('grid').checked, $('lines').checked]);
   if (key === S.key) return;
   S.key = key;
-  S.grid.replaceChildren(); S.fl.replaceChildren();
-  if (!ch.length) return;
-  const sp = 2.5, len = Math.min(0.62 * sp * U, 34 * q);
-  for (let x = Math.ceil(-XR / sp) * sp; x <= XR; x += sp) for (let y = Math.ceil(-YR / sp) * sp; y <= YR; y += sp) {
-    if (ch.some(c => Math.hypot(c.p[0] - x, c.p[1] - y) < 1.6)) continue;
-    const [ex, ey] = fieldAt([x / 100, y / 100], si(ch)), E = Math.hypot(ex, ey);
-    if (!(E > 0)) continue;
-    const a = Math.min(0.6, Math.max(0.08, (Math.log10(E) - 1.5) / 3.5)), ux = ex / E, uy = -ey / E, [X, Y] = toP([x, y]);
-    const x1 = X - ux * len / 2, y1 = Y - uy * len / 2, x2 = X + ux * len / 2, y2 = Y + uy * len / 2, hl = 7 * q, hw = 4 * q;
-    k.el('path', { d: `M${x1.toFixed(1)},${y1.toFixed(1)} L${(x2 - ux * hl).toFixed(1)},${(y2 - uy * hl).toFixed(1)} M${x2.toFixed(1)},${y2.toFixed(1)} L${(x2 - ux * hl - uy * hw).toFixed(1)},${(y2 - uy * hl + ux * hw).toFixed(1)} L${(x2 - ux * hl + uy * hw).toFixed(1)},${(y2 - uy * hl - ux * hw).toFixed(1)} Z`,
-      stroke: EFLD, fill: EFLD, 'stroke-width': 1.6 * q, 'stroke-opacity': a, 'fill-opacity': a, 'stroke-linejoin': 'round' }, S.grid);
-  }
-  if (!$('lines').checked) return;
-  const box = [-XR - 2, -YR - 2, XR + 2, YR + 2], opt = { ds: 0.12, stopR: 0.45, box, n: 3000 };
-  const pos = ch.filter(c => c.q > 0), neg = ch.filter(c => c.q < 0), lines = [];
-  const start = (c, i, n) => { const a = 2 * Math.PI * (i + 0.5) / n; return [c.p[0] + 0.5 * Math.cos(a), c.p[1] + 0.5 * Math.sin(a)]; };
-  for (const c of pos) { const n = Math.max(4, Math.round(1.6 * c.q)); for (let i = 0; i < n; i++) lines.push({ ...traceLine(start(c, i, n), ch, opt), dir: 1 }); }
-  // 양전하에서 나온 선이 음전하마다 몇 가닥 들어갔는지 세고 모자란 만큼 음전하에서 거꾸로 그린다.
-  for (const c of neg) {
-    const n = Math.max(4, Math.round(1.6 * -c.q)), idx = ch.indexOf(c), got = lines.filter(l => l.end === 'charge' && l.hit === idx).length;
-    if (got >= n) continue;
-    const back = [];
-    for (let i = 0; i < n; i++) { const l = traceLine(start(c, i, n), ch, { ...opt, dir: -1 }); if (l.end !== 'charge') back.push(l); }
-    const need = n - got, pick = back.length <= need ? back : Array.from({ length: need }, (_, i) => back[Math.floor(i * back.length / need)]);
-    for (const l of pick) lines.push({ ...l, dir: -1 });
-  }
-  for (const l of lines) {
-    const P = l.pts.map(toP);
-    k.el('polyline', { points: P.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '), fill: 'none', stroke: EFLD, 'stroke-width': 1.5, 'stroke-opacity': 0.75 }, S.fl);
-    // 선 가운데쯤에 방향 촉(화면 안에 있는 부분의 가운데)
-    const inside = P.filter(([x, y]) => x > 0 && y > 0 && x < k.w && y < k.h);
-    if (inside.length < 12) continue;
-    const m = Math.floor(inside.length / 2), [ax, ay] = inside[m - 2], [bx, by] = inside[m + 2];
-    let ux = bx - ax, uy = by - ay; const n = Math.hypot(ux, uy) || 1; ux *= l.dir / n; uy *= l.dir / n;
-    const [cx, cy] = inside[m], s = 6 * q;
-    k.el('path', { d: `M${(cx + ux * s).toFixed(1)},${(cy + uy * s).toFixed(1)} L${(cx - ux * s - uy * s * 0.7).toFixed(1)},${(cy - uy * s + ux * s * 0.7).toFixed(1)} L${(cx - ux * s + uy * s * 0.7).toFixed(1)},${(cy - uy * s - ux * s * 0.7).toFixed(1)} Z`, fill: EFLD }, S.fl);
-  }
+  const c = ch().map(x => ({ p: [0, 0], q: x.q }));
+  if ($('grid').checked && c.length) fieldGrid(S.k, S.grid, { ch: c, XR: S.XR, YR: S.YR, U: S.U, q: S.q, toP: S.toP }); else S.grid.replaceChildren();
+  if ($('lines').checked && c.length) fieldLines(S.k, S.fl, { ch: c, XR: S.XR, YR: S.YR, q: S.q, toP: S.toP, w: S.w, h: S.h, perNC: 2.4 }); else S.fl.replaceChildren();
 }
 
 function draw() {
   if (!S) return;
-  const { k, q, R, toP, Lmax } = S, two = $('two').checked, q1 = Number($('q').value), q2 = Number($('q2').value);
+  const { k, q, R, toP, Lmax } = S, Q = qnC(), m = meas();
   drawField();
-  ball(k, S.b1, Math.sign(q1), R, 'c22'); k.set(S.b1, { transform: `translate(${toP(P1).map(v => v.toFixed(1)).join(',')})` });
-  ball(k, S.b2, Math.sign(q2), R, 'c22'); k.set(S.b2, { transform: `translate(${toP(P2).map(v => v.toFixed(1)).join(',')})` });
-  S.b2.style.display = two ? '' : 'none'; S.n2.style.display = two ? '' : 'none';
-  const T = toP(test), A = toP(P1);
-  k.set(S.tb, { transform: `translate(${T[0].toFixed(1)},${T[1].toFixed(1)})` }); S.grip.at(...T);
-  k.set(S.rline, { x1: A[0], y1: A[1], x2: T[0], y2: T[1] });
-  const [ex, ey] = Eat(test), E = Math.hypot(ex, ey);
-  // 화살표가 장면 밖으로 나가지 않게 그 방향으로 가장자리까지 남은 길이를 넘지 않게 한다.
-  const ux = E > 0 ? ex / E : 0, uy = E > 0 ? -ey / E : 0, pad = 12 * q;
+  const O = toP([0, 0]), T = toP(at);
+  ball(k, S.b, Math.sign(Q), R, 'c22'); k.set(S.b, { transform: `translate(${O[0].toFixed(1)},${O[1].toFixed(1)})` });
+  k.set(S.m, { transform: `translate(${T[0].toFixed(1)},${T[1].toFixed(1)})` }); S.grip.at(...T);
+  k.set(S.rline, { x1: O[0], y1: O[1], x2: T[0], y2: T[1] });
+  // 기록한 자리
+  S.marks.replaceChildren();
+  for (const r of recs) { const [X, Y] = toP([r.x, r.y]); k.el('circle', { cx: X, cy: Y, r: 3.5 * q, fill: r.q === Q ? INK : '#ffffff', stroke: INK, 'stroke-width': 1.3 }, S.marks); }
+  // E 화살표. 꼬리는 측정기 가운데(재는 점). 장면 밖으로 나가지 않게 남은 길이를 넘지 않는다.
+  const E = m.E, ux = E > 0 ? m.ex / E : 0, uy = E > 0 ? -m.ey / E : 0, pad = 10 * q;
   const room = Math.min(ux > 0 ? (k.w - pad - T[0]) / ux : ux < 0 ? (pad - T[0]) / ux : Infinity, uy > 0 ? (k.h - pad - T[1]) / uy : uy < 0 ? (pad - T[1]) / uy : Infinity);
-  sc = arrowScale(sc, E, Math.min(Lmax, room));
-  const tip = E > 0 ? [T[0] + ex * sc, T[1] - ey * sc] : T, gap = E > 0 ? 11 * q / E : 0;
-  S.E.set(T[0] + ex * gap, T[1] - ey * gap, ...tip);
-  if (!(E > 0) || Math.hypot(tip[0] - T[0], tip[1] - T[1]) < 11 * q + 2) S.E.g.style.display = 'none';
-  S.En.style.display = S.E.g.style.display;
+  // 음전하를 향하는 화살표는 전하 구슬을 넘지 않게 한다.
+  const t = (O[0] - T[0]) * ux + (O[1] - T[1]) * uy, dp = Math.abs((O[0] - T[0]) * uy - (O[1] - T[1]) * ux);
+  const room2 = t > 0 && dp < R + 4 ? Math.max(12 * q, t - R - 6 * q) : Infinity;
+  sc = fitScale(sc, E, Math.min(Lmax, room, room2));
+  const tip = E > 0 ? [T[0] + ux * E * sc, T[1] + uy * E * sc] : T;
+  S.E.set(...T, ...tip);
+  if (!(E > 0) || E * sc < 8 * q) S.E.g.style.display = 'none';
+  S.nE.style.display = S.E.g.style.display;
   const bv = barValue(sc, Lmax);
   S.bar.set(bv * sc, E > 0 && bv * sc < 0.3 * k.w ? `${numShort(bv)} N/C` : '');
-  const obst = [readoutBox($('scene')), S.bar.g.getBBox()];
-  for (const p of [P1, ...(two ? [P2] : [])]) { const [x, y] = toP(p); obst.push({ x: x - R, y: y - R, width: 2 * R, height: 2 * R }); }
-  obst.push({ x: T[0] - 10 * q, y: T[1] - 10 * q, width: 20 * q, height: 20 * q });
-  if (E > 0) obst.push(...arrowBoxes(T[0], T[1], ...tip, 14 * q));
-  obst.push(...arrowBoxes(A[0], A[1], T[0], T[1], 4));
+  const obst = [readoutBox($('scene')), S.bar.g.getBBox(), { x: O[0] - R, y: O[1] - R, width: 2 * R, height: 2 * R }, S.m.getBBox()];
+  obst[3] = { x: T[0] + obst[3].x, y: T[1] + obst[3].y, width: obst[3].width, height: obst[3].height };
+  if (S.E.g.style.display !== 'none') obst.push(...arrowBoxes(...T, ...tip, 12 * q));
+  obst.push(...arrowBoxes(...O, ...T, 4));
   const d = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], n = Math.hypot(x, y) || 1; return [x / n, y / n]; };
-  const rn = d(A, T);
+  const rn = d(O, T);
   placeLabels([
-    { t: S.En, at: tip, dir: d(T, tip), r: 18 * q },
-    { t: S.n1, at: A, dir: [-0.7, -0.7], r: R + 14 * q },
-    { t: S.n2, at: toP(P2), dir: [0.7, -0.7], r: R + 14 * q },
-    { t: S.n0, at: T, dir: [-rn[0] * 0.3 - rn[1], -rn[1] * 0.3 + rn[0]].map(v => v || -0.7), r: 22 * q },
-    { t: S.rn, at: [(A[0] + T[0]) / 2, (A[1] + T[1]) / 2], dir: [rn[1], -rn[0]], r: 14 * q },
+    { t: S.nE, at: tip, dir: d(T, tip), r: 18 * q },
+    { t: S.nq, at: O, dir: [-rn[0] - 0.3 * rn[1], -rn[1] + 0.3 * rn[0]], r: R + 13 * q },
+    { t: S.nr, at: [(O[0] + T[0]) / 2, (O[1] + T[1]) / 2], dir: [rn[1], -rn[0]], r: 14 * q },
   ], obst, { x: 4, y: 4, width: k.w - 8, height: k.h - 8 });
+  drawGraph();
   texts();
 }
 
+function drawGraph() {
+  if (!G) return;
+  const { k, top, bot } = G, Q = qnC(), m = meas(), kq = Math.abs(fieldAt([0.01, 0], ch())[0]);   // kq = |q|/(4πε0) / (1 cm)² … E(r cm) = kq / r²
+  const ym = upTo(1.08 * Math.max(10, m.E, ...recs.map(r => r.E)));
+  const inv = r => 1e4 / r ** 2, xb = upTo(1.08 * Math.max(25, inv(m.r), ...recs.map(r => inv(r.r))));   // 1/r² (m⁻²)
+  top.set(20, ym); bot.set(xb, ym);
+  const pts = [];
+  for (let i = 0; i <= 160; i++) { const r = 0.6 + (20 - 0.6) * i / 160, E = kq / (r * r); pts.push(`${top.gx(r).toFixed(1)},${top.gy(Math.min(E, 3 * ym)).toFixed(1)}`); }
+  top.line.setAttribute('points', kq ? pts.join(' ') : '');
+  bot.line.setAttribute('points', `${bot.gx(0)},${bot.gy(0)} ${bot.gx(xb).toFixed(1)},${bot.gy(kq * 1e-4 * xb).toFixed(1)}`);
+  for (const [P, f] of [[top, r => r.r], [bot, r => inv(r.r)]]) {
+    P.dots.replaceChildren();
+    for (const r of recs) k.el('circle', { cx: P.gx(f(r)), cy: P.gy(r.E), r: 5, fill: r.q === Q ? INK : '#ffffff', stroke: INK, 'stroke-width': 1.4 }, P.dots);
+    k.set(P.now, { cx: P.gx(f(m)), cy: P.gy(m.E) });
+  }
+}
+
 function texts() {
-  const two = $('two').checked, r = Math.hypot(test[0] - P1[0], test[1] - P1[1]), E = Math.hypot(...Eat(test));
-  $('qval').innerHTML = tex(`${num(Number($('q').value), true)}\\ \\mathrm{nC}`);
-  $('q2val').innerHTML = tex(`${num(Number($('q2').value), true)}\\ \\mathrm{nC}`);
-  $('rread').innerHTML = tex(`r = ${num(r)}\\ \\mathrm{cm}`);
-  const e = `E = ${num(E)}\\ \\mathrm{N/C}`;
-  $('Eread').innerHTML = tex(two ? e : `\\textcolor{#840025}{${e}}`);   // 전하가 둘이면 E는 (22.2.2) 하나가 아니라 두 전기장의 합이다
+  const m = meas();
+  $('qval').innerHTML = tex(`${num(qnC(), true)}\\ \\mathrm{nC}`);
+  $('rread').innerHTML = tex(`r = ${num(m.r)}\\ \\mathrm{cm}`);
+  $('Eread').innerHTML = tex(`\\textcolor{#840025}{E = ${num(m.E)}\\ \\mathrm{N/C}}`);
 }
 
 $('q').addEventListener('input', draw);
-$('q2').addEventListener('input', () => { $('two').checked = true; draw(); });
-$('lines').addEventListener('change', draw);
-$('two').addEventListener('change', () => {   // 시험 전하가 q2 자리에 있으면 비킨다
-  if ($('two').checked && Math.hypot(test[0] - P2[0], test[1] - P2[1]) < RMIN) test = [test[0], test[1] + 2];
+for (const id of ['grid', 'lines']) $(id).addEventListener('change', draw);
+$('rec').addEventListener('click', () => {
+  const m = meas(), last = recs[recs.length - 1];
+  if (last && last.x === at[0] && last.y === at[1] && last.q === qnC()) return;
+  recs.push({ x: at[0], y: at[1], r: m.r, E: m.E, q: qnC() });
+  if (recs.length > MAXREC) recs.shift();
   draw();
 });
 $('reset').addEventListener('click', () => {
-  $('q').value = START.q; $('q2').value = START.q2; $('two').checked = false; $('lines').checked = true;
-  test = [...START.test]; sc = 0; draw();
+  $('q').value = START.q; $('grid').checked = true; $('lines').checked = false;
+  at = [...START.at]; sc = 0; recs = []; draw();
 });

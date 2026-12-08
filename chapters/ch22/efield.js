@@ -65,3 +65,14 @@ export function traceLine(start, charges, { dir = 1, ds, stopR, box, n = 4000 })
   }
   return { pts, end: 'long', hit: -1 };
 }
+
+// 쌍극자(+q는 (d/2, 0), −q는 (−d/2, 0), 교재 그림 22.3.2처럼 p는 −q에서 +q 쪽)가 점 [x, y]에 만드는 전기장.
+// 각 전하의 전기장 Ep, Em과 합 E(22.2.3)를 벡터로 돌려준다.
+export function dipoleAt([x, y], q, d) {
+  const Ep = fieldAt([x, y], [{ p: [d / 2, 0], q }]), Em = fieldAt([x, y], [{ p: [-d / 2, 0], q: -q }]);
+  return { Ep, Em, E: [Ep[0] + Em[0], Ep[1] + Em[1]] };
+}
+// 쌍극자 축 위(y = 0)이고 두 전하 바깥(|x| > d/2)인 점이면 중심에서의 거리 z = |x|, 아니면 null
+export const axisZ = ([x, y], d) => (Math.abs(y) < 1e-12 && Math.abs(x) > d / 2 + 1e-12 ? Math.abs(x) : null);
+// 로그-로그 그래프에서 두 점 (z1, E1), (z2, E2)를 잇는 선의 기울기 ln(E2/E1)/ln(z2/z1). E ∝ zⁿ이면 n
+export const logSlope = ([z1, E1], [z2, E2]) => Math.log(E2 / E1) / Math.log(z2 / z1);

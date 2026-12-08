@@ -34,11 +34,13 @@ export function paints(el) {
 
 // 비스듬히 본 정육면체 상자(교재 그림 19.3.1). 앞면은 왼쪽 아래 꼭짓점 (x0, y0)에서 한 변 S, 뒷면은 (dx, dy)만큼 오른쪽 위로 밀려 있다.
 // 상자 안 위치 (x, y, z)는 0–1 비율이고 x는 오른쪽, y는 위, z = 1이 앞면이다.
-export function cube(x0, y0, S) {
+// 가로 길이만 wx배인 상자는 box(x0, y0, S, wx)다(앞면 가로 wx·S, 세로 S, 깊이 S).
+export function box(x0, y0, S, wx = 1) {
   const dx = 0.34 * S, dy = -0.24 * S;
-  const P = (x, y, z) => [x0 + x * S + (1 - z) * dx, y0 - y * S + (1 - z) * dy];
-  return { x0, y0, S, dx, dy, P, W: S + dx, H: S - dy };
+  const P = (x, y, z) => [x0 + x * wx * S + (1 - z) * dx, y0 - y * S + (1 - z) * dy];
+  return { x0, y0, S, wx, dx, dy, P, W: wx * S + dx, H: S - dy };
 }
+export const cube = (x0, y0, S) => box(x0, y0, S, 1);
 const pts = a => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
 // 상자 뒤쪽(뒷면, 바닥, 가려진 모서리)과 빗금 친 오른쪽 벽(x = 1). 분자는 이 뒤에 그린다.

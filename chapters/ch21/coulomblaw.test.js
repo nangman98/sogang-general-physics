@@ -77,3 +77,38 @@ test('scale bar text drops trailing zeros only after the point', async () => {
   assert.equal(numShort(1), '1'); assert.equal(numShort(0.5), '0.5'); assert.equal(numShort(200), '200');
   assert.equal(numShort(2e-3), '2×10⁻³'); assert.equal(numShort(50000), '5×10⁴');
 });
+
+// 쿨롱 법칙 시뮬레이션의 센서 값, 그래프 가로축, 기준선, 기울기. 손계산은 F = 8.99e9 |q1||q2| / r² 로 따로 했다.
+import { sensors, pointF, AXES, sameSet, curve, slopeThroughOrigin } from './coulomblaw.js';
+
+test('force sensors read equal and opposite x components', () => {
+  let [a, b] = sensors(2, 3, 20);                        // 기본값, 밀힘. 구슬 1은 −x, 구슬 2는 +x
+  rel(a, -1.3485); rel(b, 1.3485);
+  [a, b] = sensors(10, -10, 5);                          // 끝값, 끌힘
+  rel(a, 359.6); rel(b, -359.6);
+  [a, b] = sensors(0.5, 10, 50);                         // 크기가 20배 다른 두 전하, 50 cm. 8.99e9·5e-12/0.25 = 0.1798 N
+  rel(a, -0.1798); rel(b, 0.1798);
+  assert.deepEqual(sensors(0, 5, 10).map(Math.abs), [0, 0]);
+});
+
+test('graph axes and the textbook curve through recorded points', () => {
+  const p = { q1: 2, q2: 3, r: 20 };
+  rel(pointF(p), 1.3485);
+  rel(AXES.r.x(p), 20); rel(AXES.inv.x(p), 25); rel(AXES.qq.x(p), 6);
+  rel(curve('r', p)(20), 1.3485); rel(curve('r', p)(40), 0.33713);          // r 두 배이면 1/4
+  rel(curve('inv', p)(25), 1.3485); rel(curve('inv', p)(400), 21.576);      // 5 cm에서 8.99e9·6e-12·400
+  rel(curve('qq', p)(6), 1.3485); rel(curve('qq', p)(100), 22.475);         // 10 μC, −10 μC, 20 cm
+  assert.ok(sameSet('r', p, { q1: -1, q2: 6, r: 35 }));                    // |q1||q2| = 6
+  assert.ok(!sameSet('inv', p, { q1: 2, q2: 4, r: 20 }));
+  assert.ok(sameSet('qq', p, { q1: 5, q2: -5, r: 20 }) && !sameSet('qq', p, { q1: 2, q2: 3, r: 25 }));
+});
+
+test('slope through the origin gives k|q1||q2| on the 1/r² axis', () => {
+  const pts = [10, 20, 40].map(r => ({ q1: 2, q2: 3, r })).map(p => [AXES.inv.x(p), pointF(p)]);
+  rel(slopeThroughOrigin(pts), 0.05394);                 // 8.99e9 · 6e-12 N·m²
+  rel(slopeThroughOrigin(pts) / 6e-12, 8.99e9);
+  const qs = [[1, 1], [2, 5], [10, 10]].map(([q1, q2]) => ({ q1, q2, r: 20 })).map(p => [AXES.qq.x(p), pointF(p)]);
+  rel(slopeThroughOrigin(qs), 0.22475);                  // 8.99e9 · 1e-12 / 0.04 = 0.22475 N/μC²
+  near(slopeThroughOrigin([[1, 2], [2, 3]]), 8 / 5);
+  assert.equal(slopeThroughOrigin([]), null);
+});

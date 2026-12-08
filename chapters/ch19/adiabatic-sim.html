@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 6.4em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 420px; } }
+.sim-head .eq-no { line-height: 1.5; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 520px; } }
 </style>
 </head>
 <body>
@@ -16,17 +17,16 @@
 <div class="sim-head">
 <a class="back" href="adiabatic.html">← 단열 팽창</a>
 <h1>단열 팽창 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{pV^\gamma = \text{constant}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{pV^\gamma = \text{constant}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span>, 아르곤 <span data-tex="M = 39.9\ \mathrm{g/mol}"></span><br>단원자 기체 <span data-tex="\gamma = 5/3"></span>, 단면 <span data-tex="A = 0.100\ \mathrm{m^2}"></span></span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="단열 받침 위 단열 실린더 속 기체와 피스톤, 피스톤 위 납 알갱이, 덜어 낸 알갱이를 담는 쟁반, 피스톤을 끌어 부피를 바꿈" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="pval"></div><div class="read" id="Tval"></div><div class="read" id="Wval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="같은 아르곤 기체 1.00 mol이 든 두 실린더. 왼쪽은 단열재로 싼 실린더, 오른쪽은 400 K 열 저장체 위의 금속 실린더. 두 피스톤은 한 막대에 묶여 함께 움직이고 분자는 피스톤과 벽, 서로에게 부딪친다. 열 저장체에서 들어간 열 Q 화살표. 막대 손잡이를 끌어 부피를 바꿈" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="kval"></div><div class="read" id="Taval"></div><div class="read" id="Tival"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<label for="V">부피 <span data-tex="V"></span> <input type="range" id="V" min="0.007" max="0.03" step="0.0002" value="0.01"> <span class="read" id="Vval"></span></label>
-<label for="kind">기체 <select id="kind"><option value="mono" selected>단원자 기체 (γ = 5/3)</option><option value="di">이원자 기체 (γ = 7/5)</option></select></label>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label for="V">부피 <span data-tex="V"></span> <input type="range" id="V" min="0.007" max="0.03" step="0.0005" value="0.01"> <span class="read" id="Vval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="group" aria-label="p-V 도표의 등온선 200, 300, 400, 500 K와 처음 상태 i를 지나는 단열선, 지금 상태 점과 기체가 한 일 W만큼 칠한 넓이, 상태 점을 끌어 부피를 바꿈" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="group" aria-label="위 칸은 p-V 도표, 아래 칸은 T-V 도표. 두 실린더의 분자 운동에서 잰 상태가 그리는 선과 교재 식의 단열선 pV^γ = 일정, 400 K 등온선 점선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="adiabatic.js"></script>

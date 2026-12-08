@@ -8,10 +8,12 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 #qval, #dval { display: inline-block; min-width: 66px; }
-.bar input[type=range] { width: 100px; }
+.bar input[type=range] { width: 110px; }
 .bar { gap: 6px 14px; }
-@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 340px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } .readout { font-size: 15px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -22,15 +24,17 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E = \dfrac{1}{2\pi\varepsilon_0}\dfrac{p}{z^3}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{C^2/N\cdot m^2}"></span> (21.1.6)</span></div>
 <p class="next"><a href="charge-in-field.html">다음 → 전기장 속의 점전하</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="쌍극자 축 위에 거리 d만큼 떨어진 −q와 +q, 쌍극자 모멘트 p, 중심에서 z인 점 P의 전기장 E_(+)와 E_(−), 두 전기장의 합 E, 점 P를 끌어 z를 바꿈" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="쌍극자 축 위에 거리 d만큼 떨어진 −q와 +q, 쌍극자 모멘트 p, 끌어 옮기는 전기장 측정기와 그 점에서 +q가 만든 전기장 E_(+), −q가 만든 전기장 E_(−), 두 전기장의 합 E, 기록한 자리의 점" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="zread"></div><div class="read" id="Eread"></div><div class="read" id="Efar"></div></div></div>
 <div class="bar">
 <button id="reset" aria-label="처음으로">↺</button>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="1" max="10" step="0.5" value="5"> <span class="read" id="qval"></span></label>
-<label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="1" max="4" step="0.1" value="2"> <span class="read" id="dval"></span></label>
-<label for="z">거리 <span data-tex="z"></span> <input type="range" id="z" min="3" max="20" step="0.1" value="10"></label>
+<label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="4" step="0.1" value="2"> <span class="read" id="dval"></span></label>
+<button id="rec">기록</button>
+<label for="parts"><input type="checkbox" id="parts" checked> 각 전하의 전기장</label>
+<label for="lines"><input type="checkbox" id="lines"> 전기력선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="z에 따른 전기장 크기 E의 로그 눈금 그래프, 쌍극자의 정확한 값, 먼 점 근삿값, 같은 q인 점전하의 전기장, 지금 z의 세로선"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="로그 눈금의 E–z 그래프, 기록한 축 위 측정값, 쌍극자의 정확한 값 (22.3.1), 먼 점 근삿값 (22.3.5), 같은 q인 점전하의 전기장 (22.2.2), 지금 측정값, 마지막 두 기록을 잇는 기울기"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="dipole.js"></script>

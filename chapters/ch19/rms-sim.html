@@ -7,10 +7,13 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-.bar label .read { display: inline-block; min-width: 4.2em; }
-#tval { display: inline-block; min-width: 7.4em; }
+.bar { gap: 6px 14px; }
+.bar label .read { display: inline-block; min-width: 4.6em; }
+.bar input[type=range] { width: 104px; }
+#tval { display: inline-block; min-width: 6.6em; }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
 .sim-head .eq-no { line-height: 1.5; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 430px; } .page.screen svg.graphs { height: 440px; } .bar input[type=range] { width: 120px; } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 430px; } .page.screen svg.graphs { height: 520px; } }
 </style>
 </head>
 <body>
@@ -18,27 +21,30 @@
 <div class="sim-head">
 <a class="back" href="rms.html">← 압력, 온도, rms 속력</a>
 <h1>압력, 온도, rms 속력 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{v_{rms} = \sqrt{\dfrac{3RT}{M}}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span><br><span data-tex="k = 1.38\times10^{-23}\ \mathrm{J/K}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{v_{rms} = \sqrt{\dfrac{3RT}{M}}}"></div><span class="eq-no"><span data-tex="R = 8.31\ \mathrm{J/mol\cdot K}"></span><br>점 1개 <span data-tex="= 0.0100\ \mathrm{mol}"></span>, 빗금 벽 <span data-tex="A = 0.0900\ \mathrm{m^2}"></span></span></div>
 <p class="next"><a href="speeds.html">다음 → 분자 속력 분포</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="벽이 온도 T로 유지되는 정육면체 상자 속에서 벽과 탄성 충돌하는 기체 분자들, 빗금 친 벽에 부딪친 자리의 반짝임, 흰 분자 m의 속도 v와 벽에 넘겨준 운동량 2mv_x 화살표, 상자 위 압력계, 끌어서 온도를 바꾸는 온도계" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="vval"></div><div class="read" id="pval"></div><div class="read" id="kval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="가로 길이 L_x를 바꿀 수 있는 상자 속에서 벽과 탄성 충돌하는 기체 분자들, 빗금 친 오른쪽 벽에 부딪친 자리의 반짝임, 흰 분자의 속도 v와 벽에 넘겨준 운동량 2mv_x 화살표, 빗금 벽이 받은 충격량으로 압력을 재는 압력계, 끌어서 온도를 바꾸는 온도계, 끌어서 옮기는 오른쪽 벽" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="vval"></div><div class="read" id="pval"></div><div class="read" id="rval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <span class="read" id="tval"></span>
-<label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="80" max="1000" step="10" value="300"> <span class="read" id="Tval"></span></label>
+<label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="50" max="1000" step="10" value="300"> <span class="read" id="Tval"></span></label>
+<label for="n">몰수 <span data-tex="n"></span> <input type="range" id="n" min="0.1" max="4" step="0.05" value="1"> <span class="read" id="nval"></span></label>
+<label for="V">부피 <span data-tex="V"></span> <input type="range" id="V" min="0.009" max="0.054" step="0.0009" value="0.027"> <span class="read" id="Vval"></span></label>
 <label for="gas">기체 <select id="gas">
-<option value="H2">수소 H₂ (2.02 g/mol)</option>
-<option value="He">헬륨 He (4.0 g/mol)</option>
-<option value="H2O">수증기 H₂O (18.0 g/mol)</option>
-<option value="N2" selected>질소 N₂ (28.0 g/mol)</option>
-<option value="O2">산소 O₂ (32.0 g/mol)</option>
-<option value="CO2">이산화탄소 CO₂ (44.0 g/mol)</option>
-<option value="SO2">이산화황 SO₂ (64.1 g/mol)</option>
-</select></label>
+<option value="H2">수소 H₂</option>
+<option value="He">헬륨 He</option>
+<option value="H2O">수증기 H₂O</option>
+<option value="N2" selected>질소 N₂</option>
+<option value="O2">산소 O₂</option>
+<option value="CO2">이산화탄소 CO₂</option>
+<option value="SO2">이산화황 SO₂</option>
+</select> <span class="read" id="Mval"></span></label>
+<label for="axis">가로축 <select id="axis"><option value="v2" selected>vᵣₘₛ²</option><option value="kin">nMvᵣₘₛ²/3V</option></select></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="지금 온도에서 교재 표 19.3.1의 일곱 기체의 rms 속력 막대와 분자 하나의 평균 병진 운동에너지 막대, 고른 기체를 진하게 칠함"></svg>
+<svg id="graphs" class="graphs" role="group" aria-label="위 칸은 빗금 벽이 받은 충격량으로 잰 압력의 시간 그래프(0.5 ms 평균과 처음부터 평균)와 nRT/V 기준선, 아래 칸은 기록한 측정 압력과 rms 속력 제곱 또는 nMv_rms²/3V의 그래프와 식 (19.3.4) 기준선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="rms.js"></script>

@@ -19,3 +19,31 @@ export function netForce(p1, q1, others) {
   const mag = Math.hypot(net[0], net[1]);
   return { parts, net, mag, angle: mag ? Math.atan2(net[1], net[0]) * 180 / Math.PI : 0 };
 }
+
+// 쿨롱 법칙 시뮬레이션의 측정과 기록. 기록 점 p = { q1, q2 (μC), r (cm) }.
+// 왼쪽 구슬 1과 오른쪽 구슬 2 밑의 힘 센서가 읽는 값(+x 성분, N). 두 값은 늘 크기가 같고 부호가 반대다.
+export function sensors(q1, q2, r) {
+  return [forceOn([0, 0], q1 * 1e-6, [r * 1e-2, 0], q2 * 1e-6)[0], forceOn([r * 1e-2, 0], q2 * 1e-6, [0, 0], q1 * 1e-6)[0]];
+}
+export const pointF = p => force(p.q1 * 1e-6, p.q2 * 1e-6, p.r * 1e-2);
+// 그래프 가로축. r (cm), 1/r² (m⁻²), |q1||q2| (μC²)
+export const AXES = {
+  r: { max: 50, x: p => p.r },
+  inv: { max: 400, x: p => 1 / (p.r * 1e-2) ** 2 },
+  qq: { max: 100, x: p => Math.abs(p.q1 * p.q2) },
+};
+// 가로축이 r나 1/r²이면 |q1||q2|가 같은 점끼리, |q1||q2|이면 r가 같은 점끼리 한 곡선 위에 온다.
+export const sameSet = (mode, a, b) => mode === 'qq' ? Math.abs(a.r - b.r) < 1e-9 : Math.abs(Math.abs(a.q1 * a.q2) - Math.abs(b.q1 * b.q2)) < 1e-9;
+// 지금 설정 p에서 교재 식 (21.1.4)를 가로축 값 x의 함수로 쓴 기준선 F(x)
+export function curve(mode, p) {
+  const qq = Math.abs(p.q1 * p.q2) * 1e-12;
+  if (mode === 'r') return x => K * qq / (x * 1e-2) ** 2;
+  if (mode === 'inv') return x => K * qq * x;
+  return x => K * x * 1e-12 / (p.r * 1e-2) ** 2;
+}
+// 원점을 지나는 직선 y = a x 를 최소제곱으로 맞춘 기울기 a = Σxy/Σx². 점이 없으면 null
+export function slopeThroughOrigin(pts) {
+  let sxy = 0, sxx = 0;
+  for (const [x, y] of pts) { sxy += x * y; sxx += x * x; }
+  return sxx > 0 ? sxy / sxx : null;
+}

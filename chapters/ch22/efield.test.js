@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EPS0, K, pointE, fieldAt, dipoleAxis, dipoleFar, inkjet, inkjetAt, torque, energyU, swingStep, traceLine } from './efield.js';
+import { EPS0, K, pointE, fieldAt, dipoleAxis, dipoleFar, inkjet, inkjetAt, torque, energyU, swingStep, traceLine, dipoleAt, axisZ, logSlope } from './efield.js';
 import { num } from './view.js';
 
 const rel = (x, y, e = 2e-3) => assert.ok(Math.abs(x - y) <= e * Math.abs(y), `${x} vs ${y}`);
@@ -43,6 +43,44 @@ test('dipole on its axis, exact and far (22.3.1, 22.3.5)', () => {
   rel(c.E, 11.244, 2e-3); rel(dipoleFar(5e-12, 0.2), 11.240, 1e-3);
   // doubling z: dipole 1/8, point charge 1/4
   rel(dipoleFar(1e-10, 0.2) * 8, dipoleFar(1e-10, 0.1), 1e-12);
+});
+
+test('field meter of the point-charge page against hand values (22.2.2)', () => {
+  // 측정기 자리 (x, y) cm, 전하는 원점. 기본값 q = +5 nC, (4.5, 6) cm: r = 7.5 cm, E = 8.992e9·5e-9/0.075² = 7993 N/C, 밖을 향한다
+  const a = fieldAt([0.045, 0.06], [{ p: [0, 0], q: 5 * nC }]);
+  rel(Math.hypot(...a), 7993); rel(a[0] / Math.hypot(...a), 0.6); rel(a[1] / Math.hypot(...a), 0.8);
+  // 끝값 q = +10 nC, r = 2 cm(가장 가까운 자리): 8.992e9·1e-8/4e-4 = 2.248e5 N/C
+  rel(Math.hypot(...fieldAt([0.02, 0], [{ p: [0, 0], q: 10 * nC }])), 2.248e5);
+  // 중간값 q = −2 nC, (10, −5) cm: r² = 0.0125 m², E = 8.992e9·2e-9/0.0125 = 1439 N/C, 전하를 향한다
+  const c = fieldAt([0.1, -0.05], [{ p: [0, 0], q: -2 * nC }]);
+  rel(Math.hypot(...c), 1439); assert.ok(c[0] < 0 && c[1] > 0);
+  // 끝값 q = −10 nC, 1/r² = 400 m⁻²(r = 5 cm): E–1/r² 직선의 기울기 |q|/4πε0 = 89.92 N·m²/C
+  rel(pointE(-10 * nC, 0.05) / 400, 89.92);
+});
+
+test('dipole field at the meter, parts and sum (22.2.3, 22.3.1)', () => {
+  // 축 위 z = 3 cm(q = 5 nC, d = 2 cm): E(+) = 44.96/0.02² = 1.124e5, E(−) = 44.96/0.04² = 2.810e4, 합 8.430e4 N/C (+x)
+  const a = dipoleAt([0.03, 0], 5 * nC, 2 * cm);
+  rel(a.Ep[0], 1.124e5); rel(a.Em[0], -2.810e4); rel(a.E[0], 8.430e4); near(a.E[1], 0, 1e-6);
+  // 반대쪽 축 위 x = −3 cm: 크기는 같고 방향도 +x(p 쪽)
+  const b = dipoleAt([-0.03, 0], 5 * nC, 2 * cm);
+  rel(b.E[0], 8.430e4);
+  // 수직 이등분선 위 5 cm: 합은 p와 반대(−x), 크기 kp/(z² + d²/4)^{3/2} = 0.8992/0.0026^{1.5} = 6782 N/C
+  const c = dipoleAt([0, 0.05], 5 * nC, 2 * cm);
+  rel(-c.E[0], 6782); near(c.E[1], 0, 1e-6);
+  // 끝값 q = 10 nC, d = 4 cm, 축 위 z = 20 cm: k·1e-8(1/0.18² − 1/0.22²) = 89.92·(30.864 − 20.661) = 917.5 N/C
+  rel(dipoleAt([0.2, 0], 10 * nC, 4 * cm).E[0], 917.5);
+});
+
+test('axis position and log-log slope of recorded points', () => {
+  assert.equal(axisZ([10, 0], 2), 10); assert.equal(axisZ([-3, 0], 2), 3);
+  assert.equal(axisZ([0.5, 0], 2), null); assert.equal(axisZ([10, 0.5], 2), null);
+  // 점전하는 정확히 −2
+  near(logSlope([5, pointE(nC, 0.05)], [10, pointE(nC, 0.1)]), -2, 1e-12);
+  // 쌍극자 q = 5 nC, d = 2 cm, z = 10, 20 cm: E = 1834.9, 225.92 → ln(225.92/1834.9)/ln 2 = −3.022
+  near(logSlope([10, dipoleAxis(5 * nC, 2 * cm, 0.1).E], [20, dipoleAxis(5 * nC, 2 * cm, 0.2).E]), -3.022, 2e-3);
+  // 가까운 z = 3, 5 cm: 8.430e4, 1.561e4 → ln(1.561e4/8.430e4)/ln(5/3) = −3.30(아직 −3에서 멀다)
+  near(logSlope([3, dipoleAxis(5 * nC, 2 * cm, 0.03).E], [5, dipoleAxis(5 * nC, 2 * cm, 0.05).E]), -3.30, 1e-2);
 });
 
 test('ink drop between the plates against the textbook setting (22.6.1)', () => {

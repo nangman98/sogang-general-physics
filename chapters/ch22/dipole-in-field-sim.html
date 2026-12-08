@@ -12,6 +12,7 @@
 #pval { display: inline-block; min-width: 124px; }
 .bar input[type=range] { width: 90px; }
 .bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .readout { font-size: 15px; } .bar input[type=range] { width: 80px; } #Eval, #pval { min-width: 0; } .bar label { flex-wrap: wrap; } }
 </style>
@@ -23,16 +24,18 @@
 <h1>전기장 속의 쌍극자 시뮬레이션</h1>
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\vec\tau = \vec p\times\vec E}"></div></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="오른쪽 방향 균일한 전기장 E 속에서 가운데 축에 끼운 강체 쌍극자, +q와 −q가 받는 힘 F와 −F, 음전하에서 양전하로 향하는 쌍극자 모멘트 p, E와 p 사이 각 θ, 토크 τ의 회전 방향, +q를 끌어 처음 각을 바꿈" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="오른쪽 방향 균일한 전기장 E 속에서 가운데 축에 끼운 강체 쌍극자, +q와 −q가 받는 힘 F와 −F, 음전하에서 양전하로 향하는 쌍극자 모멘트 p, E와 p 사이 각 θ, 토크 τ의 회전 방향, 왼쪽 아래 토크계, +q를 끌어 각을 바꿈" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="thread"></div><div class="read" id="tauread"></div><div class="read" id="Uread"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<label for="th">처음 각 <span data-tex="\theta"></span> <input type="range" id="th" min="0" max="180" step="1" value="60"> <span class="read" id="thval"></span></label>
+<label for="th">각 <span data-tex="\theta"></span> <input type="range" id="th" min="0" max="180" step="1" value="60"> <span class="read" id="thval"></span></label>
 <label for="E">전기장 <span data-tex="E"></span> <input type="range" id="E" min="0" max="3" step="0.1" value="1.5"> <span class="read" id="Eval"></span></label>
 <label for="p">쌍극자 모멘트 <span data-tex="p"></span> <input type="range" id="p" min="1" max="20" step="0.1" value="6.2"> <span class="read" id="pval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (22.7.2)</label>
+<label for="ucurve"><input type="checkbox" id="ucurve"> <span data-tex="U"></span> 곡선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="θ에 따른 퍼텐셜 에너지 U = −pE cos θ 곡선과 지금 상태의 점"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="각 θ에 따른 토크 크기 τ 그래프, 기록한 점, 지금 토크계 값, 식 (22.7.2) τ = pE sin θ 곡선과 퍼텐셜 에너지 U = −pE cos θ 곡선을 켜고 끔"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="dipole-in-field.js"></script>

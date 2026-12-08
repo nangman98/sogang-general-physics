@@ -81,3 +81,24 @@ export function sheetA(K, x1, x2, y0, x, y) {
 }
 // 길이 len, 지름 D인 솔레노이드 단면(가운데가 원점, 축이 x). 위 줄은 나오는 전류, 아래 줄은 들어가는 전류.
 export const solenoidA = (i, n, len, D, x, y) => sheetA(i * n, -len / 2, len / 2, D / 2, x, y) + sheetA(-i * n, -len / 2, len / 2, -D / 2, x, y);
+
+// 원형 고리 하나(반지름 a, 전류 I)가 축에서 ρ, 고리 면에서 축 방향으로 z 떨어진 점에 만드는 자기장 [B_z, B_ρ] (비오–사바르 법칙을 고리 둘레로 적분한 값).
+// 완전 타원 적분 K(m), E(m)는 산술 기하 평균으로 구한다. 축 위(ρ = 0)에서는 B_z = μ0Ia²/2(a² + z²)^{3/2}다.
+function ellipKE(m) {
+  let a = 1, b = Math.sqrt(1 - m), c = Math.sqrt(m), s = c * c / 2, p = 1;
+  for (let j = 0; j < 30 && Math.abs(c) > 1e-15; j++) { const an = (a + b) / 2; c = (a - b) / 2; b = Math.sqrt(a * b); a = an; p *= 2; s += p * c * c / 2; }
+  const K = Math.PI / (2 * a); return [K, K * (1 - s)];
+}
+export function loopField(a, I, z, rho) {
+  rho = Math.abs(rho);
+  if (rho < 1e-12 * a) return [MU0 * I * a * a / (2 * (a * a + z * z) ** 1.5), 0];
+  const r2 = a * a + rho * rho + z * z, al2 = r2 - 2 * a * rho, be2 = r2 + 2 * a * rho, be = Math.sqrt(be2), m = 1 - al2 / be2, [K, E] = ellipKE(m), C = MU0 * I / Math.PI;
+  return [C / (2 * al2 * be) * ((a * a - rho * rho - z * z) * E + al2 * K), C * z / (2 * al2 * be * rho) * (r2 * E - al2 * K)];
+}
+// 길이 len, 지름 D인 솔레노이드(단위 길이당 n번, 전류 i)를 축 위 x_j = −len/2 + (j + 0.5)/n 자리의 고리 N = round(n·len)개로 보고
+// 축을 지나는 면의 점 (x, y)(축이 x, y는 축에서 잰 부호 있는 거리)의 자기장 [B_x, B_y]를 고리마다 더한다(단위 m, A, T).
+export function coilField(i, n, len, D, x, y) {
+  const N = Math.round(n * len); let Bx = 0, Br = 0;
+  for (let j = 0; j < N; j++) { const [bz, br] = loopField(D / 2, i, x - (-len / 2 + (j + 0.5) / n), y); Bx += bz; Br += br; }
+  return [Bx, Math.sign(y) * Br];
+}

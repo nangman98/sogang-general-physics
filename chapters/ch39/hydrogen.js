@@ -1,154 +1,197 @@
-// 39장 "수소 원자의 에너지 준위" 시뮬레이션. 왼쪽은 E_n = −13.61 eV/n² (39.5.12)의 준위 도표다(n = 1–20, 그 위는 n = ∞인 E = 0에 모인다).
-// E > 0은 양자화되지 않는 영역이라 빗금으로 칠한다. 고른 두 준위 n_high, n_low는 굵게 그리고 오른쪽에 에너지(진한 빨강)를 단다.
-// 왼쪽은 파장 λ의 로그 축 위 스펙트럼 건판이다. 같은 n_low로 내려오는(올라가는) 계열의 선 n = n_low + 1 … 20을 모두 흐리게 긋고
-// 계열 한계(n_high = ∞)를 점선으로 긋는다. 가시광선 구간(380–750 nm)은 건판 위에 무지개 띠로 보인다.
-// 방출이면 전자가 n_high에서 n_low로 뛰며 광자(주황)가 나가 건판의 그 자리에 밝은 선이 생긴다.
-// 흡수면 연속 빛을 비춘 건판에서 그 파장의 광자(파랑)가 원자로 들어와 전자가 n_low에서 n_high로 오르고 건판의 그 자리가 어두운 선이 된다.
-// 재생 중에는 이 과정을 3 s마다 되풀이한다. 파장은 1/λ = R(1/n_low² − 1/n_high²) (39.5.15)로 구한다.
-import { hydrogenEV, rydbergLambda } from './quantum.js';
+// 39장 "수소 원자의 에너지 준위" 시뮬레이션(2026-12-08 고침). 학생이 알아내는 것 하나
+//   "수소 방전관이 내는 선의 파장은 모두 한 식 1/λ = R(1/n_low² − 1/n_high²) (39.5.15)에 맞고, 선 하나하나가 E_n (39.5.12) 두 준위 사이의 전이다."
+// 왼쪽 방전관 속 수소 원자들은 방전의 전자와 부딪혀 무작위로 n = 2…6으로 들뜨고(확률 ∝ 1/n³), 아래 준위 하나를 같은 확률로 골라
+// 뛰어내리기를 되풀이해 바닥 상태로 돌아온다(quantum.js excite, cascade). 뛸 때마다 광자 하나가 나와 분광기로 들어간다.
+// 오른쪽 준위 도표에는 화면 속 원자들의 최근 전이를 화살표로 그린다. 위 그래프는 분광기가 센 광자 수를 파장(로그 눈금) 칸마다 쌓은 것이라
+// 선 스펙트럼이 저절로 생긴다(화면 원자 말고도 관 속 많은 원자의 광자를 함께 센다). 세로축은 광자 수의 로그 눈금이다.
+// 주황 커서를 끌거나 slider로 선의 파장을 재고, 그 선이 어느 전이인지 n_high, n_low를 골라 "기록"하면 아래 그래프에
+// (1/n_high², 1/λ) 점을 찍는다. 맞게 고른 점은 기울기 −R인 직선(n_low마다 하나) 위에 놓인다. "식 (39.5.15)"를 켜면 그 직선들을 겹친다.
+// 고른 n_low와 같은 기록 점이 둘 이상이면 그 점들에 맞춘 직선의 기울기를 적는다.
+import { hydrogenEV, rydbergLambda, photonEV, excite, cascade, rng, RYD } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { paints, it, sb, halo, clamp, sig, wavePath, SERIF } from './scenery.js';
+import { paints, dragger, setSlider, plotFrame, it, sb, halo, clamp, sig, wavePath } from './scenery.js';
 
-const NTOP = 20, CYCLE = 3, LMIN = 80, LMAX = 8000;   // 그리는 가장 높은 준위, 한 번 되풀이하는 시간(s), 파장 축 끝(nm)
-const RED = COLOR.c, ORANGE = COLOR.b, BLUE = COLOR.vel;
+const NTOP = 6, NA = 12, LG0 = 1.903, LG1 = 3.903, NB = 240, CAS = 160;   // 그리는 준위, 화면 원자 수, log10 λ(nm) 구간, 칸 수, 1초에 더 세는 관 속 원자 수
+const RED = COLOR.c, ORANGE = COLOR.b, BLUE = COLOR.vel, INK = COLOR.ink;
 const $ = id => document.getElementById(id);
-const nh = () => Number($('nh').value), nl = () => Number($('nl').value), emit = () => $('mode').value === 'emit';
-let S = null, ph = 0;   // 되풀이 안의 시각(s)
+const nh = () => Number($('nh').value), nl = () => Number($('nl').value), cur = () => 10 ** Number($('cur').value);
+const drag = dragger($('graphs'));
+let S = null, G = null, rand = rng(39), atoms, arrows, flying, hist, carry, rec = [], time = 0;
 
+function fresh() {
+  atoms = Array.from({ length: NA }, (_, i) => ({ n: 1, t: 0.3 + 2 * rand(), path: [], i }));
+  arrows = []; flying = []; hist = new Array(NB).fill(0); carry = 0; time = 0;
+}
+// 광자 하나를 분광기 칸에 센다. 분광기 분해능 때문에 파장이 0.15 % 남짓 퍼진다.
+function count(lo, hi) {
+  const g = Math.sqrt(-2 * Math.log(Math.max(1e-12, rand()))) * Math.cos(2 * Math.PI * rand());
+  const L = Math.log10(rydbergLambda(lo, hi) * 1e9 * (1 + 0.0015 * g)), b = Math.floor((L - LG0) / (LG1 - LG0) * NB);
+  if (b >= 0 && b < NB) hist[b]++;
+}
+fresh();
+
+$('lamval').innerHTML = `커서 ${tex('\\lambda = 0000\\ \\mathrm{nm}')}`; $('hcval').innerHTML = tex('hc/\\lambda = 00.0\\ \\mathrm{eV}');
+$('dEval').innerHTML = tex('E_6 - E_5 = 00.0\\ \\mathrm{eV}');
 stage($('scene'), k => {
-  const { el, w, h } = k, K = clamp(Math.min(h, 0.6 * w) / 330, 0.85, 1.4), q = Math.sqrt(K), fs = 14 * q;
-  paints(el, `<linearGradient id="plate39" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset="1" stop-color="#22262b"/></linearGradient>
-    <linearGradient id="cont39" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf7"/><stop offset="1" stop-color="#e8e6dc"/></linearGradient>
-    <pattern id="free39" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#f6f3ec"/><line x1="0" y1="0" x2="0" y2="9" stroke="#cdc4b2" stroke-width="2"/></pattern>`);
+  const { el, w, h } = k, K = clamp(Math.min(h, 0.7 * w) / 330, 0.85, 1.4), q = Math.sqrt(K), fs = 14 * q;
+  paints(el, `<linearGradient id="tube39" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e9f5"/><stop offset="0.5" stop-color="#e7b9e3"/><stop offset="1" stop-color="#f3e0f1"/></linearGradient>
+    <radialGradient id="atom39" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9a3c9"/></radialGradient>
+    <radialGradient id="hot39" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#f6a6d8" stop-opacity="0.8"/><stop offset="1" stop-color="#f6a6d8" stop-opacity="0"/></radialGradient>`);
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg39)' });
-  reads();
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const narrow = w < 700, rr = rb.right - box.left, rbt = rb.bottom - box.top;
-  // 넓은 화면은 왼쪽 아래(읽기 칸 아래)에 건판, 오른쪽에 준위 도표를 둔다. 좁은 화면은 위에 도표, 아래에 건판.
-  const T = narrow ? rbt + 30 * q : 40 * q, B = narrow ? 0.62 * h : h - 30 * q;
-  const ax = narrow ? 56 : Math.max(0.5 * w, rr + 260 * q), lx0 = ax + 46 * q, lx1 = narrow ? w - 120 * q : Math.min(lx0 + 0.27 * w, w - 150 * q);
-  const Emin = -14.5, Emax = 2.2, Y = e => B - (B - T) * (e - Emin) / (Emax - Emin);
-  S = { k, el, set: k.set, K, q, fs, w, h, T, B, ax, lx0, lx1, Y };
-  // 에너지 축
-  el('line', { x1: ax, y1: B, x2: ax, y2: T - 6 * q, stroke: COLOR.ink, 'stroke-width': 1.5 });
+  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect(), rbt = rb.bottom - box.top;
+  // 준위 도표(오른쪽)
+  const T = 34 * q, B = h - 26 * q, ax = w - 220 * q, lx0 = ax + 42 * q, lx1 = w - 24 * q;
+  const Emin = -14.2, Emax = 0.9, Y = e => B - (B - T) * (e - Emin) / (Emax - Emin);
+  el('line', { x1: ax, y1: B, x2: ax, y2: T - 6 * q, stroke: INK, 'stroke-width': 1.5 });
   for (let v = -14; v <= 0; v += 2) {
-    el('line', { x1: ax - 6 * q, y1: Y(v), x2: ax, y2: Y(v), stroke: COLOR.ink });
+    el('line', { x1: ax - 6 * q, y1: Y(v), x2: ax, y2: Y(v), stroke: INK });
     el('text', { x: ax - 10 * q, y: Y(v) + 0.35 * 13 * q, 'text-anchor': 'end', 'font-size': 13 * q, fill: '#555555' }).textContent = String(v).replace('-', '−');
   }
-  el('text', { x: ax + 8 * q, y: T - 10 * q, 'font-size': 16 * q }).innerHTML = `${it('E')} (eV)`;
-  // 양자화되지 않는 영역 E > 0
-  el('rect', { x: lx0, y: Y(Emax), width: lx1 - lx0, height: Y(0) - Y(Emax), fill: 'url(#free39)' });
-  halo(el('text', { x: (lx0 + lx1) / 2, y: (Y(0) + Y(Emax)) / 2 + 5 * q, 'text-anchor': 'middle', 'font-size': fs, fill: '#4a4033' })).textContent = '양자화되지 않는 영역';
-  // 준위 n = 1 … 20과 n = ∞
-  S.lev = el('g');
-  for (let n = 1; n <= NTOP; n++) el('line', { x1: lx0, y1: Y(hydrogenEV(n)), x2: lx1, y2: Y(hydrogenEV(n)), stroke: '#555555', 'stroke-width': n <= 6 ? 1.4 : 0.8 }, S.lev);
-  el('line', { x1: lx0, y1: Y(0), x2: lx1, y2: Y(0), stroke: COLOR.ink, 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
-  for (const n of [1, 2, 3]) el('text', { x: lx0 - 6 * q, y: Y(hydrogenEV(n)) + 0.35 * fs, 'text-anchor': 'end', 'font-size': fs }).innerHTML = `${it('n')} = ${n}`;
-  el('text', { x: lx0 - 6 * q, y: Y(0) - 4 * q, 'text-anchor': 'end', 'font-size': fs }).innerHTML = `${it('n')} = ∞`;
-  S.sel = el('g'); S.lab = el('g');
-  S.arrow = bigArrow(k, ORANGE, { bw: 6 * q, hl: 15 * q, hw: 17 * q });
-  S.electron = el('circle', { r: 7 * q, fill: 'url(#elec39)', stroke: '#1a1a1a', 'stroke-width': 1.3 });
-  S.photon = el('path', { fill: 'none', 'stroke-width': 2.6 * q, 'stroke-linecap': 'round' });
-  // 스펙트럼 건판. 파장 로그 축.
-  const px0 = narrow ? 30 : 30 * q, px1 = narrow ? w - 24 * q : ax - 90 * q, pt = narrow ? B + 60 * q : Math.max(rbt + 60 * q, 0.5 * h - 40 * q), ph_ = 84 * q;
-  const LX = lam => px0 + (px1 - px0) * Math.log(lam / LMIN) / Math.log(LMAX / LMIN);
-  S.LX = LX; S.pt = pt; S.ph = ph_; S.px0 = px0; S.px1 = px1;
-  S.plate = el('rect', { x: px0, y: pt, width: px1 - px0, height: ph_, rx: 3, stroke: '#1a1a1a', 'stroke-width': 1.2 });
-  // 가시광선 띠
-  const vis = [[380, '#7a3fc4'], [440, '#3557e0'], [490, '#2fb3d6'], [530, '#4cc24a'], [580, '#e8d832'], [610, '#f08a2a'], [700, '#d6302a'], [750, '#8c1d1d']];
-  el('defs').innerHTML = `<linearGradient id="rainbow39" x1="${LX(380)}" x2="${LX(750)}" gradientUnits="userSpaceOnUse">${vis.map(([l, c]) => `<stop offset="${((LX(l) - LX(380)) / (LX(750) - LX(380))).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-  S.rain = el('rect', { x: LX(380), y: pt + 2, width: LX(750) - LX(380), height: ph_ - 4 });
-  el('line', { x1: LX(380), y1: pt - 8 * q, x2: LX(750), y2: pt - 8 * q, stroke: COLOR.ink, 'stroke-width': 1.2 });
-  for (const l of [380, 750]) el('line', { x1: LX(l), y1: pt - 13 * q, x2: LX(l), y2: pt - 3 * q, stroke: COLOR.ink, 'stroke-width': 1.2 });
-  el('text', { x: (LX(380) + LX(750)) / 2, y: pt - 14 * q, 'text-anchor': 'middle', 'font-size': fs }).textContent = '가시광선';
-  S.lines = el('g');
-  // 파장 축
-  const ay = pt + ph_ + 6 * q;
-  el('line', { x1: px0, y1: ay, x2: px1, y2: ay, stroke: COLOR.ink, 'stroke-width': 1.2 });
-  for (const l of [100, 200, 500, 1000, 2000, 5000]) {
-    el('line', { x1: LX(l), y1: ay, x2: LX(l), y2: ay + 6 * q, stroke: COLOR.ink });
-    el('text', { x: LX(l), y: ay + 8 * q + 13 * q, 'text-anchor': 'middle', 'font-size': 13 * q, fill: '#555555' }).textContent = String(l);
-  }
-  for (const l of [300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000]) el('line', { x1: LX(l), y1: ay, x2: LX(l), y2: ay + 3.5 * q, stroke: COLOR.ink });
-  el('text', { x: px1, y: ay + 8 * q + 13 * q + 20 * q, 'text-anchor': 'end', 'font-size': 16 * q }).innerHTML = `${it('λ')} (nm)`;
-  S.limLab = halo(el('text', { 'font-size': fs, 'text-anchor': 'middle' }));
-  build(); draw();
+  el('text', { x: ax - 10 * q, y: T - 14 * q, 'font-size': 16 * q, 'text-anchor': 'middle' }).innerHTML = `${it('E')} (eV)`;
+  for (let n = 1; n <= NTOP; n++) el('line', { x1: lx0, y1: Y(hydrogenEV(n)), x2: lx1, y2: Y(hydrogenEV(n)), stroke: '#555555', 'stroke-width': 1.4 });
+  el('line', { x1: lx0, y1: Y(0), x2: lx1, y2: Y(0), stroke: INK, 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
+  for (const n of [1, 2, 3]) el('text', { x: lx0 - 5 * q, y: Y(hydrogenEV(n)) + 0.35 * fs, 'text-anchor': 'end', 'font-size': fs }).innerHTML = `${it('n')} = ${n}`;
+  el('text', { x: lx1, y: Y(0) - 6 * q, 'text-anchor': 'end', 'font-size': fs }).innerHTML = `${it('n')} = ∞`;
+  const arrowG = el('g');
+  // 방전관(왼쪽 위)과 전원
+  const tx0 = 30 * q, tx1 = ax - 70 * q, ty = Math.max(rbt + 70 * q, 0.38 * h), th = 54 * q;
+  el('rect', { x: tx0, y: ty - th / 2, width: tx1 - tx0, height: th, rx: th / 2, fill: 'url(#tube39)', stroke: '#8a7a96', 'stroke-width': 2 });
+  for (const x of [tx0 + 10 * q, tx1 - 22 * q]) el('rect', { x, y: ty - 12 * q, width: 12 * q, height: 24 * q, rx: 2, fill: 'url(#steelv39)', stroke: '#4f5861' });
+  el('path', { d: `M${tx0 + 4 * q},${ty} H${tx0 - 12 * q} V${ty - th} H${tx1 + 12 * q} V${ty} H${tx1 - 4 * q}`, fill: 'none', stroke: INK, 'stroke-width': 1.8 });
+  el('rect', { x: (tx0 + tx1) / 2 - 46 * q, y: ty - th - 13 * q, width: 92 * q, height: 26 * q, rx: 4 * q, fill: 'url(#steelv39)', stroke: '#4f5861' });
+  el('text', { x: (tx0 + tx1) / 2, y: ty - th + 5 * q, 'text-anchor': 'middle', 'font-size': 13 * q }).textContent = '고전압';
+  halo(el('text', { x: tx0 + 6 * q, y: ty + th / 2 + 18 * q, 'font-size': fs }), 3).textContent = '수소 (H₂) 방전관';
+  // 분광기(아래). 광자가 슬릿으로 들어간다.
+  const sy = h - 70 * q, sw = Math.min(200 * q, tx1 - tx0), sx = (tx0 + tx1) / 2 - sw / 2;
+  el('rect', { x: sx, y: sy, width: sw, height: 46 * q, rx: 6 * q, fill: 'url(#steelv39)', stroke: '#4f5861', 'stroke-width': 1.5 });
+  el('rect', { x: sx + sw / 2 - 16 * q, y: sy - 3 * q, width: 32 * q, height: 6 * q, fill: '#22272c' });
+  el('text', { x: sx + sw / 2, y: sy + 29 * q, 'text-anchor': 'middle', 'font-size': 14 * q, fill: '#1a1a1a' }).textContent = '분광기';
+  const atomG = el('g'), phG = el('g');
+  const pos = Array.from({ length: NA }, (_, i) => [tx0 + 34 * q + (tx1 - tx0 - 68 * q) * (i + 0.5) / NA, ty + ((i % 3) - 1) * th * 0.22]);
+  S = { el, q, Y, lx0, lx1, arrowG, atomG, phG, pos, slit: [sx + sw / 2, sy], k };
+  draw();
 });
 
-// 고른 두 준위와 계열 선처럼 조작에 따라 바뀌는 것을 다시 그린다.
-function build() {
-  if (!S) return;
-  const { el, q, fs, Y, lx0, lx1, LX, pt, ph } = S, a = nh(), b = nl();
-  S.sel.replaceChildren(); S.lab.replaceChildren(); S.lines.replaceChildren();
-  for (const n of [a, b]) el('line', { x1: lx0, y1: Y(hydrogenEV(n)), x2: lx1, y2: Y(hydrogenEV(n)), stroke: COLOR.ink, 'stroke-width': 3 }, S.sel);
-  // 오른쪽 이름. 두 이름이 가까우면 위 이름을 위로 밀고 지시선을 단다.
-  const ya = Y(hydrogenEV(a)), yb = Y(hydrogenEV(b)), lx = lx1 + 12 * q, gap = 1.6 * fs;
-  let la = ya + 0.35 * fs; const lb = yb + 0.35 * fs;
-  la = Math.min(la, lb - gap);
-  if (la - 0.35 * fs < Y(0) + 0.5 * fs) la = Math.min(la, Y(0) + 0.85 * fs);
-  for (const [n, y, ly] of [[a, ya, la], [b, yb, lb]]) {
-    if (Math.abs(ly - 0.35 * fs - y) > 2) el('line', { x1: lx1 + 2, y1: y, x2: lx - 3, y2: ly - 0.35 * fs, stroke: '#999999' }, S.lab);
-    halo(el('text', { x: lx, y: ly, 'font-size': fs, fill: RED }, S.lab)).innerHTML = `${it('E')}${sb(n)} = ${sig(hydrogenEV(n), false)} eV`;
-  }
-  // 건판 바탕. 방출은 어두운 건판, 흡수는 연속 빛.
-  S.plate.setAttribute('fill', emit() ? 'url(#plate39)' : 'url(#cont39)');
-  S.rain.setAttribute('fill', 'url(#rainbow39)'); S.rain.setAttribute('opacity', emit() ? 0.22 : 0.75);
-  for (let n = b + 1; n <= NTOP; n++) {
-    const x = LX(rydbergLambda(b, n) * 1e9);
-    el('line', { x1: x, y1: pt + 4, x2: x, y2: pt + ph - 4, stroke: emit() ? '#ffffff' : COLOR.ink, 'stroke-width': 1, 'stroke-opacity': 0.35 }, S.lines);
-  }
-  const xl = LX(rydbergLambda(b, Infinity) * 1e9);
-  el('line', { x1: xl, y1: pt - 2, x2: xl, y2: pt + ph + 2, stroke: emit() ? '#ffffff' : COLOR.ink, 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, S.lines);
-  S.set(S.limLab, { x: clamp(xl, S.px0 + 36 * q, S.px1 - 36 * q), y: pt + ph + 48 * q });
-  S.limLab.textContent = '계열 한계';
-  // 지금 선. 방출이면 노란 밝은 선(검정 테두리), 흡수면 검은 선.
-  const xc = LX(rydbergLambda(b, a) * 1e9);
-  S.cur = el('rect', { x: xc - 2.2 * q, y: pt + 2, width: 4.4 * q, height: ph - 4, fill: emit() ? '#F0E442' : COLOR.ink, stroke: COLOR.ink, 'stroke-width': 0.8 }, S.lines);
-  S.xc = xc;
-  S.arrow.g.setAttribute('fill', emit() ? ORANGE : BLUE);
-  S.photon.setAttribute('stroke', emit() ? ORANGE : BLUE);
-}
+stage($('graphs'), k => {
+  const { el, w, h } = k, Kg = clamp(Math.min(w, h) / 420, 1, 1.3), h1 = Math.round(0.52 * h);
+  const P = plotFrame(k, { x: 0, y: 0, w, h: h1, xr: [LG0, LG1], yr: [0, 4.2], K: Kg, xticks: [2, Math.log10(200), Math.log10(500), 3, Math.log10(2000), Math.log10(5000)], yticks: [0, 1, 2, 3, 4],
+    xfmt: v => String(Math.round(10 ** v)), yfmt: v => String(10 ** v), xname: `${it('λ')} (nm)`, yname: '광자 수' });
+  const vis = [[380, '#7a3fc4'], [440, '#3557e0'], [490, '#2fb3d6'], [530, '#4cc24a'], [580, '#e8d832'], [610, '#f08a2a'], [700, '#d6302a'], [750, '#8c1d1d']], x0 = P.gx(Math.log10(380)), x1 = P.gx(Math.log10(750));
+  el('linearGradient', { id: 'rain39', x1: x0, x2: x1, gradientUnits: 'userSpaceOnUse' }, el('defs')).innerHTML = vis.map(([l, c]) => `<stop offset="${((P.gx(Math.log10(l)) - x0) / (x1 - x0)).toFixed(3)}" stop-color="${c}"/>`).join('');
+  el('rect', { x: x0, y: P.B - 7 * Kg, width: x1 - x0, height: 7 * Kg, fill: 'url(#rain39)', opacity: 0.8 }, P.g);
+  const bars = el('path', { fill: '#E69F00', stroke: INK, 'stroke-width': 0.6 }, P.g);
+  const cl = el('line', { y1: P.T, y2: P.B, stroke: ORANGE, 'stroke-width': 2.5, style: 'cursor: ew-resize' }, P.g);
+  P.frame();
+  const cg = el('circle', { cy: P.T + 12 * Kg, r: 9 * Kg, fill: '#ffffff', stroke: ORANGE, 'stroke-width': 3, style: 'cursor: ew-resize' });
+  const clab = halo(el('text', { y: P.T + 34 * Kg, 'font-size': 15 * Kg, fill: ORANGE }), 4);
+  const set = X => setSlider($('cur'), P.vx(X));
+  drag(cg, set); drag(cl, set);
+  const Q = plotFrame(k, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 0.27], yr: [0, 12], K: Kg, xticks: [0, 0.05, 0.1, 0.15, 0.2, 0.25], yticks: [0, 4, 8, 12],
+    xfmt: v => (v === 0 ? '0' : v.toFixed(2)), xname: `1/${it('n')}${sb('high')}<tspan baseline-shift="super" font-size="0.7em">2</tspan>`, yname: `1/${it('λ')} (μm<tspan baseline-shift="super" font-size="0.7em">−1</tspan>)` });
+  const refs = el('g', {}, Q.g), pts = el('g', {}, Q.g);
+  Q.frame();
+  const refLab = el('g');
+  const slope = halo(el('text', { x: Q.R - 10, y: Q.B - 12 * Kg, 'text-anchor': 'end', 'font-size': 14 * Kg, fill: INK }), 3);
+  G = { k, P, Q, bars, cl, cg, clab, refs, refLab, pts, slope, Kg };
+  draw();
+});
 
 function draw() {
-  if (!S) return;
-  const { q, Y, set } = S, a = nh(), b = nl(), em = emit();
-  const ya = Y(hydrogenEV(a)), yb = Y(hydrogenEV(b)), xa = S.lx0 + 0.62 * (S.lx1 - S.lx0);
-  // 시각표. 방출 0–0.5 s 위 준위에 머묾, 0.5–0.9 s 뜀, 0.7–1.9 s 광자 비행, 그 뒤 선이 남는다. 흡수 0–1.2 s 광자 비행, 1.2–1.6 s 뜀.
-  const sm = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-  let jump, fly, lit;
-  if (em) { jump = sm((ph - 0.5) / 0.4); fly = (ph - 0.7) / 1.2; lit = ph >= 1.9; }
-  else { fly = ph / 1.2; jump = sm((ph - 1.2) / 0.4); lit = ph >= 1.2; }
-  const y0 = em ? ya : yb, y1 = em ? yb : ya, ye = y0 + (y1 - y0) * jump;
-  set(S.electron, { cx: xa, cy: ye });
-  S.arrow.set(xa + 22 * q, y0, xa + 22 * q, y1);
-  // 광자. 방출은 원자에서 건판의 선 자리로, 흡수는 건판에서 원자로.
-  const from = em ? { x: xa + 22 * q, y: (ya + yb) / 2 } : { x: S.xc, y: S.pt }, to = em ? { x: S.xc, y: S.pt } : { x: xa + 22 * q, y: (ya + yb) / 2 };
-  if (fly > 0 && fly < 1) {
-    const x = from.x + (to.x - from.x) * fly, y = from.y + (to.y - from.y) * fly, ang = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
-    const wl = clamp(4 + 7 * Math.log10(rydbergLambda(b, a) * 1e9 / 50), 6, 26) * q;
-    S.photon.setAttribute('d', wavePath(70 * q, wl, 7 * q, -fly * 30));
-    S.photon.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(2)})`);
-    S.photon.style.display = '';
-  } else S.photon.style.display = 'none';
-  // 지금 선은 광자가 닿은 뒤(방출)나 흡수된 뒤에 또렷하다. 그 전에는 흐리다.
-  S.cur.setAttribute('opacity', lit ? 1 : 0.25);
-  reads();
+  const lam = cur(), a = nh(), b = nl();
+  if (S) {
+    const { q, Y, el } = S;
+    S.arrowG.replaceChildren();
+    for (const r of arrows) {
+      const f = Math.max(0, 1 - (time - r.t) / 1.2), x = S.lx0 + 14 * q + (S.lx1 - S.lx0 - 28 * q) * r.slot;
+      const y1 = Y(hydrogenEV(r.hi)), y2 = Y(hydrogenEV(r.lo));
+      const A = bigArrow({ el: (n, at) => el(n, at, S.arrowG) }, r.up ? BLUE : ORANGE, { bw: 3.5 * q, hl: 10 * q, hw: 11 * q });
+      if (r.up) A.set(x, y2, x, y1); else A.set(x, y1, x, y2);
+      A.g.setAttribute('opacity', f.toFixed(2));
+    }
+    S.atomG.replaceChildren();
+    for (const at of atoms) {
+      const [x, y] = S.pos[at.i], hot = at.n > 1;
+      if (hot) el('circle', { cx: x, cy: y, r: 13 * q, fill: 'url(#hot39)' }, S.atomG);
+      el('circle', { cx: x, cy: y, r: 5 * q, fill: 'url(#atom39)', stroke: '#4a3d57', 'stroke-width': 1 }, S.atomG);
+    }
+    S.phG.replaceChildren();
+    for (const p of flying) {
+      const [x0, y0] = S.pos[p.i], [x1, y1] = S.slit, u = p.s, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u;
+      const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, wl = clamp(5 + 7 * Math.log10(p.lam), 6, 28) * q;
+      el('path', { d: wavePath(32 * q, wl, 4.5 * q, -u * 30), transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)})`, fill: 'none', stroke: ORANGE, 'stroke-width': 2 * q, 'stroke-linecap': 'round' }, S.phG);
+    }
+  }
+  if (G) {
+    const { P, Q, k, Kg } = G, el = k.el, on = $('ref').checked;
+    // 막대(칸마다 log10(1 + 개수))
+    let d = '';
+    const bw = (P.R - P.L) / NB;
+    hist.forEach((c, i) => { if (!c) return; const y = P.gy(Math.min(4.2, Math.log10(1 + c))); d += `M${(P.L + i * bw).toFixed(1)},${P.B} V${y.toFixed(1)} h${bw.toFixed(2)} V${P.B} Z`; });
+    G.bars.setAttribute('d', d);
+    const X = P.gx(Math.log10(lam));
+    for (const at of ['x1', 'x2']) G.cl.setAttribute(at, X.toFixed(1));
+    G.cg.setAttribute('cx', X.toFixed(1));
+    const right = X < P.L + 0.62 * (P.R - P.L);
+    G.clab.setAttribute('x', (X + (right ? 10 : -10)).toFixed(1)); G.clab.setAttribute('text-anchor', right ? 'start' : 'end');
+    G.clab.innerHTML = `${it('λ')} = ${sig(lam, false)} nm`;
+    // 아래 칸. 기준선은 n_low = 1…5의 직선 1/λ = R(1/n_low² − x), x는 0부터 1/(n_low + 1)²까지
+    G.refs.replaceChildren(); G.refLab.replaceChildren();
+    if (on) for (let m = 1; m <= 5; m++) {
+      const R = RYD / 1e6, xe = 1 / (m + 1) ** 2, sel = m === b;
+      el('line', { x1: Q.gx(0), y1: Q.gy(R / m ** 2), x2: Q.gx(xe), y2: Q.gy(R * (1 / m ** 2 - xe)), stroke: BLUE, 'stroke-width': sel ? 3 : 1.6, 'stroke-opacity': sel ? 1 : 0.55 }, G.refs);
+      if (m <= 2) halo(el('text', { x: Q.gx(0.004), y: Q.gy(R / m ** 2) + (m === 1 ? 17 : -7) * Kg, 'font-size': 13 * Kg, fill: BLUE }, G.refLab), 3).innerHTML = `${it('n')}${sb('low')} = ${m}`;
+    }
+    G.pts.replaceChildren();
+    for (const p of rec) el('circle', { cx: Q.gx(1 / p.h ** 2).toFixed(1), cy: Q.gy(1000 / p.lam).toFixed(1), r: 5, fill: p.l === b ? INK : '#ffffff', stroke: INK, 'stroke-width': 1.5 }, G.pts);
+    const same = rec.filter(p => p.l === b && p.h !== undefined), xs = same.map(p => 1 / p.h ** 2), ys = same.map(p => 1000 / p.lam);
+    let sl = null;
+    if (new Set(xs).size >= 2) {
+      const mx = xs.reduce((s, v) => s + v, 0) / xs.length, my = ys.reduce((s, v) => s + v, 0) / ys.length;
+      sl = xs.reduce((s, v, i) => s + (v - mx) * (ys[i] - my), 0) / xs.reduce((s, v) => s + (v - mx) ** 2, 0) * 1e6;   // m⁻¹
+    }
+    G.slope.style.display = sl === null ? 'none' : '';
+    if (sl !== null) G.slope.innerHTML = `${it('n')}${sb('low')} = ${b} 기록 점 기울기 ${sig(sl, false)} m⁻¹`;
+  }
+  $('lamval').innerHTML = `커서 ${tex(`\\lambda = ${sig(lam)}\\ \\mathrm{nm}`)}`;
+  $('hcval').innerHTML = tex(`hc/\\lambda = ${sig(photonEV(lam * 1e-9))}\\ \\mathrm{eV}`);
+  $('dEval').innerHTML = a > b ? tex(`\\textcolor{#840025}{E_{${a}} - E_{${b}} = ${sig(hydrogenEV(a) - hydrogenEV(b))}\\ \\mathrm{eV}}`) : tex(`n_{\\text{high}} > n_{\\text{low}}\\text{로 고른다}`);
 }
 
-function reads() {
-  const a = nh(), b = nl(), dE = hydrogenEV(a) - hydrogenEV(b), lam = rydbergLambda(b, a) * 1e9;
-  $('dEval').innerHTML = tex(`\\Delta E = E_{${a}} - E_{${b}} = ${sig(dE)}\\ \\mathrm{eV}`);
-  $('lamval').innerHTML = tex(`\\lambda = ${sig(lam)}\\ \\mathrm{nm}`);
-  $('nhval').innerHTML = tex(String(a));
-  $('nlval').innerHTML = tex(String(b));
+function step(dt) {
+  time += dt;
+  for (const at of atoms) {
+    at.t -= dt;
+    if (at.t > 0) continue;
+    if (at.n === 1) {   // 방전의 전자와 부딪혀 들뜬다
+      const n = excite(rand, NTOP);
+      arrows.push({ hi: n, lo: 1, up: true, t: time, slot: 0.08 + 0.84 * rand() });
+      at.n = n; at.path = cascade(n, rand); at.t = 0.2 + 0.5 * rand();
+    } else {            // 아래 준위로 뛰며 광자를 낸다
+      const [hi, lo] = at.path.shift();
+      arrows.push({ hi, lo, up: false, t: time, slot: 0.08 + 0.84 * rand() });
+      flying.push({ i: at.i, s: 0, lam: rydbergLambda(lo, hi) * 1e9 });
+      count(lo, hi);
+      at.n = lo; at.t = lo === 1 ? 0.6 + 2.5 * rand() : 0.2 + 0.5 * rand();
+    }
+  }
+  // 관 속 다른 원자들의 광자
+  carry += CAS * dt;
+  while (carry >= 1) { carry -= 1; for (const [hi, lo] of cascade(excite(rand, NTOP), rand)) count(lo, hi); }
+  arrows = arrows.filter(r => time - r.t < 1.2).slice(-14);
+  for (const p of flying) p.s += 1.6 * dt;
+  flying = flying.filter(p => p.s < 1);
+  draw();
+  return true;
 }
 
-const ck = clock({
-  step(dt) { ph += dt; if (ph >= CYCLE) ph -= CYCLE; draw(); return true; },
-  reset() { ph = 0; draw(); },
+clock({ step, reset() { fresh(); rec = []; draw(); } });
+$('cur').addEventListener('input', draw);
+for (const id of ['nh', 'nl', 'ref']) $(id).addEventListener('change', draw);
+$('rec').addEventListener('click', () => {
+  if (nh() <= nl()) return;
+  const p = { h: nh(), l: nl(), lam: cur() };
+  rec = rec.filter(o => !(o.h === p.h && o.l === p.l)); rec.push(p);
+  draw();
 });
-// 두 준위는 늘 n_high > n_low가 되게 맞춘다.
-$('nh').addEventListener('input', () => { if (nh() <= nl()) $('nl').value = nh() - 1; ph = 0; build(); draw(); });
-$('nl').addEventListener('input', () => { if (nh() <= nl()) $('nh').value = nl() + 1; ph = 0; build(); draw(); });
-$('mode').addEventListener('change', () => { ph = 0; build(); draw(); });
+draw();

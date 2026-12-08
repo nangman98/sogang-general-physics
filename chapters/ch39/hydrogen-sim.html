@@ -9,9 +9,11 @@
 <style>
 .sim-head .eq { flex: 1 1 620px; order: 3; }
 .sim-head .eq-tex .katex { font-size: 1.3em; }
-#nh, #nl { width: 140px; }
+.bar { gap: 6px 12px; }
+#cur { width: 120px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .bar label .read { display: inline-block; min-width: 1.6em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 560px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } }
 </style>
 </head>
@@ -22,15 +24,18 @@
 <h1>수소 원자의 에너지 준위 시뮬레이션</h1>
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E_n = -\dfrac{2.180\times10^{-18}\ \text{J}}{n^2} = -\dfrac{13.61\ \text{eV}}{n^2}}"></div><span class="eq-no"><span data-tex="R = 1.097\,373\times10^{7}\ \mathrm{m^{-1}}"></span></span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="수소 원자의 에너지 준위 도표. n = 1부터 위로 갈수록 준위가 촘촘해져 n = ∞인 E = 0에 모인다. 위 준위와 아래 준위 사이를 뛰는 전자와 광자, 오른쪽에 파장 축 위의 스펙트럼 건판과 같은 계열의 선, 계열 한계" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="dEval"></div><div class="read" id="lamval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="수소 방전관 속 원자들이 무작위로 들뜨고 내려오며 광자를 내고, 광자가 아래 분광기로 들어간다. 오른쪽은 수소 원자의 에너지 준위 도표와 최근에 일어난 전이 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="lamval"></div><div class="read" id="hcval"></div><div class="read" id="dEval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<label for="nh">위 준위 <span data-tex="n_{\text{high}}"></span> <input type="range" id="nh" min="2" max="20" step="1" value="3"> <span class="read" id="nhval"></span></label>
-<label for="nl">아래 준위 <span data-tex="n_{\text{low}}"></span> <input type="range" id="nl" min="1" max="5" step="1" value="2"> <span class="read" id="nlval"></span></label>
-<label for="mode"><select id="mode"><option value="emit" selected>방출</option><option value="absorb">흡수</option></select></label>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label for="cur">커서 <span data-tex="\lambda"></span> <input type="range" id="cur" min="1.903" max="3.903" step="0.0005" value="2.5"></label>
+<label for="nh">위 준위 <span data-tex="n_{\text{high}}"></span> <select id="nh"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label for="nl">아래 준위 <span data-tex="n_{\text{low}}"></span> <select id="nl"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 식 (39.5.15)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="위 칸은 분광기가 센 광자 수를 로그 눈금 파장 λ에 따라 쌓은 선 스펙트럼과 끌어 옮기는 파장 커서. 아래 칸은 기록한 선마다 1/n_high²와 1/λ의 점, 아래 준위마다 기울기 −R인 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="hydrogen.js"></script>

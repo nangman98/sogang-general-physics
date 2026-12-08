@@ -48,3 +48,31 @@ test('Rowland ring field and hysteresis loop (32.8.1, 32.8.2)', () => {
   h.to(3e-3); const down = h.to(0.5e-3); h.to(-3e-3); const up = h.to(0.5e-3);
   assert.ok(down - up > 0.5);
 });
+
+test('field meter from the change of electric flux through its loop (32.3.5), hand values', async () => {
+  const { fluxE, bFromRate } = await import('./matter.js');
+  // sim default i = 2.0 A, R = 60 mm. In 0.1 s the charge grows by 0.2 C.
+  const B = r => bFromRate((fluxE(2 * 1.1, 0.06, r) - fluxE(2 * 1.0, 0.06, r)) / 0.1, r);
+  close(B(0.04), 4.4444e-6);    // inside: mu0 i r / 2 pi R^2 = 2e-7 * 2 * 0.04 / 0.0036
+  close(B(0.06), 6.6667e-6);    // rim: 2e-7 * 2 / 0.06
+  close(B(0.10), 4.000e-6);    // outside: 2e-7 * 2 / 0.1
+  close(bFromRate((fluxE(5 * 2, 0.02, 0.15) - fluxE(5 * 1, 0.02, 0.15)) / 1, 0.15), 6.6667e-6);   // i = 5 A, R = 20 mm, r = 150 mm
+  assert.equal(bFromRate(0, 0.05), 0);   // no charging, no field
+});
+
+test('Metropolis dipoles average to the Langevin value, Curie law at small x (32.7.2)', async () => {
+  const { metropolis } = await import('./matter.js');
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const run = x => {
+    const dip = Array.from({ length: 400 }, () => { const u = 2 * rnd() - 1, f = 2 * Math.PI * rnd(), s = Math.sqrt(1 - u * u); return [s * Math.cos(f), u, s * Math.sin(f)]; });
+    metropolis(dip, x, 200, 0.5, rnd);
+    let acc = 0; for (let k = 0; k < 2000; k++) { metropolis(dip, x, 1, 0.5, rnd); acc += dip.reduce((a, d) => a + d[1], 0) / dip.length; }
+    return acc / 2000;
+  };
+  // hand values: L(1.449) = coth 1.449 - 1/1.449 = 1.1135 - 0.6901 = 0.4234 (B = 2 T, T = 2 K)
+  assert.ok(Math.abs(run(1.449) - 0.4234) < 0.02);
+  // L(0.2898) = 0.0962 ~ x/3 = 0.0966 (B = 2 T, T = 10 K)
+  assert.ok(Math.abs(run(0.2898) - 0.0962) < 0.015);
+  // L(7.246) = 1.0000 - 0.1380 = 0.8620 (B = 5 T, T = 1 K)
+  assert.ok(Math.abs(run(7.246) - 0.8620) < 0.02);
+});

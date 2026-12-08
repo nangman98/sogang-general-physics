@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { poleFlux, magnetFlux, magnetPsi, magnetB, emf, pull, pullPower, tauL, rise, decay, rlStep, vL, energyB } from './induction.js';
+import { poleFlux, magnetFlux, magnetPsi, magnetB, emf, pull, pullPower, tauL, rise, decay, rlStep, vL, energyB, dragCoef, terminalV, pullStep } from './induction.js';
 import { sig } from './fieldlines.js';
 
 const rel = (x, y, e = 1e-3) => assert.ok(Math.abs(x - y) <= e * Math.abs(y) + 1e-30, `${x} vs ${y}`);
@@ -67,3 +67,23 @@ test('RL circuit (30.6.6-30.6.10, 30.7.4), hand values', () => {
 });
 
 test('three significant figures', () => { assert.equal(sig(8e-5), '8.00\\times10^{−5}'); assert.equal(sig(1.2642), '1.26'); });
+
+test('constant pull: terminal speed v = FR/B^2L^2 and power balance at terminal speed, hand values', () => {
+  // B = 0.5 T, L = 10 cm, R = 0.02 ohm: B^2L^2/R = 0.25 * 0.01 / 0.02 = 0.125 N.s/m
+  rel(dragCoef(0.5, 0.1, 0.02), 0.125);
+  rel(terminalV(5e-3, 0.5, 0.1, 0.02), 0.04);            // sim default F = 5 mN: 4.00 cm/s
+  rel(terminalV(10e-3, 0.4, 0.1, 0.05), 0.3125);         // weakest drag, largest F: 31.3 cm/s
+  rel(terminalV(1e-3, 1, 0.1, 0.01), 1e-3);               // strongest drag, smallest F: 0.100 cm/s
+  const p = { F: 5e-3, m: 0.02, B: 0.5, L: 0.1, R: 0.02, D: 0.1 };
+  // tau = m/k = 0.16 s. After 1 s: v = 0.04 (1 - e^-6.25) = 0.039923 m/s
+  const s = pullStep({ xr: 0, v: 0 }, p, 1);
+  rel(s.v, 0.039923, 1e-4);
+  // distance: vt t - vt tau (1 - e^-6.25) = 0.04 - 0.0064 * 0.99807 = 0.033612 m
+  rel(s.xr, 0.033612, 1e-4);
+  // at terminal speed the pulling power Fv equals the thermal power i^2R (30.2.10): i = BLv/R = 0.1 A, i^2R = 2e-4 W = 5e-3 * 0.04
+  const q = pull({ B: 0.5, L: 0.1, v: 0.04, R: 0.02, D: 0.1, xr: 0.05 });
+  rel(q.i, 0.1); rel(q.heat, 2e-4); rel(5e-3 * 0.04, 2e-4);
+  // fully out of the field: free acceleration F/m = 0.25 m/s^2
+  const f = pullStep({ xr: 0.11, v: 0.04 }, p, 0.2);
+  rel(f.v, 0.09); rel(f.xr, 0.11 + 0.008 + 0.005);
+});

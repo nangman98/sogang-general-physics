@@ -7,12 +7,11 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
-.bar input[type=range] { width: 140px; }
-#sepval { display: inline-block; min-width: 120px; }
-#dval, #lamval { display: inline-block; min-width: 70px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } }
-@media (max-width: 600px) { .bar input[type=range] { width: 100px; } }
+.bar input[type=range] { width: 110px; }
+.bar { gap: 6px 14px; }
+#sepval, #dval, #lamval { display: inline-block; min-width: 92px; }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 420px; } }
 </style>
 </head>
 <body>
@@ -24,12 +23,14 @@
 <p class="next"><a href="double-slit.html">다음 → 이중 슬릿 회절</a></p>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽은 각간격 θ인 두 점 광원과 지름 d인 렌즈, 오른쪽 위는 렌즈가 만든 두 광원의 상으로 동심원 고리가 있는 두 밝은 원반, 오른쪽 아래는 두 원반 중심을 지나는 선의 세기 그래프로 점선은 각 광원, 실선은 합" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="thv"></div><div class="read" id="thR"></div><div class="read" id="ratio"></div></div></div>
+<div class="readout"><div class="read" id="ratio"></div><div class="read" id="cross"></div><div class="read" id="depth"></div></div></div>
 <div class="bar">
-<label for="sep">각간격 <span data-tex="\theta"></span> <input type="range" id="sep" min="0" max="6" step="0.05" value="1.6"> <span class="read" id="sepval"></span></label>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<label for="sep">각간격 <span data-tex="\theta"></span> <input type="range" id="sep" min="0" max="6" step="0.01" value="3"> <span class="read" id="sepval"></span></label>
 <label for="d">지름 <span data-tex="d"></span> <input type="range" id="d" min="2" max="10" step="0.1" value="5"> <span class="read" id="dval"></span></label>
 <label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 (λ/d, θ) 점과 레일리 기준 식 (36.3.3) 직선, 기록 점을 원점을 지나는 직선으로 맞춘 기울기"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="rayleigh.js"></script>

@@ -56,3 +56,18 @@ export function rng(seed = 1) {
 export const hydrogenEV = n => (Number.isFinite(n) ? -E_H / (n * n) : 0);
 // 39.5.15 1/λ = R(1/n_low² − 1/n_high²). 결과는 λ (m). n_high = ∞이면 계열 한계.
 export const rydbergLambda = (nLow, nHigh) => 1 / (RYD * (1 / (nLow * nLow) - (Number.isFinite(nHigh) ? 1 / (nHigh * nHigh) : 0)));
+
+// ── 수소 원자 시뮬레이션의 방전관(2026-12-08) ──
+// 방전 속 전자가 바닥 상태 원자를 n = 2…nTop으로 들뜨게 한다. 들뜰 준위는 1/n³에 비례한 확률로 고른다.
+export function excite(rand, nTop = 6) {
+  const w = []; let s = 0;
+  for (let n = 2; n <= nTop; n++) { s += 1 / n ** 3; w.push(s); }
+  const u = rand() * s;
+  return 2 + w.findIndex(v => u <= v);
+}
+// 준위 n에서 바닥 상태까지 내려오는 길. 아래 준위 가운데 하나를 같은 확률로 골라 뛰기를 되풀이한다. [[n_high, n_low], …]
+export function cascade(n, rand) {
+  const out = [];
+  while (n > 1) { const m = 1 + Math.floor(rand() * (n - 1)); out.push([n, m]); n = m; }
+  return out;
+}

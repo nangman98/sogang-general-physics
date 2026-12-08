@@ -37,7 +37,7 @@ export function bench(el, parent, { X, s, y, x0, x1, fs, both = false }) {
     el('line', { x1: X(u), y1: y, x2: X(u), y2: y + (big ? 8 : 4), stroke: '#3c444b', 'stroke-width': big ? 1.2 : 0.8 }, g);
     if (big && (u <= 0 || both)) el('text', { x: X(u), y: y + 12 + fs, 'text-anchor': 'middle', 'font-size': fs * 0.85, fill: '#4a5058', class: 'bt34' }, g).textContent = String(Math.abs(u));
   }
-  el('text', { x: X(x0) + 2, y: y - 5, 'text-anchor': 'start', 'font-size': fs * 0.85, fill: '#4a5058', class: 'bt34' }, g).textContent = 'cm';
+  el('text', { x: X(x1) - 2, y: y - 5, 'text-anchor': 'end', 'font-size': fs * 0.85, fill: '#4a5058', class: 'bt34' }, g).textContent = 'cm';
   return g;
 }
 
@@ -107,4 +107,26 @@ export function dragHub(svg, toSvg, handlers) {
   });
   svg.addEventListener('pointermove', ev => { if (fn) fn(toSvg()(ev)); });
   for (const e of ['pointerup', 'pointercancel']) svg.addEventListener(e, () => { fn = null; });
+}
+
+// 상 찾는 도구(2026-12-08). 광선이 실제로 닿는 쪽에서는 흰 스크린, 연장선만 지나는 쪽에서는 세운 핀이다.
+// X는 도구 자리(px), AY는 중심축, half는 스크린 반높이(px), railY는 광학대 윗면. ys는 광선(또는 연장선)이 도구 면을 지나는 화면 높이들이다.
+// 스크린이면 닿은 점을 밝게 찍고 핀이면 연장선이 지나는 점을 속 빈 동그라미로 찍는다. 끌기 손잡이 요소(data-drag="tool")를 돌려준다.
+export function finder(el, parent, { X, AY, half, railY, screen, ys, K = 1 }) {
+  const g = el('g', { 'data-drag': 'tool', style: 'cursor: ew-resize' }, parent);
+  el('rect', { x: X - 3, y: AY + half, width: 6, height: Math.max(0, railY - AY - half), fill: 'url(#rail34)', stroke: '#6f7881', 'stroke-width': 0.8 }, g);
+  el('rect', { x: X - 10 * K, y: railY - 5, width: 20 * K, height: 6, rx: 2, fill: '#6f7881' }, g);
+  if (screen) {
+    el('rect', { x: X - 4 * K, y: AY - half, width: 8 * K, height: 2 * half, rx: 2, fill: '#fbfbf6', stroke: '#4f5861', 'stroke-width': 1.2 }, g);
+    for (const y of ys) if (Math.abs(y - AY) < half - 2) {
+      el('circle', { cx: X, cy: y, r: 6 * K, fill: 'url(#glow34)' }, g);
+      el('circle', { cx: X, cy: y, r: 2.2 * K, fill: '#ffb000', stroke: '#a05a00', 'stroke-width': 0.6 }, g);
+    }
+  } else {
+    el('line', { x1: X, y1: AY - half, x2: X, y2: AY + half, stroke: '#5a636c', 'stroke-width': 2.4 * K }, g);
+    el('circle', { cx: X, cy: AY - half, r: 4.5 * K, fill: '#c0392b', stroke: '#1a1a1a', 'stroke-width': 1 }, g);
+    for (const y of ys) if (Math.abs(y - AY) < half) el('circle', { cx: X, cy: y, r: 3.2 * K, fill: '#ffffff', stroke: '#D55E00', 'stroke-width': 1.4 }, g);
+  }
+  el('rect', { x: X - 12 * K, y: AY - half - 8, width: 24 * K, height: railY - AY + half + 8, fill: '#ffffff', 'fill-opacity': 0.01 }, g);
+  return g;
 }

@@ -130,3 +130,39 @@ test('field line from a positive charge ends on the negative one', () => {
 test('readout numbers', () => {
   assert.equal(num(4496), '4500'); assert.equal(num(8.992e5), '8.99\\times10^{5}'); assert.equal(num(6.382e-4), '6.38\\times10^{-4}');
 });
+
+test('ink drop flown step by step against hand values (22.6.1)', async () => {
+  const { flyDrop, paperY } = await import('./efield.js');
+  const L = 0.016, D = 0.021, GAP = 0.003;
+  // 기본값 q = −1.5e-13 C, E = 1.4e6 N/C, m = 1.3e-10 kg, vx = 18 m/s.
+  // a = 1.5e-13·1.4e6/1.3e-10 = 1615.38 m/s², t_L = 8.889e-4 s, y_L = 0.63818 mm, vy = 1.4359 m/s,
+  // 판 뒤 5 mm를 2.778e-4 s에 가며 0.39885 mm 더 오른다. 종이에서 1.0370 mm
+  const a = flyDrop(-1.5e-13, 1.4e6, 1.3e-10, 18, L, D, GAP);
+  assert.equal(a.end, 'paper'); rel(a.y, 1.0370e-3, 1e-3);
+  rel(paperY(-1.5e-13 / 1.3e-10, 1.4e6, L, D, 18), 1.0370e-3, 1e-3);
+  // 같은 q/m(−0.75e-13 C, 0.65e-10 kg)이면 같은 자리
+  rel(flyDrop(-0.75e-13, 1.4e6, 0.65e-10, 18, L, D, GAP).y, 1.0370e-3, 1e-3);
+  // 끝값 q = +3e-13 C, m = 3e-10 kg, E = 2e6 N/C, vx = 40 m/s: a = −2000 m/s², y_P = −2000·0.016·0.013/1600 = −0.26 mm
+  const b = flyDrop(3e-13, 2e6, 3e-10, 40, L, D, GAP);
+  assert.equal(b.end, 'paper'); rel(b.y, -2.6e-4, 1e-3);
+  // 끝값 q = −3e-13 C, m = 0.5e-10 kg, E = 2e6 N/C, vx = 5 m/s: a = 12000 m/s², √(2·0.003/12000) = 7.071e-4 s에 판에 닿고 x = 3.536 mm
+  const c = flyDrop(-3e-13, 2e6, 0.5e-10, 5, L, D, GAP);
+  assert.equal(c.end, 'plate'); rel(c.x, 3.536e-3, 1e-3); rel(c.y, 0.003, 1e-9);
+  // E = 0이면 곧게 간다
+  near(flyDrop(-1.5e-13, 0, 1.3e-10, 18, L, D, GAP).y, 0, 1e-15);
+});
+
+test('torque from the two charge forces against τ = pE sinθ hand values (22.7.2)', async () => {
+  const { dipoleTorque } = await import('./efield.js');
+  const d = 1e-10;
+  // 기본값 p = 6.2e-30 C·m, E = 1.5e4 N/C, θ = 60°: 6.2e-30·1.5e4·0.86603 = 8.0541e-26 N·m (시계 방향이라 z 성분은 음수)
+  rel(dipoleTorque(6.2e-30, 1.5e4, 60 * deg, d), -8.0541e-26);
+  // 끝값 p = 20e-30, E = 3e4, θ = 90°: 6.0e-25
+  rel(Math.abs(dipoleTorque(20e-30, 3e4, 90 * deg, d)), 6.0e-25);
+  // 끝값 p = 1e-30, E = 1e3, θ = 30°: 5.0e-28
+  rel(Math.abs(dipoleTorque(1e-30, 1e3, 30 * deg, d)), 5.0e-28);
+  // 평형 θ = 0, 180°에서 0. φ가 −60°이면 반시계로 같은 크기
+  near(dipoleTorque(6.2e-30, 1.5e4, 0, d), 0, 1e-40);
+  near(dipoleTorque(6.2e-30, 1.5e4, Math.PI, d), 0, 1e-40);
+  rel(dipoleTorque(6.2e-30, 1.5e4, -60 * deg, d), 8.0541e-26);
+});

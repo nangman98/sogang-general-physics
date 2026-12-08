@@ -10,7 +10,10 @@
 .bar input[type=range] { width: 130px; }
 #wval, #Rval, #Lval, #Cval { display: inline-block; min-width: 86px; }
 .readout { font-size: 18px; }
-@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+#tval { display: inline-block; min-width: 100px; }
+@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 640px; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -21,15 +24,19 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{I = \dfrac{\mathcal{E}_m}{\sqrt{R^2 + (\omega_d L - 1/\omega_d C)^2}}}"></div></div>
 <p class="next"><a href="transformer.html">다음 → 변압기</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="교류 발전기, 저항 R, 인덕터 L, 축전기 C를 직렬로 이은 회로와 각 소자의 리액턴스, 오른쪽에 전류 위상자 I, 전위차 위상자 V_R, V_L, V_C, 그 합인 기전력 위상자 ℰ_m과 위상 상수 ϕ" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Zval"></div><div class="read" id="Ival"></div><div class="read" id="phval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="교류 발전기, 저항 R, 인덕터 L, 축전기 C를 직렬로 이은 회로와 위 도선의 교류 전류계, 오른쪽에 손잡이를 돌려 구동 각진동수 ω_d를 고르는 신호 발생기" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Ival"></div><div class="read" id="w0val"></div></div></div>
 <div class="bar">
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<label for="speed">배속 <select id="speed"><option value="0.003">1/300×</option><option value="0.01" selected>1/100×</option><option value="0.03">1/30×</option><option value="0.1">1/10×</option></select></label>
+<span class="read" id="tval"></span>
+<button id="rec">기록</button>
 <label for="wd">구동 각진동수 <span data-tex="\omega_d"></span> <input type="range" id="wd" min="100" max="4000" step="10" value="800"> <span class="read" id="wval"></span></label>
 <label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="10" max="200" step="1" value="20"> <span class="read" id="Rval"></span></label>
 <label for="L">인덕턴스 <span data-tex="L"></span> <input type="range" id="L" min="20" max="200" step="1" value="100"> <span class="read" id="Lval"></span></label>
 <label for="C">전기 용량 <span data-tex="C"></span> <input type="range" id="C" min="5" max="50" step="0.5" value="10"> <span class="read" id="Cval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="전류 진폭 I를 구동 각진동수 ω_d에 따라 그린 공명 곡선과 지금 점, 공명 각진동수 ω = 1/√(LC) 점선. 점을 끌면 ω_d가 바뀐다" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="회로 전류 i의 시간 그래프, 아래에 기록한 구동 각진동수 ω_d와 잰 전류 진폭 I의 점(R, L, C 묶음마다 색), 지금 R, L, C의 식 31.4.9 곡선 점선과 1/√(LC) 세로 점선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="rlc-resonance.js"></script>

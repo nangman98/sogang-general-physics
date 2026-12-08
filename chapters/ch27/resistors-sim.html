@@ -6,26 +6,34 @@
 <title>저항 연결 시뮬레이션 · 서강대 일반물리</title>
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
+<style>
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 84px; }
+.bar .read { display: inline-block; min-width: 56px; }
+.bar button#rec, .bar button#add { width: auto; padding: 0 14px; border-radius: 18px; }
+.bar button#rec { border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .sim-head .eq { flex-wrap: wrap; } }
+</style>
 </head>
 <body>
 <div class="page screen">
 <div class="sim-head">
 <a class="back" href="resistors.html">← 저항의 병렬연결과 직렬연결</a>
 <h1>저항 연결 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{R_\text{eq}} = \sum_{j=1}^{n}\dfrac{1}{R_j}}"></div></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{R_\text{eq}} = \sum_{j=1}^{n}\dfrac{1}{R_j}}"></div><span class="eq-no"><span data-tex="\mathscr{E} = 12.0\ \mathrm{V}"></span> (27.2.7)</span></div>
 <p class="next"><a href="rc.html">다음 → RC 회로</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="기전력 ℰ인 전지에 병렬이나 직렬로 이은 저항, 전지와 가지마다 전류 화살표와 전하 운반자, 저항마다 전류와 전위차" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Reqval"></div><div class="read" id="ival"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="기전력 ℰ인 전지에 병렬이나 직렬로 이은 저항 1–4개, 전지 옆 전류계와 가지마다 놓인 전류계, 전류 방향으로 움직이는 전하 운반자" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="ival"></div><div class="read" id="Reqval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><button id="add">가지 더하기</button>
 <label for="mode">연결 <select id="mode"><option value="parallel" selected>병렬 (in parallel)</option><option value="series">직렬 (in series)</option></select></label>
-<label for="n">저항 개수 <span data-tex="n"></span> <select id="n"><option>1</option><option>2</option><option selected>3</option></select></label>
-<label for="E">기전력 <span data-tex="\mathscr{E}"></span> <input type="range" id="E" min="0" max="24" step="0.5" value="12"> <span class="read" id="Eval"></span></label>
 <label for="R1"><span data-tex="R_1"></span> <input type="range" id="R1" min="1" max="100" step="1" value="20"> <span class="read" id="R1val"></span></label>
 <label for="R2"><span data-tex="R_2"></span> <input type="range" id="R2" min="1" max="100" step="1" value="30"> <span class="read" id="R2val"></span></label>
 <label for="R3"><span data-tex="R_3"></span> <input type="range" id="R3" min="1" max="100" step="1" value="60"> <span class="read" id="R3val"></span></label>
+<label for="R4"><span data-tex="R_4"></span> <input type="range" id="R4" min="1" max="100" step="1" value="40"> <span class="read" id="R4val"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 이은 저항 개수 n과 등가 저항 ℰ/i 점, 지금 저항 값으로 계산한 식 (27.2.7) 선, 가장 작은 저항 값 점선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="resistors.js"></script>

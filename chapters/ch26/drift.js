@@ -1,127 +1,165 @@
-// 26장 "전류와 유동 속력" 시뮬레이션(공용 틀 core/simshell.js). 구리 도선 한 토막을 옆에서 보고(속이 보이게 비춘 원통), 그 속의 전하 운반자를 알갱이로 그린다.
-// 알갱이는 일정한 빠르기로 곧게 가다가 평균 0.3 s마다 무작위 방향으로 꺾인다(무작위 운동). 전기장을 켜면 여기에 유동 속도가 더해져
-// 양전하는 E 방향, 전자는 반대 방향으로 조금씩 떠밀린다. 그림의 빠르기는 실제 비율이 아니다(실제 무작위 속력은 유동 속력의 10¹⁰배 정도).
-// 그림의 유동 빠르기는 v_d에 비례하고 v_d = 2.00×10⁻⁴ m/s에서 무작위 빠르기의 0.6배다.
-// 가운데 단면(노란 채움)을 왼쪽에서 오른쪽으로 지난 알짜 전하를 e 단위로 센다. 전자가 왼쪽으로 지나는 것도 +e로 센다.
-// 도선 굵기의 그림 길이는 √A에 비례하고 알갱이 수는 그림 넓이에 비례한다(같은 n).
-// 읽기 칸은 J = (ne) v_d (26.2.4, 빨간 식), i = JA (26.2.2), v_d다. 전기장을 끄면 셋 다 0이다.
-import { N_CU, currentDensity, current, sig } from './current.js';
+// 26장 "전류와 유동 속력" 시뮬레이션(2026-12-08 고침). 학생이 알아내는 것 하나
+//   "전류는 운반자 수 밀도 n, 유동 속력 v_d, 단면적 A의 곱에 비례한다(i = JA = neAv_d, 26.2.2와 26.2.4)."
+// 장면: 길이 6.00 mm인 구리 도선 한 토막을 옆에서 본다. 점 하나는 운반자 2.12×10¹⁹개(3.40 C)이고 점 수는 부피 AL에 비례한다(current.js).
+// 점은 무작위로 움직이며(그림의 무작위 빠르기는 실제보다 훨씬 느리다) 유동 속도 v_d로 떠밀린다. 양전하는 E 방향, 전자는 반대 방향이다.
+// 가운데 단면의 계수기는 단면을 지난 점을 센다(오른쪽으로 지난 양전하와 왼쪽으로 지난 전자를 +로 센다). 초시계는 실제 시간 Δt이고
+// 화면 1초가 실제 20초다. 읽기 칸은 Δt, 계수기 값으로 구한 i = Δq/Δt (26.1.1), J = i/A다(빨간 식과 견줌).
+// "기록"은 (A, v_d, i)를 그래프에 찍는다. 가로축은 A나 v_d이고 기준선은 i = neAv_d다. A 축은 v_d가 지금과 같은 점, v_d 축은 A가 같은 점을 채운다.
+// 설정을 바꾸면 계수기와 초시계를 0으로 돌린다. ↺는 기록도 지운다. 충돌은 그리지 않는다(26-3 옴의 법칙 쪽에서 다룬다).
+import { N_CU, DOT_Q, currentDensity, current, carrierBox, stepCarriers, sig, sigText } from './current.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
+import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 
-const U_TH = 90, TAU = 0.3, VD_MAX = 20;   // px/s, s, ×10⁻⁵ m/s
+const LSEG = 6e-3, U_RAND = 3e-4, TAU_RAND = 6, TS = 20;   // m, m/s, s(실제), 실제 s / 화면 s
+const START = { vd: 4, A: 4, carrier: '1' };
 const $ = id => document.getElementById(id);
-const vd = () => ($('field').checked ? Number($('vd').value) * 1e-5 : 0), A = () => Number($('A').value) * 1e-6, sgn = () => Number($('carrier').value);
-let S = null, P = [], net = 0, rnd = mulberry(7);
+const vd = () => Number($('vd').value) * 1e-5, Amm = () => Number($('A').value), A = () => Amm() * 1e-6, sgn = () => Number($('carrier').value);
+let S = null, G = null, box = null, N = 0, t = 0, recs = [];
+const iMeas = () => (t > 0 ? N * DOT_Q / t : null);
 
-// 같은 순서의 난수(처음으로 누르면 같은 장면).
-function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fresh() { box = carrierBox({ A: A(), L: LSEG, u: U_RAND, tau: TAU_RAND }); N = 0; t = 0; }
 
-stage($('scene'), k => {
+function buildScene(k) {
   const { el, w, h } = k;
   paints(el);
   el('defs').insertAdjacentHTML('beforeend', `
     <linearGradient id="cu26" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0cc"/><stop offset="0.35" stop-color="#fbefe4"/><stop offset="1" stop-color="#e9c4a4"/></linearGradient>
-    <linearGradient id="cuEnd26" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8733f"/><stop offset="1" stop-color="#e3a170"/></linearGradient>`);
-  readout();
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const narrow = w < 700, top = rb.bottom - box.top + 10;
+    <linearGradient id="cuEnd26" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8733f"/><stop offset="1" stop-color="#e3a170"/></linearGradient>
+    <linearGradient id="cnt26" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b636b"/><stop offset="1" stop-color="#2f343a"/></linearGradient>
+    <linearGradient id="lcd26" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>`);
+  texts();
+  const rb = document.querySelector('.readout').getBoundingClientRect(), bx = $('scene').getBoundingClientRect();
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#room26)' });
-  const Dmax = Math.max(60, Math.min(h - top - 150, 300)), yc = top + 80 + Dmax / 2;
-  const xl = narrow ? 30 : 70, xr = w - (narrow ? 30 : 110), xc = (xl + xr) / 2;
-  S = { k, el, w, h, narrow, Dmax, yc, xl, xr, xc, K: narrow ? 0.8 : 1 };
-  // 도선 몸통과 단면, 알갱이, 화살표 층
-  S.wire = el('g'); S.dots = el('g'); S.front = el('g');
-  const K = S.K;
-  S.AR = { E: bigArrow(k, EFLD, { bw: 7 * K, hl: 16 * K, hw: 20 * K }), v: bigArrow(k, COLOR.vel, { bw: 6 * K, hl: 14 * K, hw: 18 * K }),
-    J: bigArrow(k, COLOR.b, { bw: 7 * K, hl: 16 * K, hw: 20 * K }), i: bigArrow(k, COLOR.b, { bw: 7 * K, hl: 16 * K, hw: 20 * K }) };
-  S.LB = { E: sym(el, EFLD, 'E', '', 22 * K), v: sym(el, COLOR.vel, 'v', 'd', 22 * K), J: sym(el, COLOR.b, 'J', '', 22 * K), i: sym(el, COLOR.b, 'i', '', 22 * K) };
-  for (const key of ['E', 'v', 'J']) S.LB[key].setAttribute('font-weight', 700);
-  S.count = el('text', { 'font-size': 15 * K, fill: INK, 'text-anchor': 'middle' });
-  build(); seed(); draw();
-});
+  const K = Math.max(0.85, Math.min(1.3, h / 400)), top = rb.bottom - bx.top + 16;
+  const xl = 30 * K, xr = w - 30 * K, band = Math.max(60, h - top - 170 * K), sc = Math.min((xr - xl) / (LSEG * 1e3), band / 3.65);   // px/mm, 가장 굵은 도선(지름 3.57 mm)이 들어가게
+  const L = LSEG * 1e3 * sc, x0 = (w - L) / 2, yc = top + 80 * K + band / 2;
+  S = { k, el, w, h, K, sc, x0, L, yc, xc: x0 + L / 2, wire: el('g'), dots: el('g'), front: el('g'), top: el('g') };
+  S.AR = { E: bigArrow(k, EFLD, { bw: 7 * K, hl: 16 * K, hw: 20 * K }), v: bigArrow(k, COLOR.vel, { bw: 6 * K, hl: 14 * K, hw: 18 * K }) };
+  S.LB = { E: sym(el, EFLD, 'E', '', 22 * K), v: sym(el, COLOR.vel, 'v', 'd', 22 * K) };
+  for (const key of ['E', 'v']) S.LB[key].setAttribute('font-weight', 700);
+  // 계수기(가운데 단면 위)
+  const cw = 104 * K, ch = 50 * K;
+  S.cnt = { x: S.xc - cw / 2, y: top - 4, w: cw, h: ch };
+  el('rect', { x: S.cnt.x, y: S.cnt.y, width: cw, height: ch, rx: 7, fill: 'url(#cnt26)', stroke: '#111', 'stroke-width': 1.2 }, S.top);
+  el('rect', { x: S.cnt.x + 7, y: S.cnt.y + 7, width: cw - 14, height: ch * 0.5, rx: 3, fill: 'url(#lcd26)', stroke: '#1f2327' }, S.top);
+  S.lcd = el('text', { x: S.cnt.x + cw - 13, y: S.cnt.y + 7 + ch * 0.37, 'text-anchor': 'end', 'font-size': 15 * K, 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: INK }, S.top);
+  el('text', { x: S.xc, y: S.cnt.y + ch - 6, 'text-anchor': 'middle', 'font-size': 11 * K, 'font-weight': 700, fill: '#e8eaed' }, S.top).textContent = '점 수';
+  // 초시계(오른쪽 위)
+  const sx = w - 64 * K, sy = top - 4 + 30 * K;
+  S.watch = el('g', {}, S.top);
+  el('rect', { x: sx - 6 * K, y: sy - 34 * K, width: 12 * K, height: 8 * K, rx: 2, fill: '#8a9198', stroke: '#333' }, S.watch);
+  el('circle', { cx: sx, cy: sy, r: 26 * K, fill: '#f7f7f2', stroke: '#2f343a', 'stroke-width': 4 * K }, S.watch);
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; el('line', { x1: sx + 19 * K * Math.sin(a), y1: sy - 19 * K * Math.cos(a), x2: sx + 23 * K * Math.sin(a), y2: sy - 23 * K * Math.cos(a), stroke: '#333', 'stroke-width': i % 3 ? 1 : 2 }, S.watch); }
+  S.hand = el('line', { x1: sx, y1: sy, x2: sx, y2: sy - 18 * K, stroke: '#c0392b', 'stroke-width': 2, 'stroke-linecap': 'round' }, S.watch);
+  el('circle', { cx: sx, cy: sy, r: 2.5 * K, fill: '#111' }, S.watch);
+  S.wc = [sx, sy];
+  // 6.00 mm 치수(도선 아래)
+  build();
+  draw();
+}
 
-// 도선 몸통. 굵기 D는 √A에 비례한다.
+// 도선 몸통. 지름은 2√(A/π)이다.
 function build() {
-  const { el, xl, xr, xc, yc } = S, g = S.wire, D = dia();
+  const { el, x0, L, yc, sc, xc, K } = S, g = S.wire, D = box.D * 1e3 * sc;
   g.replaceChildren(); S.front.replaceChildren();
   const rx = Math.max(4, 0.18 * D);
-  el('rect', { x: xl - 40, y: yc - D / 2, width: 40, height: D, fill: 'url(#cuEnd26)' }, g);
-  el('rect', { x: xr, y: yc - D / 2, width: 40, height: D, fill: 'url(#cuEnd26)' }, g);
-  el('rect', { x: xl, y: yc - D / 2, width: xr - xl, height: D, fill: 'url(#cu26)', stroke: '#9a5a2c', 'stroke-width': 1.5 }, g);
-  el('ellipse', { cx: xl, cy: yc, rx, ry: D / 2, fill: '#f3d6bd', stroke: '#9a5a2c', 'stroke-width': 1.5 }, g);
+  el('rect', { x: 0, y: yc - D / 2, width: x0, height: D, fill: 'url(#cuEnd26)' }, g);
+  el('rect', { x: x0 + L, y: yc - D / 2, width: S.w - x0 - L, height: D, fill: 'url(#cuEnd26)' }, g);
+  el('rect', { x: x0, y: yc - D / 2, width: L, height: D, fill: 'url(#cu26)', stroke: '#9a5a2c', 'stroke-width': 1.5 }, g);
+  el('ellipse', { cx: x0, cy: yc, rx, ry: D / 2, fill: '#f3d6bd', stroke: '#9a5a2c', 'stroke-width': 1.5 }, g);
   el('ellipse', { cx: xc, cy: yc, rx, ry: D / 2, fill: '#F0E442', 'fill-opacity': 0.45, stroke: '#000000', 'stroke-width': 1.5 }, S.front);
-  el('path', { d: `M${xr},${yc - D / 2} A${rx},${D / 2} 0 0 1 ${xr},${yc + D / 2}`, fill: 'none', stroke: '#9a5a2c', 'stroke-width': 1.5 }, S.front);
-  // 단면 이름
-  const t = sym(el, INK, 'A', '', 20 * S.K, S.front);
-  S.k.set(t, { x: xc + rx + 14, y: yc - D / 2 - 8 });
-}
-function dia() { return S.Dmax * Math.sqrt(Number($('A').value) / 10); }
-
-// 알갱이를 새로 뿌린다. 수는 그림 넓이에 비례한다.
-function seed() {
-  const D = dia(), n = Math.max(6, Math.round((S.xr - S.xl) * D / 700));
-  rnd = mulberry(7); net = 0; P = [];
-  for (let i = 0; i < n; i++) {
-    const a = rnd() * 2 * Math.PI;
-    P.push({ x: S.xl + rnd() * (S.xr - S.xl), y: S.yc + (rnd() - 0.5) * (D - 12), vx: U_TH * Math.cos(a), vy: U_TH * Math.sin(a), t: -Math.log(1 - rnd()) * TAU });
-  }
-}
-
-function step(dt) {
-  if (!S) return;
-  const D = dia(), r = 5, lo = S.yc - D / 2 + r, hi = S.yc + D / 2 - r, W = S.xr - S.xl;
-  const drift = sgn() * 0.6 * U_TH * vd() / (VD_MAX * 1e-5);
-  for (const p of P) {
-    p.t -= dt;
-    if (p.t <= 0) { const a = rnd() * 2 * Math.PI; p.vx = U_TH * Math.cos(a); p.vy = U_TH * Math.sin(a); p.t = -Math.log(1 - rnd()) * TAU; }
-    const x0 = p.x;
-    p.x += (p.vx + drift) * dt; p.y += p.vy * dt;
-    if (p.y < lo) { p.y = 2 * lo - p.y; p.vy = -p.vy; } else if (p.y > hi) { p.y = 2 * hi - p.y; p.vy = -p.vy; }
-    if (x0 < S.xc && p.x >= S.xc) net += sgn(); else if (x0 >= S.xc && p.x < S.xc) net -= sgn();
-    if (p.x > S.xr) p.x -= W; else if (p.x < S.xl) p.x += W;
-  }
+  el('path', { d: `M${x0 + L},${yc - D / 2} A${rx},${D / 2} 0 0 1 ${x0 + L},${yc + D / 2}`, fill: 'none', stroke: '#9a5a2c', 'stroke-width': 1.5 }, S.front);
+  el('line', { x1: xc, y1: S.cnt.y + S.cnt.h, x2: xc, y2: yc - D / 2, stroke: '#2f343a', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, S.front);
+  const t = sym(el, INK, 'A', '', 20 * K, S.front);
+  S.k.set(t, { x: xc + rx + 14 * K, y: yc - D / 2 - 8 * K });
+  const yd = yc + D / 2 + 22 * K;
+  el('path', { d: `M${x0},${yd - 5} V${yd + 5} M${x0 + L},${yd - 5} V${yd + 5} M${x0},${yd} H${x0 + L}`, stroke: INK, 'stroke-width': 1.2, fill: 'none' }, S.front);
+  const lt = el('text', { x: x0 + L * 0.25, y: yd - 5, 'text-anchor': 'middle', 'font-size': 14 * K, fill: INK, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' }, S.front);
+  lt.textContent = '6.00 mm';
 }
 
 function draw() {
   if (!S) return;
-  const { el, xl, xr, xc, yc, K } = S, D = dia(), on = $('field').checked, s = sgn();
+  const { el, x0, yc, sc, K } = S, s = sgn(), D = box.D * 1e3 * sc;
   S.dots.replaceChildren();
-  for (const p of P) chargeDot(el, S.dots, p.x, p.y, s, 5);
-  // 화살표. E는 위 왼쪽, v_d는 아래 왼쪽, J는 아래 단면, i는 오른쪽 끝 도선 위.
-  const ya = yc - D / 2 - 30 * K, yb = yc + D / 2 + 30 * K, xa = xl + (xc - xl) * 0.35, len = 200 * K * Number($('vd').value) / VD_MAX;
-  S.AR.E.set(xa - 60 * K, ya, xa + 60 * K, ya);
-  S.AR.v.set(xa, yb, xa + s * len, yb);
-  S.AR.J.set(xc - len / 2, yb, xc + len / 2, yb);
-  S.AR.i.set(xr - 10 * K, ya, xr + 60 * K, ya);   // 전류 화살표는 운반자 부호와 상관없이 E 방향
-  for (const k of ['E', 'v', 'J', 'i']) { S.AR[k].g.style.display = on && (k === 'E' || len >= 1) ? '' : 'none'; }
-  const showE = on, showV = on && len >= 1;
-  S.LB.E.style.display = showE ? '' : 'none';
-  for (const k of ['v', 'J', 'i']) S.LB[k].style.display = showV ? '' : 'none';
-  S.k.set(S.LB.E, { x: xa + 60 * K + 18 * K, y: ya + 7 * K });
-  // v_d 이름은 화살표 머리 바깥, J 이름은 화살표 오른쪽 끝 바깥
-  S.k.set(S.LB.v, { x: xa + s * (len + 20 * K), y: yb + 7 * K });
-  S.k.set(S.LB.J, { x: xc + len / 2 + 16 * K, y: yb + 7 * K });
-  S.k.set(S.LB.i, { x: xr + 25 * K, y: ya - 16 * K });
-  // 단면을 지난 알짜 전하
-  S.k.set(S.count, { x: xc, y: yc - D / 2 - 40 * K });
-  S.count.innerHTML = `단면을 지난 알짜 전하 ${net > 0 ? '+' : net < 0 ? '−' : ''}${Math.abs(net)}<tspan font-style="italic" font-family="Times New Roman, serif">e</tspan>`;
-  readout();
+  for (const p of box.P) chargeDot(el, S.dots, x0 + p.x * 1e3 * sc, yc - p.y * 1e3 * sc, s, 4.6 * K);
+  // 화살표. E는 도선 아래 왼쪽, v_d는 아래 오른쪽(길이는 v_d에 비례). 이름은 화살표 가운데 위.
+  const ya = yc + D / 2 + 62 * K, len = 120 * K * Number($('vd').value) / 20;
+  S.AR.E.set(x0 - 50 * K, ya, x0 + 50 * K, ya);
+  S.k.set(S.LB.E, { x: x0, y: ya - 14 * K });
+  const xv = S.xc + S.L / 4;
+  S.AR.v.set(xv - s * len / 2, ya, xv + s * len / 2, ya);
+  S.LB.v.style.display = len >= 1 ? '' : 'none';
+  S.k.set(S.LB.v, { x: xv, y: ya - 14 * K });
+  S.lcd.textContent = `${N > 0 ? '+' : N < 0 ? '−' : ''}${Math.abs(N)}`;
+  const a = 2 * Math.PI * (t % 60) / 60, [cx, cy] = S.wc;
+  S.k.set(S.hand, { x2: cx + 18 * K * Math.sin(a), y2: cy - 18 * K * Math.cos(a) });
+  texts();
+  drawGraph();
 }
 
-function readout() {
-  const J = currentDensity(N_CU, vd()), i = current(J, A());
-  $('Jval').innerHTML = tex(`\\textcolor{#840025}{J = ${sig(J)}\\ \\mathrm{A/m^2}}`);
-  $('ival').innerHTML = tex(`i = ${sig(i)}\\ \\mathrm{A}`);
-  $('vval').innerHTML = tex(`v_d = ${sig(vd())}\\ \\mathrm{m/s}`);
-  $('vdval').innerHTML = tex(`${sig(Number($('vd').value) * 1e-5)}\\ \\mathrm{m/s}`);
-  $('Aval').innerHTML = tex(`${sig(Number($('A').value))}\\ \\mathrm{mm^2}`);
+function texts() {
+  const i = iMeas();
+  $('tread').innerHTML = tex(`\\Delta t = ${sig(t)}\\ \\mathrm{s}`);
+  $('iread').innerHTML = tex(i === null ? 'i = \\Delta q/\\Delta t = \\text{—}' : `i = \\Delta q/\\Delta t = ${sig(i)}\\ \\mathrm{A}`);
+  $('Nread').innerHTML = tex(i === null ? '\\textcolor{#840025}{J = i/A = \\text{—}}' : `\\textcolor{#840025}{J = i/A = ${sig(i / A())}\\ \\mathrm{A/m^2}}`);
+  $('vdval').innerHTML = tex(`${sig(vd())}\\ \\mathrm{m/s}`);
+  $('Aval').innerHTML = tex(`${sig(Amm())}\\ \\mathrm{mm^2}`);
+  $('rec').disabled = !(t >= 10);
 }
 
-clock({ step(dt) { step(dt); draw(); return true; }, reset() { seed(); draw(); } });
-$('A').addEventListener('input', () => { if (S) { build(); seed(); draw(); } });
-$('carrier').addEventListener('change', () => { net = 0; draw(); });
-$('field').addEventListener('change', () => { net = 0; draw(); });
-$('vd').addEventListener('input', () => { net = 0; draw(); });
-readout();
+// 기록 그래프. 세로 i (A), 가로 A (mm²) 또는 v_d (10⁻⁵ m/s)
+const AX = {
+  A: { x: r => r.A, max: 10, name: `${it('A')} (mm²)`, same: (r, p) => r.vd === p.vd, f: p => x => currentDensity(N_CU, p.vd * 1e-5) * x * 1e-6 },
+  vd: { x: r => r.vd, max: 20, name: `${it('v')}${subs('d')} (10⁻⁵ m/s)`, same: (r, p) => r.A === p.A, f: p => x => currentDensity(N_CU, x * 1e-5) * p.A * 1e-6 },
+};
+function buildGraph(k) {
+  const { el, w, h } = k;
+  G = recPanel(k, { L: 66, T: 52, R: w - 22, B: h - 56, id: 'clip26d' });
+  G.k = k;
+  G.yname.innerHTML = `${it('i')} (A)`;
+  legendRow(k, [
+    ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
+    ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
+    [`${it('i')} = ${it('neAv', '1em')}${subs('d')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
+  ], { x: w - 22, y: 30, g: el('g') });
+  drawGraph();
+}
+function drawGraph() {
+  if (!G) return;
+  const X = AX[$('axis').value], p = { A: Amm(), vd: Number($('vd').value) }, i = iMeas();
+  G.set(0, X.max, 0, upTo(1.1 * Math.max(0.1, ...recs.map(r => r.i), i ?? 0, X.f(p)(X.max))));
+  G.xname.innerHTML = X.name;
+  G.curve(G.ref, X.f(p), 0, X.max, 2);
+  G.pts.replaceChildren();
+  for (const r of recs) { const m = X.same(r, p); G.dot(X.x(r), r.i, { fill: m ? INK : null, op: m ? 1 : 0.55 }); }
+  G.cur.style.display = i === null ? 'none' : '';
+  if (i !== null) G.k.set(G.cur, { cx: G.gx(X.x(p)), cy: G.gy(i) });
+}
+
+const ck = clock({
+  step(dt) {
+    const T = dt * TS, n = Math.max(1, Math.ceil(T / 0.5));
+    for (let j = 0; j < n; j++) N += stepCarriers(box, T / n, sgn() * vd()) * sgn();
+    t += T;
+    draw();
+    return true;
+  },
+  reset() { for (const key in START) $(key).value = START[key]; recs = []; fresh(); if (S) build(); draw(); },
+});
+const changed = rebuild => { fresh(); if (S && rebuild) build(); draw(); };
+$('A').addEventListener('input', () => changed(true));
+$('vd').addEventListener('input', () => { N = 0; t = 0; draw(); });
+$('carrier').addEventListener('change', () => { N = 0; t = 0; draw(); });
+$('axis').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  const i = iMeas();
+  if (i === null) return;
+  recs.push({ A: Amm(), vd: Number($('vd').value), i });
+  drawGraph();
+});
+fresh(); texts();
+stage($('scene'), buildScene);
+stage($('graphs'), buildGraph);

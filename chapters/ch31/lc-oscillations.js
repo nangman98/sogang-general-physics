@@ -1,21 +1,35 @@
-// 31장 "LC 진동" 시뮬레이션(공용 틀 core/simshell.js). 전하 Q = 100 μC로 충전한 축전기를 t = 0에 인덕터(와 저항)에 이은 회로다.
-// 왼쪽 장면은 왼쪽 도선의 인덕터 L(속의 자기장 화살표와 둘레 자기장선), 오른쪽 도선의 평행판 축전기 C(판의 전하와 판 사이 전기장선),
-// 아래 도선의 저항 R(0보다 클 때만), 위 도선 위의 전류 i 화살표, 오른쪽 끝의 전기 에너지 U_E와 자기 에너지 U_B 막대(점선은 처음 에너지 Q²/2C)다.
-// 오른쪽은 같은 시간축의 q-t, i-t 그래프(q-t 칸의 점선은 진폭 ±Qe^(−Rt/2L)/cos φ)이고 창 폭(약 세 주기)을 다 쓰면 다음 창으로 넘긴다. 진동은 멈추지 않고 이어진다.
-// q는 위 판의 전하, i = dq/dt는 위 도선에서 오른쪽(위 판 쪽)으로 흐를 때 양이다. 계산은 ac.js의 lcState(31.1.4, 31.1.12, 31.2.4–31.2.5)다.
+// 31장 "LC 진동" 시뮬레이션(공용 틀 core/simshell.js, 2026-12-08 고침). 학생이 알아내는 것 하나
+//   "LC 회로의 진동 주기는 √(LC)에 비례한다(T = 2π√(LC), ω = 1/√(LC))."
+// 전하 Q = 100 μC로 충전한 축전기를 t = 0에 인덕터(와 저항)에 이은 회로다. 전하와 전류는 고리 규칙 L di/dt + Ri + q/C = 0을
+// 주기의 1/400 간격으로 풀어서 생긴다(ac.js rlcRun). 식 31.1.12의 값을 그리지 않는다.
+// 왼쪽 장면은 인덕터 L(속의 자기장 화살표와 둘레 자기장선), 평행판 축전기 C(판의 전하와 판 사이 전기장선), 저항 R(0보다 클 때만),
+// 위 도선 위의 전류 i 화살표, 오른쪽 끝의 전기 에너지 U_E와 자기 에너지 U_B 막대(점선은 처음 에너지 Q²/2C)다.
+// 오른쪽 위는 q-t 그래프이고 창 폭(약 세 주기)을 다 쓰면 다음 창으로 넘긴다. 진동은 멈추지 않는다.
+// 그래프 위 측정 커서 둘(아래 손잡이)을 끌어 놓으면 가까운 마루에 붙고 두 커서 사이 Δt를 읽는다.
+// "기록"은 (√(LC), Δt)를 오른쪽 아래 그래프에 찍고 T = 2π√(LC) 직선을 겹친다. R은 감쇠를 보이는 데만 쓴다. ↺는 기록도 지운다.
 // L, C, R을 바꾸면 t = 0부터 다시 한다. 실제 주기가 수 ms라 배속은 1/10000×–1/300×이다.
-import { lcState, omegaLC, omegaDamped } from './ac.js';
+import { rlcRun, peaks } from './ac.js';
 import { tex } from '../../core/simkit.js';
-import { stage, clock, bigArrow, span } from '../../core/simshell.js';
+import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, wire, inductor, capacitorPlates, resistor, sym, sub, halo, num, numText, scope, niceUp, clamp, EFLD, BFLD, CUR, it } from './scenery.js';
+import { recPanel, legend } from './recplot.js';
 
-const Q = 100e-6;
+const Q = 100e-6, RED = '#840025', INK = '#1a1a1a', ORANGE = '#D55E00';
 const $ = id => document.getElementById(id);
 const par = () => ({ L: +$('L').value * 1e-3, C: +$('C').value * 1e-6, R: +$('R').value });
-let t = 0, S = null, G = null;
+let t = 0, st = { q: Q, i: 0 }, hist = [{ t: 0, q: Q, i: 0 }], S = null, G = null, GK = null, recs = [], cur = [0, 0];
 
-function period(p) { const w = p.R > 0 ? omegaDamped(p.L, p.C, p.R) : omegaLC(p.L, p.C); return 2 * Math.PI / w; }
+const period = p => 2 * Math.PI * Math.sqrt(p.L * p.C);
 const winOf = p => niceUp(3 * period(p) * 1e3) / 1e3;
+const sqLC = () => Math.sqrt(par().L * par().C);
+// 기록에서 시각 u의 값(선형 보간)
+function at(u, key) {
+  let lo = 0, hi = hist.length - 1;
+  if (u <= hist[0].t) return hist[0][key];
+  if (u >= hist[hi].t) return hist[hi][key];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (hist[m].t <= u) lo = m; else hi = m; }
+  const a = hist[lo], b = hist[hi]; return a[key] + (b[key] - a[key]) * (u - a.t) / (b.t - a.t);
+}
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h / 330, w / 560), 0.85, 1.6), q = Math.sqrt(K);
@@ -67,26 +81,77 @@ stage($('scene'), k => {
   draw();
 });
 stage($('graphs'), k => {
-  G = scope(k, { x: 0, y: 0, w: k.w, h: k.h, panels: [
-    { key: 'q', series: [{ key: 'q', color: EFLD, name: `${it('q')} (μC)` },
-      { key: 'e+', color: EFLD, name: '', width: 1.4, dash: '6 5', dot: false }, { key: 'e-', color: EFLD, name: '', width: 1.4, dash: '6 5', dot: false }] },
-    { key: 'i', series: [{ key: 'i', color: CUR, name: `${it('i')} (A)` }] },
-  ] });
+  const h1 = Math.round(0.5 * k.h);
+  G = scope(k, { x: 0, y: 0, w: k.w, h: h1, panels: [{ key: 'q', series: [{ key: 'q', color: EFLD, name: `${it('q')} (μC)` }] }] });
+  const q = G.P[0], svg = $('graphs');
+  GK = { k, T: q.T, B: q.B };
+  GK.lines = [0, 1].map(() => k.el('line', { y1: q.T, y2: q.B, stroke: ORANGE, 'stroke-width': 1.8 }));
+  GK.span = k.el('path', { fill: 'none', stroke: ORANGE, 'stroke-width': 1.4 });
+  GK.dt = halo(k.el('text', { 'font-size': 14, fill: INK, 'text-anchor': 'middle' }), 3);
+  GK.grips = [0, 1].map(j => k.el('circle', { cy: q.B, r: 8, fill: '#ffffff', stroke: ORANGE, 'stroke-width': 3, style: 'cursor: ew-resize', tabindex: 0, role: 'slider', 'aria-label': `측정 커서 ${j + 1}, 끌어서 옮김` }));
+  const toX = ev => { const m = svg.getScreenCTM().inverse(), p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(m).x; };
+  let drag = -1;
+  GK.grips.forEach((g, j) => {
+    g.addEventListener('pointerdown', e => { e.preventDefault(); drag = j; svg.setPointerCapture(e.pointerId); });
+    g.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); moveCursor(j, cur[j] + d * G.win / 200, false); } });
+  });
+  svg.addEventListener('pointermove', e => { if (drag >= 0) moveCursor(drag, G.t0 + (toX(e) - G.L) / (G.R - G.L) * G.win, false); });
+  for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, () => { if (drag >= 0) moveCursor(drag, cur[drag], true); drag = -1; });
+  // 기록 그래프
+  const T2 = h1 + 34, B2 = k.h - 44;
+  GK.P = recPanel(k, { L: G.L, T: T2, R: G.R, B: B2, xname: `√(${it('LC')}) (ms)`, yname: `잰 Δ${it('t')} (ms)` });
+  GK.line = k.el('polyline', { fill: 'none', stroke: RED, 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
+  GK.now = k.el('circle', { r: 7, fill: 'none', stroke: ORANGE, 'stroke-width': 2.6 });
+  legend(k, G.L + 10, T2 + 8, [{ color: RED, dash: '7 5', text: `${it('T')} = 2π√(${it('LC')}) (31.1.4)` }, { dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: ORANGE, text: '지금 커서' }]);
   ranges(); draw();
 });
 
+// 커서 j를 시각 u로. 놓을 때(snap) 창 폭의 4 % 안에 마루가 있으면 그 마루에 붙인다.
+function moveCursor(j, u, snap) {
+  u = clamp(u, G.t0, G.t0 + G.win);
+  if (snap) {
+    const pk = peaks(hist.filter(h => h.t >= G.t0 - 1e-12));
+    let best = null;
+    for (const p of pk) if (Math.abs(p - u) < 0.04 * G.win && (best === null || Math.abs(p - u) < Math.abs(best - u))) best = p;
+    if (best !== null) u = best;
+  }
+  cur[j] = u; drawCursors(); texts();
+}
+function drawCursors() {
+  if (!GK) return;
+  const X = u => G.L + (G.R - G.L) * (u - G.t0) / G.win, y = GK.T + 24;
+  cur.forEach((u, j) => { const x = X(u); GK.k.set(GK.lines[j], { x1: x, x2: x }); GK.k.set(GK.grips[j], { cx: x }); });
+  const a = X(Math.min(...cur)), b = X(Math.max(...cur)), dt = Math.abs(cur[1] - cur[0]);
+  GK.span.setAttribute('d', dt > 0 ? `M${a},${y} H${b} M${a},${y - 5} V${y + 5} M${b},${y - 5} V${y + 5}` : '');
+  GK.dt.style.display = b - a > 110 ? '' : 'none';
+  GK.dt.innerHTML = `Δ${it('t')} = ${numText(dt * 1e3)} ms`;
+  GK.k.set(GK.dt, { x: (a + b) / 2, y: y - 6 });
+  drawRec();
+}
+function drawRec() {
+  if (!GK?.P) return;
+  const P = GK.P, p = par(), same = r => r.L === p.L && r.C === p.C && r.R === p.R;
+  P.set(1.5, 10);
+  P.curve(GK.line, x => 2 * Math.PI * x, 2);
+  P.dots(recs.map(r => ({ x: r.x, y: r.y, fill: same(r) ? INK : '#ffffff', stroke: INK })));
+  const dt = Math.abs(cur[1] - cur[0]) * 1e3;
+  GK.now.style.display = dt > 0 ? '' : 'none';
+  GK.k.set(GK.now, { cx: P.gx(sqLC() * 1e3), cy: Math.max(P.T, P.gy(dt)) });
+}
+
 function ranges() {
   if (!G) return;
-  const p = par(), im = omegaLC(p.L, p.C) * Q;
+  const p = par();
   G.range('q', -100, 100);
-  G.range('i', ...span(-im, im, 0.01));
   G.window(winOf(p), 0);
+  cur = [0.15 * G.win, 0.5 * G.win];
+  drawCursors();
 }
 
 function draw() {
   if (!S || !G) return;
-  const p = par(), s = lcState(p.L, p.C, p.R, Q, t), { el, set, K, q, X1, X2, YT, YM, lenL, cw, gap } = S;
-  const im = omegaLC(p.L, p.C) * Q, fi = s.i / im, fq = s.q / Q;
+  const p = par(), s = { ...st, UE: st.q * st.q / (2 * p.C), UB: p.L * st.i * st.i / 2 }, { el, set, K, q, X1, X2, YT, YM, lenL, cw, gap } = S;
+  const im = Q / Math.sqrt(p.L * p.C), fi = s.i / im, fq = s.q / Q;
   // 인덕터 자기장. 세기는 |i|에 비례(선의 진하기와 속 화살표 길이)
   S.bl.setAttribute('opacity', (0.12 + 0.88 * Math.abs(fi)).toFixed(2));
   const aL = 0.85 * lenL * fi;
@@ -119,20 +184,39 @@ function draw() {
   const U0 = Q * Q / (2 * p.C), Hb = 0.9 * (S.bBot - S.bTop);
   for (const key of ['UE', 'UB']) { const hh = Hb * s[key] / U0; set(S.bars[key], { y: S.bBot - hh, height: Math.max(0, hh) }); S.bval[key].textContent = numText(s[key] < 1e-9 * U0 ? 0 : s[key] * 1e3); }
   set(S.tot, { y1: S.bBot - Hb, y2: S.bBot - Hb });
-  G.draw((key, u) => { const r = lcState(p.L, p.C, p.R, Q, u); return key === 'q' ? r.q * 1e6 : key === 'i' ? r.i : (key === 'e+' ? 1e6 : -1e6) * r.env; }, t);
-  // 읽기
-  const w0 = omegaLC(p.L, p.C), wp = omegaDamped(p.L, p.C, p.R);
-  $('wval').innerHTML = tex(`\\textcolor{#840025}{\\omega = ${num(w0)}\\ \\mathrm{rad/s}}`);
-  $('Tval').innerHTML = tex(p.R > 0 ? `T = 2\\pi/\\omega' = ${num(2 * Math.PI / wp * 1e3)}\\ \\mathrm{ms}` : `T = 2\\pi/\\omega = ${num(2 * Math.PI / w0 * 1e3)}\\ \\mathrm{ms}`);
+  const t0 = G.t0;
+  G.draw((key, u) => at(u, 'q') * 1e6, t);
+  if (G.t0 !== t0) { cur = cur.map(u => u + G.t0 - t0); drawCursors(); }
+  texts();
+}
+function texts() {
+  const dt = Math.abs(cur[1] - cur[0]);
+  $('sqval').innerHTML = tex(`\\sqrt{LC} = ${num(sqLC() * 1e3)}\\ \\mathrm{ms}`);
+  $('Tval').innerHTML = tex(`\\Delta t = ${dt > 0 ? num(dt * 1e3) : '0'}\\ \\mathrm{ms}`);
+  $('wval').innerHTML = tex(`\\textcolor{#840025}{2\\pi/\\Delta t = ${dt > 0 ? num(2 * Math.PI / dt) : '\\text{—}'}\\ \\mathrm{rad/s}}`);
   $('tval').innerHTML = tex(`t = ${num(t * 1e3)}\\ \\mathrm{ms}`);
   $('Lval').innerHTML = tex(`${+$('L').value}\\ \\mathrm{mH}`);
   $('Cval').innerHTML = tex(`${(+$('C').value).toFixed(1)}\\ \\mu\\mathrm{F}`);
   $('Rval').innerHTML = tex(`${+$('R').value}\\ \\Omega`);
 }
 
+function restart() { t = 0; st = { q: Q, i: 0 }; hist = [{ t: 0, q: Q, i: 0 }]; ranges(); draw(); }
 clock({
-  step(dt) { t += dt; draw(); return true; },
-  reset() { t = 0; ranges(); draw(); },
+  step(dt) {
+    const p = par();
+    st = rlcRun(st, p, t, dt, period(p) / 400, (u, s) => hist.push({ t: u, q: s.q, i: s.i }));
+    t += dt;
+    // 지난 창의 기록은 버린다(지금 창과 그 바로 앞 조금만 둔다)
+    if (G && hist.length > 4000) { const keep = Math.floor(t / G.win + 1e-9) * G.win - G.win / 20; hist = hist.filter(h => h.t >= keep); }
+    draw(); return true;
+  },
+  reset() { recs = []; restart(); },
 });
-for (const id of ['L', 'C', 'R']) $(id).addEventListener('input', () => { t = 0; ranges(); draw(); });
-draw();
+$('rec').addEventListener('click', () => {
+  const dt = Math.abs(cur[1] - cur[0]) * 1e3; if (!(dt > 0)) return;
+  const r = { x: sqLC() * 1e3, y: dt, ...par() }, last = recs[recs.length - 1];
+  if (last && last.x === r.x && last.y === r.y) return;
+  recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
+});
+for (const id of ['L', 'C', 'R']) $(id).addEventListener('input', restart);
+restart();

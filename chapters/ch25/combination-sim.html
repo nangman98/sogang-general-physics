@@ -8,8 +8,10 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 4.4em; }
-#C1, #C2, #C3, #V { width: 110px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } }
+#C1, #C2, #C3, #V { width: 84px; }
+.bar { gap: 6px 12px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 380px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
 </style>
 </head>
@@ -21,15 +23,19 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C_\text{eq} = \sum_{j=1}^{n} C_j}"></div></div>
 <p class="next"><a href="dielectric.html">다음 → 유전체가 있는 축전기</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 축전기 C_1, C_2, C_3로 된 회로, 병렬이나 직렬 배치, 극판마다 쌓인 전하, 축전기마다 전하 q_j와 전위차 V_j, 축전기를 위아래로 끌면 전기용량이 바뀜" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 전하계, 축전기 C_1, C_2, C_3로 된 병렬이나 직렬 회로, 극판마다 쌓인 전하, 끌어서 축전기에 물리는 전압계 집게와 전하계 집게, 축전기를 위아래로 끌면 전기용량이 바뀜" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Cval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
 <label for="mode">연결 <select id="mode"><option value="parallel" selected>병렬 (in parallel)</option><option value="series">직렬 (in series)</option></select></label>
 <label for="C1"><span data-tex="C_1"></span> <input type="range" id="C1" min="1" max="10" step="0.5" value="2"> <span class="read" id="C1val"></span></label>
 <label for="C2"><span data-tex="C_2"></span> <input type="range" id="C2" min="1" max="10" step="0.5" value="4"> <span class="read" id="C2val"></span></label>
 <label for="C3"><span data-tex="C_3"></span> <input type="range" id="C3" min="1" max="10" step="0.5" value="6"> <span class="read" id="C3val"></span></label>
 <label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
+<button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="sum" selected>ΣCⱼ</option><option value="inv">1/Σ(1/Cⱼ)</option></select></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 세로축은 전지가 내보낸 전하로 구한 q/V, 가로축은 ΣC_j나 1/Σ(1/C_j), 병렬 점과 직렬 점, 같은 값 기준선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="combination.js"></script>

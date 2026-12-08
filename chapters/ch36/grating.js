@@ -1,140 +1,196 @@
-// 36장 "회절 격자" 시뮬레이션. 격자 간격 d인 아주 좁은 슬릿 N개에 파장 λ인 빛(두 파장이면 λ2도)을 비춘다.
-// 왼쪽은 정면에서 본 격자이고 d를 일정한 배율로 그린다(판에 다 들어가지 않는 슬릿은 판 밖으로 이어진다고 본다). 이웃한 두 슬릿 아래 손잡이를 끌면 d가 바뀐다.
-// 오른쪽 위 띠는 스크린의 선, 아래는 세기 [sin Nβ/(N sin β)]², β = (πd/λ) sin θ이다. 선은 d sin θ = mλ (36.5.1)에 있고 반폭은 λ/(N d cos θ) (36.5.4)다.
-// 선이 화면 한 칸보다 좁아도 보이게 띠는 칸 안의 가장 밝은 값으로, 그래프는 선 둘레를 촘촘히 짚어 그린다. 두 파장의 띠 색은 두 빛을 더한 색이다.
-import { lineAngle, halfWidth, gratingI } from './diffraction.js';
-import { spectral, css, raster, sym, draggable, sig } from './scenery.js';
-import { COLOR, tex } from '../../core/simkit.js';
+// 36장 "회절 격자" 시뮬레이션(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
+//   "선의 자리는 d sin θ = mλ로 d가 정하고 선의 폭은 N이 정한다. 가까운 두 파장을 가르려면 N이 λ/(mΔλ) 정도로 커야 한다."
+// 장면은 위에서 본 격자 분광기다. 왼쪽 시준기에서 온 평행광이 가운데 격자(슬릿 N개, 간격 d)를 지나 차수 m마다 다른 각으로 갈라진다.
+// 학생은 각도 눈금판 둘레의 망원경을 끌어(또는 slider로) 선을 찾고 망원경 각 θ로 d sin θ를 읽어 파장을 구한다.
+// 오른쪽 위는 망원경 시야다. 시야 폭(2°, 0.2°, 0.02°)을 골라 확대하고 시야 안 세기 단면을 함께 그린다. 세기는 아주 좁은 슬릿 N개의
+// 위상자 합 [sin Nβ/(N sin β)]²를 두 파장에 대해 더한 것이다. 두 선 사이 골 깊이를 읽기 칸에 적는다.
+// 두 선이 겨우 갈라져 보이는 가장 작은 N에서 "기록"하면 (λ/(mΔλ), N)이 오른쪽 아래 로그 그래프에 찍힌다. 기준선은 두 선의 각 간격이
+// 반폭 Δθ_hw = λ/(N d cos θ) (36.5.4)와 같아지는 N = λ/(mΔλ)다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { gratingI, SOURCES, needN, spectrumLines } from './diffraction.js';
+import { spectral, css, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
+import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 
-const NS = [2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100, 200, 500, 1000];
+const NS = [2, 3, 5, 10, 20, 50, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 4000, 5000, 7000, 10000, 20000];
+const START = { src: 'Na', d: '1666.7', N: 6, th: 20, fov: '2' }, BLUE = '#0072B2', NOW = '#D55E00', INK = '#1a1a1a', DEG = Math.PI / 180;
 const $ = id => document.getElementById(id);
-const N = () => NS[+$('N').value], d = () => +$('d').value, lam = () => +$('lam').value / 1000, lam2 = () => +$('lam2').value / 1000, two = () => $('two').checked;
-const DEG = Math.PI / 180;
-let S = null;
+const N = () => NS[+$('N').value], dnm = () => +$('d').value, th = () => +$('th').value, fov = () => +$('fov').value, src = () => SOURCES[$('src').value];
+let S = null, G = null, recs = [];
 
+// 시야 안 세기(두 선 더함). deg는 망원경 각(°)
+const Iat = deg => src().lams.reduce((s, l) => s + gratingI(N(), dnm(), l, deg * DEG), 0);
+// 시야 안의 두 선(같은 차수 m). 없으면 null
+function inField() {
+  const half = fov() / 2;
+  return spectrumLines(dnm(), src().lams).find(L => L.deg.every(v => Math.abs(v - th()) < half)) ?? null;
+}
+// 시야 안 단면 표본. 두 선 중심을 꼭 넣는다
+function profile(n = 500) {
+  const half = fov() / 2, xs = [];
+  for (let i = 0; i <= n; i++) xs.push(th() - half + fov() * i / n);
+  for (const L of spectrumLines(dnm(), src().lams)) for (const v of L.deg) if (Math.abs(v - th()) < half) {
+    const hw = src().lams[0] / (N() * dnm() * Math.cos(v * DEG)) / DEG;
+    for (let j = -30; j <= 30; j++) { const u = v + j * hw / 10; if (Math.abs(u - th()) < half) xs.push(u); }
+  }
+  return xs.sort((p, q) => p - q).map(x => [x, Iat(x)]);
+}
+// 두 선 사이 골 깊이(선이 시야에 있을 때). 1 − 골 바닥/낮은 봉우리
+function depth(L) {
+  if (!L) return null;
+  const [a, b] = [...L.deg].sort((p, q) => p - q), f = Iat;
+  if (b - a < 1e-12) return 0;
+  let lo = Infinity; for (let i = 0; i <= 400; i++) lo = Math.min(lo, f(a + (b - a) * i / 400));
+  const pk = Math.min(f(a), f(b));
+  return Math.max(0, 1 - lo / pk);
+}
+
+texts();
 stage($('scene'), k => {
   const { el, w, h } = k;
-  const K = Math.max(1, Math.min(1.5, h / 380)), nar = w < 700;
-  const xL = Math.round((nar ? 0.3 : 0.24) * w), x0 = xL + 34 * K, x1 = w - 16 * K, xc = (x0 + x1) / 2, gx = deg => xc + (x1 - x0) / 2 * deg / 90;
-  const by0 = 150, by1 = Math.round(by0 + (h - by0 - 80 * K) * 0.3),   // 띠는 읽기 칸 아래, 위에 차수 이름
-  gy0 = by1 + 34 * K, gy1 = h - 40 * K, gyv = v => gy1 - (gy1 - gy0 - 8) * v;
-  const pT = 136, pB = h - 16 * K, sc = Math.min(14, (xL - 40) / 12);   // px/µm
+  const K = Math.max(1, Math.min(1.4, h / 420));
+  const rb = document.querySelector('.readout').getBoundingClientRect(), sb = $('scene').getBoundingClientRect();
+  const cx = Math.round(Math.max(0.36 * w, Math.min(0.5 * w, rb.right - sb.left + 24))), cy = Math.round(h / 2), R = Math.min(w - cx - 14 * K, h / 2 - 12 * K);
   el('defs').innerHTML = `
-    <linearGradient id="g36-plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b434b"/><stop offset="0.5" stop-color="#5a646e"/><stop offset="1" stop-color="#2c3238"/></linearGradient>
-    <linearGradient id="g36-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5d6670"/><stop offset="0.5" stop-color="#b4bcc4"/><stop offset="1" stop-color="#4c545d"/></linearGradient>`;
-  el('rect', { x: 0, y: 0, width: w, height: h, fill: '#f6f8fa' });
-  el('rect', { x: 10, y: pT, width: xL - 20, height: pB - pT, rx: 6, fill: 'url(#g36-plate)', stroke: '#111' });
-  const plate = el('g', { 'clip-path': 'url(#g36-clip)' });
-  el('defs').innerHTML += `<clipPath id="g36-clip"><rect x="16" y="${pT}" width="${xL - 32}" height="${pB - pT}"/></clipPath>`;
-  el('rect', { x: x0 - 6, y: by0 - 6, width: x1 - x0 + 12, height: by1 - by0 + 12, rx: 5, fill: 'url(#g36-steel)', stroke: '#111' });
-  const band = raster(k, x0, by0, x1 - x0, by1 - by0, 1);
-  const orders = el('g');
-  el('rect', { x: x0, y: gy0, width: x1 - x0, height: gy1 - gy0, fill: '#ffffff', stroke: COLOR.ink, 'stroke-width': 1.2 });
-  for (const v of [0, 0.5, 1]) {
-    el('line', { x1: x0 - 5, y1: gyv(v), x2: x0, y2: gyv(v), stroke: COLOR.ink });
-    el('text', { x: x0 - 8, y: gyv(v) + 4.5 * K, 'text-anchor': 'end', 'font-size': 13 * K, fill: '#444' }).textContent = String(v);
+    <radialGradient id="g36-table" cx="0.5" cy="0.5" r="0.7"><stop offset="0" stop-color="#3a414a"/><stop offset="1" stop-color="#20252b"/></radialGradient>
+    <linearGradient id="g36-tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d9de"/><stop offset="0.5" stop-color="#8b949d"/><stop offset="1" stop-color="#4d555e"/></linearGradient>
+    <linearGradient id="g36-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d9a8"/><stop offset="1" stop-color="#a88f4f"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#g36-table)' });
+  // 각도 눈금판(오른쪽 반원, 0°가 곧게 지나는 방향)
+  const Rs = R * 0.98;
+  el('path', { d: `M${cx},${cy - Rs} A${Rs},${Rs} 0 0 1 ${cx},${cy + Rs}`, fill: 'none', stroke: 'url(#g36-brass)', 'stroke-width': 10 * K });
+  for (let v = -90; v <= 90; v += 2) {
+    const L = v % 10 ? 5 : 10, c = Math.cos(v * DEG), s = -Math.sin(v * DEG);
+    el('line', { x1: cx + (Rs - 5 * K) * c, y1: cy + (Rs - 5 * K) * s, x2: cx + (Rs - 5 * K - L * K) * c, y2: cy + (Rs - 5 * K - L * K) * s, stroke: '#2a2a2a', 'stroke-width': 1 });
+    if (v % 30 === 0) el('text', { x: cx + (Rs - 26 * K) * c, y: cy + (Rs - 26 * K) * s + 4 * K, 'text-anchor': 'middle', 'font-size': 12 * K, fill: '#e8e8e8' }).textContent = String(v).replace('-', '−');
   }
-  for (let v = -90; v <= 90; v += 30) {
-    el('line', { x1: gx(v), y1: gy1, x2: gx(v), y2: gy1 + 5, stroke: COLOR.ink });
-    el('text', { x: gx(v), y: gy1 + 18 * K, 'text-anchor': 'middle', 'font-size': 13 * K, fill: '#444' }).textContent = String(v).replace('-', '−');
-  }
-  el('text', { x: x1, y: gy1 + 34 * K, 'text-anchor': 'end', 'font-size': 14 * K }).innerHTML = '<tspan font-style="italic" font-family="Times New Roman, serif">θ</tspan> (°)';
-  el('text', { x: x0 + 6, y: gy0 - 8 * K, 'font-size': 15 * K }).innerHTML = '<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan>/<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan><tspan font-size="0.7em" dy="3">m</tspan>';
-  const c2 = el('polyline', { fill: 'none', stroke: COLOR.b, 'stroke-width': 1.8, 'stroke-linejoin': 'round' });
-  const c1 = el('polyline', { fill: 'none', stroke: COLOR.a, 'stroke-width': 1.8, 'stroke-linejoin': 'round' });
-  const lab = { d: sym(el, '#ffffff', 'd', '', 18 * K) };
-  lab.d.setAttribute('stroke', '#1a1a1a');
-  const gd = el('circle', { r: 8 * K, fill: '#ffffff', stroke: COLOR.ink, 'stroke-width': 2.5 });
-  const pm = xL / 2;
-  draggable($('scene'), gd, k.toSvg, { cursor: 'ew-resize', move(p) {
-    const sp = S.odd ? p.x - pm : 2 * (p.x - pm), v = Math.round(Math.max(1, Math.min(10, sp / sc)) * 20) / 20;   // 손잡이 슬릿과 가운데 사이
-    if (Math.abs(v - d()) > 1e-9) { $('d').value = v; update(); }
+  // 시준기(왼쪽)와 들어오는 빛
+  const col = el('g');
+  el('rect', { x: 8, y: cy - 11 * K, width: cx - 40 * K - 8, height: 22 * K, rx: 4, fill: 'url(#g36-tube)', stroke: '#111' }, col);
+  el('rect', { x: 4, y: cy - 15 * K, width: 14 * K, height: 30 * K, rx: 2, fill: '#555d66', stroke: '#111' }, col);
+  const beam = el('line', { x1: cx - 40 * K, y1: cy, x2: cx, y2: cy, 'stroke-width': 6 * K, 'stroke-opacity': 0.8 });
+  const rays = el('g');
+  // 격자(가운데 받침 위 얇은 판)
+  el('circle', { cx, cy, r: 26 * K, fill: '#59616b', stroke: '#111' });
+  el('rect', { x: cx - 3 * K, y: cy - 22 * K, width: 6 * K, height: 44 * K, fill: '#c9e3ef', stroke: '#2a4652', 'stroke-width': 1 });
+  // 망원경
+  const fovG = el('path', { fill: '#ffffff', 'fill-opacity': 0.14, stroke: '#ffffff', 'stroke-opacity': 0.5, 'stroke-width': 1 });
+  const tel = el('g', { style: 'cursor: grab' });
+  const r1 = 0.42 * R, r2 = 0.93 * R;
+  el('rect', { x: r1, y: -12 * K, width: r2 - r1, height: 24 * K, rx: 4, fill: 'url(#g36-tube)', stroke: '#111' }, tel);
+  el('rect', { x: r2 - 18 * K, y: -15 * K, width: 18 * K, height: 30 * K, rx: 3, fill: '#3e454d', stroke: '#111' }, tel);
+  el('rect', { x: r1 - 4 * K, y: -15 * K, width: 10 * K, height: 30 * K, rx: 2, fill: '#3e454d', stroke: '#111' }, tel);
+  el('line', { x1: 0, y1: 0, x2: r1, y2: 0, stroke: '#9aa3ab', 'stroke-width': 3 * K }, tel);
+  const thLab = sym(el, '#ffffff', 'θ', '', 18 * K); thLab.setAttribute('stroke', '#1a1a1a');
+  const arc = el('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4 });
+  draggable($('scene'), tel, k.toSvg, { move(p) {
+    const v = Math.max(-90, Math.min(90, Math.atan2(cy - p.y, p.x - cx) / DEG));
+    $('th').value = Math.round(v / 0.002) * 0.002; update();
   } });
-  S = { k, el, K, w, h, xL, x0, x1, gx, by0, by1, gy0, gy1, gyv, pT, pB, sc, pm, plate, band, orders, c1, c2, lab, gd, odd: false };
+  S = { k, el, K, w, h, cx, cy, R, beam, rays, tel, thLab, arc, fovG };
   update();
 });
 
-// 격자 판. 판 가운데에 슬릿을 d 간격으로 놓고 판에 들어가는 만큼(최대 N개) 그린다.
-function grating() {
-  const { el, K, plate, sc, pm, pT, pB, xL, lab } = S, sp = d() * sc, fit = Math.floor((xL - 36) / sp) + 1, n = Math.min(N(), fit);
-  const col = two() ? css([0.5 * (spectral(+$('lam').value)[0] + spectral(+$('lam2').value)[0]), 0.5 * (spectral(+$('lam').value)[1] + spectral(+$('lam2').value)[1]), 0.5 * (spectral(+$('lam').value)[2] + spectral(+$('lam2').value)[2])].map(u => Math.min(1, 1.6 * u))) : css(spectral(+$('lam').value));
-  plate.replaceChildren();
-  const sT = pT + (pB - pT) * 0.18, sB = pB - (pB - pT) * 0.24, xs = pm - (n - 1) * sp / 2, sw = Math.max(1.2, Math.min(4, sp * 0.18));
-  for (let i = 0; i < n; i++) el('rect', { x: xs + i * sp - sw / 2, y: sT, width: sw, height: sB - sT, fill: col }, plate);
-  const i0 = Math.floor((n - 1) / 2), xa = xs + i0 * sp, xb = xa + sp, yD = sB + 18 * K;
-  el('path', { d: `M${xa},${yD - 5}v10M${xa},${yD}H${xb}M${xb},${yD - 5}v10`, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }, plate);
-  S.k.set(lab.d, { x: (xa + xb) / 2, y: yD + 24 * K });
-  S.odd = n % 2 === 1;
-  S.k.set(S.gd, { cx: xb, cy: sB - 12 * K });
-}
-
-// θ(°)에서 세기. 두 파장이면 각각
-function I1(deg) { return gratingI(N(), d(), lam(), deg * DEG); }
-function I2(deg) { return gratingI(N(), d(), lam2(), deg * DEG); }
-// 선 둘레를 촘촘히 짚은 θ(°) 표본
-function samples(l) {
-  const xs = [];
-  for (let v = -90; v <= 90; v += 0.05) xs.push(v);
-  for (let m = -Math.floor(d() / l); m <= Math.floor(d() / l); m++) {
-    const q = lineAngle(m, d(), l); if (q === null) continue;
-    const hw = halfWidth(N(), d(), l, q) / DEG;
-    for (let j = -40; j <= 40; j++) { const v = q / DEG + j * hw / 8; if (v > -90 && v < 90) xs.push(v); }
+stage($('graphs'), k => {
+  const { el, w, h } = k, h1 = Math.round(0.46 * h);
+  // 망원경 시야: 둥근 시야(위)와 단면(아래)
+  const fr = Math.min((h1 - 40) * 0.24, w * 0.16), fx = w / 2, fy = 30 + fr;
+  el('text', { x: 12, y: 18, 'font-size': 15, fill: INK }).textContent = '망원경 시야';
+  el('circle', { cx: fx, cy: fy, r: fr + 6, fill: '#3e454d', stroke: '#111' });
+  el('clipPath', { id: 'g36-eye' }).innerHTML = `<circle cx="${fx}" cy="${fy}" r="${fr}"/>`;
+  const eye = el('g', { 'clip-path': 'url(#g36-eye)' });
+  el('rect', { x: fx - fr, y: fy - fr, width: 2 * fr, height: 2 * fr, fill: '#000000' }, eye);
+  const bars = el('g', {}, eye);
+  el('path', { d: `M${fx},${fy - fr} V${fy + fr} M${fx - fr},${fy} H${fx + fr}`, stroke: '#ffffff', 'stroke-opacity': 0.55, 'stroke-width': 1 }, eye);
+  const pT = fy + fr + 22, pB = h1 - 30, pL = 52, pR = w - 18;
+  el('rect', { x: pL, y: pT, width: pR - pL, height: pB - pT, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 });
+  el('text', { x: pL - 4, y: pT - 6, 'font-size': 13, fill: INK }).innerHTML = `${it('I')} (선 하나의 봉우리 = 1)`;
+  for (const v of [0, 1, 2]) {
+    const Y = pB - (pB - pT - 6) * v / 2;
+    el('line', { x1: pL - 5, y1: Y, x2: pL, y2: Y, stroke: INK });
+    el('text', { x: pL - 8, y: Y + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#555' }).textContent = String(v);
   }
-  return xs.sort((p, q) => p - q);
-}
+  el('line', { x1: (pL + pR) / 2, y1: pT, x2: (pL + pR) / 2, y2: pB, stroke: '#9a9a9a', 'stroke-dasharray': '4 3' });
+  const xl = [el('text', { x: pL, y: pB + 16, 'text-anchor': 'start', 'font-size': 12, fill: '#555' }), el('text', { x: pR, y: pB + 16, 'text-anchor': 'end', 'font-size': 12, fill: '#555' })];
+  const prof = el('polyline', { fill: 'none', stroke: INK, 'stroke-width': 1.8, 'stroke-linejoin': 'round' });
+  // 기록 칸(로그)
+  const P = plotPanel(k, { L: 62, T: h1 + 52, R: w - 18, B: h - 52, xr: [10, 1e4], yr: [10, 1e4], xticks: [10, 100, 1000, 1e4], yticks: [10, 100, 1000, 1e4], xlog: true, ylog: true,
+    xname: `${it('λ')}/(${it('m')}Δ${it('λ')})`, yname: `두 선을 가른 가장 작은 ${it('N')}` });
+  el('line', { x1: P.gx(10), y1: P.gy(10), x2: P.gx(1e4), y2: P.gy(1e4), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
+  legend(k, [
+    [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
+    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), `${it('N')} = ${it('λ')}/(${it('m')}Δ${it('λ')}) (36.5.4)`],
+  ], P.R, P.T - 34);
+  G = { k, fx, fy, fr, bars, pL, pR, pT, pB, xl, prof, P, pts: el('g', {}, P.g) };
+  drawGraphs();
+});
 
-function pattern() {
-  const { band, x0, x1, gx, gyv, c1, c2, el, orders, K, by0 } = S, W = x1 - x0, s1 = spectral(+$('lam').value), s2 = spectral(+$('lam2').value);
-  // 띠. 칸마다 그 칸 안 표본의 가장 큰 세기. 선이 칸 안에 있으면 1
-  const lines = l => { const o = []; for (let m = -Math.floor(d() / l); m <= Math.floor(d() / l); m++) { const q = lineAngle(m, d(), l); if (q !== null) o.push(q / DEG); } return o; };
-  const L1 = lines(lam()), L2 = two() ? lines(lam2()) : [];
-  const per = 180 / W;
-  for (let c = 0; c < band.cw; c++) {
-    const a0 = -90 + c * per, a1 = a0 + per;
-    let m1 = 0, m2 = 0;
-    for (let j = 0; j <= 4; j++) { const v = a0 + per * j / 4; m1 = Math.max(m1, I1(v)); if (two()) m2 = Math.max(m2, I2(v)); }
-    if (L1.some(v => v >= a0 && v < a1)) m1 = 1;
-    if (L2.some(v => v >= a0 && v < a1)) m2 = 1;
-    const lin = [0, 1, 2].map(i => Math.min(1, s1[i] * m1 + s2[i] * m2));
-    const o = lin.map(u => Math.round(255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * u ** (1 / 2.4) - 0.055)));
-    for (let r = 0; r < band.ch; r++) { const i = 4 * (r * band.cw + c); band.data[i] = o[0]; band.data[i + 1] = o[1]; band.data[i + 2] = o[2]; band.data[i + 3] = 255; }
+function drawScene() {
+  const { k, el, K, cx, cy, R, rays, tel, thLab, arc } = S, ls = src().lams, c = css(spectral((ls[0] + ls[1]) / 2));
+  k.set(S.beam, { stroke: c });
+  rays.replaceChildren();
+  el('line', { x1: cx, y1: cy, x2: cx + R * 0.97, y2: cy, stroke: c, 'stroke-width': 3 * K, 'stroke-opacity': 0.8 }, rays);
+  for (const L of spectrumLines(dnm(), ls)) {
+    const v = (L.deg[0] + L.deg[1]) / 2 * DEG;
+    el('line', { x1: cx, y1: cy, x2: cx + R * 0.97 * Math.cos(v), y2: cy - R * 0.97 * Math.sin(v), stroke: c, 'stroke-width': 2 * K, 'stroke-opacity': 0.75 }, rays);
   }
-  band.put();
-  const pts = (f, l) => samples(l).map(v => `${gx(v).toFixed(2)},${gyv(f(v)).toFixed(1)}`).join(' ');
-  c1.setAttribute('points', pts(I1, lam()));
-  c2.setAttribute('points', two() ? pts(I2, lam2()) : '');
-  // 차수 이름(띠 위). 이웃 이름과 22 px 넘게 떨어진 것만
-  orders.replaceChildren();
-  el('text', { x: x0 - 10, y: by0 - 9 * K, 'text-anchor': 'end', 'font-size': 15 * K, 'font-style': 'italic', 'font-family': 'Times New Roman, serif' }, orders).textContent = 'm';
-  const ms = []; for (let m = -Math.floor(d() / lam()); m <= Math.floor(d() / lam()); m++) { const q = lineAngle(m, d(), lam()); if (q !== null) ms.push([m, gx(q / DEG)]); }
-  const keep = [[null, x0 - 12 * K]], gap = 24 * K;   // 맨 왼쪽 m 이름 자리
-  for (const [m, X] of ms.sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))) if (keep.every(([, Y]) => Math.abs(Y - X) > gap)) keep.push([m, X]);
-  for (const [m, X] of keep.slice(1)) el('text', { x: X, y: by0 - 9 * K, 'text-anchor': 'middle', 'font-size': 14 * K, fill: '#333' }, orders).textContent = String(m).replace('-', '−');
+  k.set(tel, { transform: `translate(${cx},${cy}) rotate(${(-th()).toFixed(3)})` });
+  // 망원경 시야(각 폭 fov)를 옅은 부채꼴로
+  const f1 = (th() - fov() / 2) * DEG, f2 = (th() + fov() / 2) * DEG, Rf = 0.97 * R;
+  S.fovG.setAttribute('d', `M${cx},${cy} L${cx + Rf * Math.cos(f1)},${cy - Rf * Math.sin(f1)} A${Rf},${Rf} 0 0 0 ${cx + Rf * Math.cos(f2)},${cy - Rf * Math.sin(f2)} Z`);
+  const ar = 0.3 * R, t = th() * DEG;
+  arc.setAttribute('d', Math.abs(t) > 0.02 ? `M${cx + ar},${cy} A${ar},${ar} 0 0 ${t > 0 ? 0 : 1} ${cx + ar * Math.cos(t)},${cy - ar * Math.sin(t)}` : '');
+  const lr = ar + 14 * K, mid = t / 2 + (Math.abs(t) < 0.25 ? Math.sign(t || 1) * 0.2 : 0);
+  k.set(thLab, { x: cx + lr * Math.cos(mid), y: cy - lr * Math.sin(mid) + 6 * K });
 }
 
-function list(l) {
-  const out = [];
-  for (let m = 1; m <= 3; m++) { const q = lineAngle(m, d(), l); if (q === null) break; out.push(`\\theta_${m} = ${sig(q / DEG)}{}^\\circ`); }
-  if (lineAngle(4, d(), l) !== null) out.push('\\ldots');
-  return out.length ? out.join(',\\ ') : '\\text{없음}';
+function drawGraphs() {
+  if (!G) return;
+  const { k, fx, fy, fr, bars, pL, pR, pT, pB, xl, prof, P } = G, ls = src().lams, half = fov() / 2;
+  const prf = profile(), s1 = spectral(ls[0]), s2 = spectral(ls[1]);
+  // 시야: 세로 띠 1 px마다 두 파장 세기를 색으로 더한다(띠 안 가장 밝은 표본)
+  bars.replaceChildren();
+  const n = Math.round(2 * fr), X0 = fx - fr;
+  const best = new Array(n).fill(null).map(() => [0, 0]);
+  for (const [x] of prf) {
+    const i = Math.floor((x - th() + half) / fov() * n); if (i < 0 || i >= n) continue;
+    const a = gratingI(N(), dnm(), ls[0], x * DEG), b = gratingI(N(), dnm(), ls[1], x * DEG);
+    best[i][0] = Math.max(best[i][0], a); best[i][1] = Math.max(best[i][1], b);
+  }
+  for (let i = 0; i < n; i++) {
+    const [a, b] = best[i]; if (a + b < 0.01) continue;
+    const lin = [0, 1, 2].map(j => Math.min(1, s1[j] * a + s2[j] * b)), g = lin.map(u => Math.round(255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * u ** (1 / 2.4) - 0.055)));
+    k.el('rect', { x: X0 + i, y: fy - fr, width: 1.2, height: 2 * fr, fill: `rgb(${g.join(',')})` }, bars);
+  }
+  const gx = x => pL + (pR - pL) * (x - th() + half) / fov(), gy = v => pB - (pB - pT - 6) * v / 2;
+  prof.setAttribute('points', prf.map(([x, v]) => `${gx(x).toFixed(2)},${gy(Math.min(2.1, v)).toFixed(1)}`).join(' '));
+  xl[0].textContent = `${(th() - half).toFixed(3)}°`.replace('-', '−'); xl[1].textContent = `${(th() + half).toFixed(3)}°`.replace('-', '−');
+  G.pts.replaceChildren();
+  for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
+}
+
+function texts() {
+  const L = inField(), dp = depth(L);
+  $('Nval').textContent = N();
+  $('thval').innerHTML = tex(`${th().toFixed(3).replace('-', '−')}{}^\\circ`);
+  $('r1').innerHTML = tex(`\\theta = ${th().toFixed(3).replace('-', '−')}{}^\\circ`);
+  $('r2').innerHTML = tex(`\\textcolor{#840025}{d\\sin\\theta = ${sig(dnm() * Math.sin(th() * DEG), 4)}\\ \\mathrm{nm}}`);
+  $('r3').innerHTML = !L ? '시야에 두 선이 없음' : dp > 0.005 ? `두 선 사이 골 ${tex(`${sig(100 * dp)}\\ \\%`)}` : '두 선이 하나로 보임';
+  $('rec').disabled = !L;
 }
 
 function update() {
-  if (!S) return;
-  $('lam2').disabled = !two();
-  grating(); pattern();
-  $('Nval').textContent = N();
-  $('dval').innerHTML = tex(`${sig(d())}\\ \\mathrm{\\mu m}`);
-  $('lamval').innerHTML = tex(`${$('lam').value}\\ \\mathrm{nm}`);
-  $('lam2val').innerHTML = tex(`${$('lam2').value}\\ \\mathrm{nm}`);
-  $('r1').innerHTML = tex(`\\textcolor{#840025}{${list(lam())}}`);
-  $('r2').style.display = two() ? '' : 'none';
-  $('r2').innerHTML = `${tex('\\lambda_2')} 선 ${tex(`\\textcolor{#840025}{${list(lam2())}}`)}`;
-  const q = lineAngle(1, d(), lam());
-  $('r3').innerHTML = q === null ? '' : tex(`\\Delta\\theta_\\text{hw} = ${sig(halfWidth(N(), d(), lam(), q) / DEG)}{}^\\circ\\ (m = 1)`);
-  $('r3').style.display = q === null ? 'none' : '';
+  texts();
+  if (S) drawScene();
+  drawGraphs();
 }
 
-for (const id of ['N', 'd', 'lam', 'lam2']) $(id).addEventListener('input', update);
-$('two').addEventListener('change', update);
+for (const id of ['N', 'th']) $(id).addEventListener('input', update);
+for (const id of ['src', 'd', 'fov']) $(id).addEventListener('change', update);
+$('rec').addEventListener('click', () => {
+  const L = inField(); if (!L) return;
+  const x = needN(src().lams, Math.abs(L.m)), y = N();
+  if (recs.some(r => Math.abs(r.x - x) < 1e-6 && r.y === y)) return;
+  recs.push({ x, y }); if (recs.length > 40) recs.shift();
+  drawGraphs();
+});
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; update(); });

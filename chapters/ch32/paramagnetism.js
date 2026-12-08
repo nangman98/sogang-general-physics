@@ -1,27 +1,32 @@
-// 32장 "상자성" 시뮬레이션(공용 틀 core/simshell.js). 두 자극 사이에 놓은 상자성 시료 속 원자 36개의 자기 쌍극자 모멘트 μ(파랑 화살표)와
-// 외부 자기장 B_ext(분홍 선, 위쪽), 시료 옆 온도계다. 쌍극자는 3차원으로 놓이고 화면에는 종이 면에 비친 모습을 그린다(종이 면을 향하면 짧다).
-// 쌍극자 방향은 온도 T에서 무작위로 흔들리며(메트로폴리스 걸음, 받아들일 확률 e^(xΔcosθ), x = μB_ext/kT) B_ext 쪽으로 늘어선다.
-// 화면의 M/M_max는 쌍극자 방향이 연속인 모형의 평균 L(x) = coth x − 1/x (matter.js)이고 B_ext/T가 작으면 퀴리 법칙 M = C B_ext/T (32.7.2)다.
-// μ = 2.00 × 10⁻²³ J/T, k = 1.38 × 10⁻²³ J/K로 C = M_max μ/3k = 0.483 M_max K/T다.
-// 오른쪽 그래프는 자기화 곡선 M/M_max(B_ext/T)와 퀴리 법칙 직선(점선), 포화값 1, 지금 점이다. 점을 끌면 B_ext가 바뀐다(T는 그대로).
-// 재생하면 쌍극자가 흔들리고 처음으로(↺)는 쌍극자를 처음 놓은 자리로 되돌린다.
-import { magnetization, curieOverMmax, sampleCos, KB } from './matter.js';
+// 32장 "상자성" 시뮬레이션(공용 틀 core/simshell.js, 2026-12-08 고침). 학생이 알아내는 것 하나
+//   "약한 장, 높은 온도에서 자기화 M은 B_ext/T에 비례한다(퀴리 법칙 M = C B_ext/T). B_ext와 T를 따로 바꿔도 B_ext/T가 같으면 M이 같다."
+// 두 자극 사이에 놓은 상자성 시료 속 원자 72개(12 × 6)의 자기 쌍극자 모멘트 μ(파랑 화살표), 외부 자기장 B_ext(분홍 선, 위쪽), 시료 옆 온도계다.
+// 쌍극자는 3차원으로 놓이고 화면에는 종이 면에 비친 모습을 그린다(종이 면을 향하면 짧다). 재생하면 쌍극자가 온도 T에서 무작위로 흔들리며
+// (메트로폴리스 걸음, 받아들일 확률 e^(xΔcosθ), x = μB_ext/kT) B_ext 쪽으로 늘어선다. 값을 바꾸면 그 값의 고른 상태로 다시 놓는다.
+// 자기화계는 72개 쌍극자의 cos θ 평균을 값을 바꾼 뒤부터 프레임마다 더해 시간 평균한 M/M_max를 보인다(평균한 시간도 적는다).
+// μ = 2.00 × 10⁻²³ J/T, k = 1.38 × 10⁻²³ J/K로 퀴리 상수는 C = M_max μ/3k = 0.483 M_max K/T다.
+// 오른쪽 그래프는 기록 그래프다. "기록"은 (B_ext/T, 잰 M/M_max)를 찍고 퀴리 법칙 직선(32.7.2), 쌍극자 방향이 연속인 모형의 평균
+// L(x) = coth x − 1/x 곡선, 포화값 1을 기준선으로 겹친다. 위 작은 칸은 같은 기록을 B_ext/T 0–0.5 T/K로 늘려 본 것이다. ↺는 기록을 지운다.
+import { magnetization, curieOverMmax, metropolis, KB } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
-import { paints, sym, sub, halo, num, clamp, dragger, setSlider, plotFrame, it, BFLD, VOLT, RED } from './scenery.js';
+import { paints, sym, sub, halo, num, clamp, plotFrame, it, BFLD, VOLT, RED } from './scenery.js';
+import { legend } from './recplot.js';
 
-const MU = 2e-23, XMAX = 5, NC = 6, NR = 6;
+const MU = 2e-23, XMAX = 5, XZ = 0.5, NC = 12, NR = 6, INK = '#1a1a1a';
 const $ = id => document.getElementById(id);
 const par = () => ({ B: +$('B').value, T: +$('T').value });
 const xOf = p => MU * p.B / (KB * p.T);
-const dragG = dragger($('graphs'));
-let S = null, G = null, seed = 12345;
+let S = null, G = null, seed = 12345, acc = 0, nAvg = 0, tAvg = 0, recs = [];
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 // 쌍극자 방향(단위 벡터). y가 B_ext 쪽(위)이다.
 let dip = [];
 function scatter() { dip = Array.from({ length: NC * NR }, () => { const u = 2 * rnd() - 1, f = 2 * Math.PI * rnd(), s = Math.sqrt(1 - u * u); return [s * Math.cos(f), u, s * Math.sin(f)]; }); }
-function settle() { const x = xOf(par()); dip = dip.map(() => { const u = sampleCos(x, rnd()), f = 2 * Math.PI * rnd(), s = Math.sqrt(Math.max(0, 1 - u * u)); return [s * Math.cos(f), u, s * Math.sin(f)]; }); }
-scatter(); settle();
+scatter();
+const snap = () => dip.reduce((a, d) => a + d[1], 0) / dip.length;   // cos θ의 평균(지금 한 순간)
+function restartAvg() { acc = snap(); nAvg = 1; tAvg = 0; }
+const Mavg = () => acc / nAvg;
+burn(); restartAvg();
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h / 330, w / 560), 0.85, 1.6), q = Math.sqrt(K);
@@ -32,7 +37,7 @@ stage($('scene'), k => {
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg)' });
   const card = document.querySelector('.readout'), cardR = card.offsetLeft + card.offsetWidth, cardB = card.offsetTop + card.offsetHeight;
   // 자극(위 S, 아래 N), 그 사이 시료, 오른쪽 온도계. 좁은 화면에서는 카드 오른쪽 대신 카드 아래에 둔다
-  const narrow = cardR > 0.45 * w;
+  const narrow = true;   // 시료를 넓게 쓰려고 늘 카드 아래에 둔다
   const X0 = narrow ? 14 * K : Math.max(cardR + 30 * K, 0.22 * w), X1 = w - 96 * K, ph = 34 * K, Y0 = narrow ? cardB + 10 * K : 14 * K, Y1 = h - 14 * K;
   for (const [y, name] of [[Y0, 'S'], [Y1 - ph, 'N']]) {
     el('rect', { x: X0, y, width: X1 - X0, height: ph, rx: 5, fill: 'url(#pole)', stroke: '#2f363d', 'stroke-width': 1.5 });
@@ -65,17 +70,21 @@ stage($('scene'), k => {
   drawField(); draw();
 });
 stage($('graphs'), k => {
-  const P = plotFrame(k, { x: 0, y: 0, w: k.w, h: k.h, xr: [0, XMAX], yr: [0, 1.1], yticks: [0, 0.25, 0.5, 0.75, 1], xname: `${it('B')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">ext</tspan>/${it('T')} (T/K)`, yname: `${it('M')}/${it('M')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">max</tspan>`, color: VOLT, grid: true });
-  const el = k.el, c = curieOverMmax(MU), pts = [];
-  for (let j = 0; j <= 300; j++) { const x = XMAX * j / 300; pts.push(`${P.gx(x).toFixed(1)},${P.gy(magnetization(MU, x, 1)).toFixed(1)}`); }
-  el('line', { x1: P.L, x2: P.R, y1: P.gy(1), y2: P.gy(1), stroke: '#1a1a1a', 'stroke-width': 1.3, 'stroke-dasharray': '2 4' }, P.g);
-  el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(1.1 / c), y2: P.gy(1.1), stroke: '#1a1a1a', 'stroke-width': 1.6, 'stroke-dasharray': '7 5' }, P.g);
-  el('polyline', { points: pts.join(' '), fill: 'none', stroke: VOLT, 'stroke-width': 2.8 }, P.g);
-  P.frame();
-  halo(el('text', { x: P.gx(1.6), y: P.gy(0.86), 'font-size': 14, fill: '#1a1a1a' })).textContent = '퀴리 법칙';
-  halo(el('text', { x: P.R - 6, y: P.gy(1) - 7, 'font-size': 14, fill: '#1a1a1a', 'text-anchor': 'end' })).textContent = '포화';
-  G = { k, P, guide: el('path', { fill: 'none', stroke: RED, 'stroke-width': 1.2, 'stroke-dasharray': '3 4' }), dot: el('circle', { r: 8, fill: RED, stroke: '#ffffff', 'stroke-width': 2.5 }) };
-  dragG(G.dot, x => setSlider($('B'), clamp(P.vx(x), 0, XMAX) * par().T));
+  const el = k.el, c = curieOverMmax(MU), h1 = Math.round(0.4 * k.h);
+  const xn = `${it('B')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">ext</tspan>/${it('T')} (T/K)`, yn = `잰 ${it('M')}/${it('M')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">max</tspan>`;
+  const panel = (y, h, xm, ym, yt) => {
+    const P = plotFrame(k, { x: 0, y, w: k.w, h, xr: [0, xm], yr: [0, ym], yticks: yt, xname: xn, yname: yn, color: VOLT, grid: true });
+    const pts = [];
+    for (let j = 0; j <= 300; j++) { const x = xm * j / 300; pts.push(`${P.gx(x).toFixed(1)},${P.gy(magnetization(MU, x, 1)).toFixed(1)}`); }
+    el('line', { x1: P.L, x2: P.R, y1: P.gy(1), y2: P.gy(1), stroke: INK, 'stroke-width': 1.3, 'stroke-dasharray': '2 4' }, P.g);
+    el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(Math.min(xm, 1.1 / c)), y2: P.gy(Math.min(xm, 1.1 / c) * c), stroke: RED, 'stroke-width': 1.8, 'stroke-dasharray': '7 5' }, P.g);
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: VOLT, 'stroke-width': 2.2, 'stroke-dasharray': '3 3' }, P.g);
+    P.frame();
+    return { P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: RED, 'stroke-width': 2.6 }) };
+  };
+  G = { k, big: panel(h1 + 6, k.h - h1 - 6, XMAX, 1.1, [0, 0.25, 0.5, 0.75, 1]), zoom: panel(0, h1, XZ, 0.3, [0, 0.1, 0.2, 0.3]) };
+  const P = G.big.P;
+  legend(k, P.R - 250, P.B - 120, [{ color: RED, dash: '7 5', text: '퀴리 법칙 (32.7.2)' }, { color: VOLT, dash: '3 3', text: `${it('L')}(${it('x')}) = coth ${it('x')} − 1/${it('x')}` }, { color: INK, dash: '2 4', text: '포화 1' }, { dot: true, color: INK, text: '기록' }], { width: 240 });
   draw();
 });
 
@@ -96,7 +105,7 @@ function drawField() {
 
 function draw() {
   if (!S) return;
-  const p = par(), m = magnetization(MU, p.B, p.T), { set, K, thermo } = S;
+  const p = par(), { set, K, thermo } = S;
   // 쌍극자 화살표(종이 면에 비친 모습). 몸통 폭과 머리 크기는 칸 크기에 비례
   S.cells.forEach((c, j) => {
     const [vx, vy, vz] = dip[j], L = c.L * (0.85 + 0.15 * vz), ex = vx * L, ey = -vy * L, len = Math.hypot(ex, ey);
@@ -109,30 +118,35 @@ function draw() {
   });
   const fT = Math.log10(p.T) / Math.log10(300), top = thermo.ty1 - (thermo.ty1 - thermo.ty0 - 6 * K) * fT;
   set(thermo.fill, { y: top, height: thermo.ty1 + 6 * K - top });
-  if (G) {
-    const { P, k } = G, xv = p.B / p.T, cx = P.gx(Math.min(xv, XMAX)), cy = P.gy(m);
-    k.set(G.dot, { cx, cy });
-    G.guide.setAttribute('d', `M${P.L},${cy} H${cx} V${P.B}`);
+  if (G) for (const g of [G.big, G.zoom]) {
+    const { P } = g, xv = p.B / p.T;
+    g.dots.replaceChildren();
+    for (const r of recs) G.k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.M), r: 4.5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 }, g.dots);
+    const inside = xv <= P.vx(P.R) * 1.0001;
+    g.now.style.display = inside ? '' : 'none';
+    G.k.set(g.now, { cx: P.gx(Math.min(xv, XMAX)), cy: P.gy(clamp(Mavg(), -0.05, 1.1)) });
   }
   $('xval').innerHTML = tex(`B_{ext}/T = ${num(p.B / p.T)}\\ \\mathrm{T/K}`);
-  $('Mval').innerHTML = tex(`\\textcolor{#840025}{M/M_{max} = ${num(m)}}`);
+  $('Mval').innerHTML = tex(`\\textcolor{#840025}{M/M_{max} = ${num(Mavg())}}`);
+  $('aval').innerHTML = tex(`\\text{평균한 시간 } ${num(tAvg)}\\ \\mathrm{s}`);
   $('Bval').innerHTML = tex(`${p.B.toFixed(2)}\\ \\mathrm{T}`);
   $('Tval').innerHTML = tex(`${p.T}\\ \\mathrm{K}`);
 }
 
 // 메트로폴리스 걸음. 한 프레임에 쌍극자마다 몇 번 작은 회전을 시도한다. 흔들림 폭은 온도가 높을수록 크다.
-function jiggle(dt) {
-  const x = xOf(par()), tries = Math.max(1, Math.round(dt * 60 * 3)), amp = 0.25 + 0.35 * Math.log10(par().T) / Math.log10(300);
-  for (const d of dip) for (let n = 0; n < tries; n++) {
-    let [a, b, c] = d;
-    const r1 = (2 * rnd() - 1) * amp, r2 = (2 * rnd() - 1) * amp, r3 = (2 * rnd() - 1) * amp;
-    let na = a + r2 * c - r3 * b, nb = b + r3 * a - r1 * c, nc = c + r1 * b - r2 * a;   // 작은 회전(근사) 뒤 길이 1로
-    const l = Math.hypot(na, nb, nc); na /= l; nb /= l; nc /= l;
-    if (nb >= b || rnd() < Math.exp(x * (nb - b))) { d[0] = na; d[1] = nb; d[2] = nc; }
-  }
+function jiggle(dt, n) {
+  const tries = n ?? Math.max(1, Math.round(dt * 60 * 3)), amp = 0.25 + 0.35 * Math.log10(par().T) / Math.log10(300);
+  metropolis(dip, xOf(par()), tries, amp, rnd);
 }
-const ck = clock({ step(dt) { jiggle(dt); draw(); return true; }, reset() { seed = 12345; scatter(); settle(); draw(); } });
-// 멈춘 채로 값을 바꾸면 쌍극자를 새 값의 고른 상태로 다시 놓는다(재생 중이면 흔들리며 따라간다).
-$('B').addEventListener('input', () => { if (!ck.running) settle(); drawField(); draw(); });
-$('T').addEventListener('input', () => { if (!ck.running) settle(); draw(); });
+// 새 값에 맞추는 흔들기(재생과 같은 규칙을 화면 없이 200번)
+function burn() { jiggle(0, 200); }
+const ck = clock({ step(dt) { jiggle(dt); acc += snap(); nAvg++; tAvg += dt; draw(); return true; }, reset() { seed = 12345; recs = []; scatter(); burn(); restartAvg(); draw(); } });
+// 값을 바꾸면 메트로폴리스 걸음 200번으로 새 값에 맞게 흔든 뒤 평균을 새로 시작한다
+$('B').addEventListener('input', () => { burn(); restartAvg(); drawField(); draw(); });
+$('T').addEventListener('input', () => { burn(); restartAvg(); draw(); });
+$('rec').addEventListener('click', () => {
+  const p = par(), r = { x: p.B / p.T, M: Mavg(), B: p.B, T: p.T }, last = recs[recs.length - 1];
+  if (last && last.B === r.B && last.T === r.T && last.M === r.M) return;
+  recs.push(r); if (recs.length > 60) recs.shift(); draw();
+});
 draw();

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 #ival { display: inline-block; min-width: 4.6em; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } }
 </style>
 </head>
@@ -16,14 +17,18 @@
 <div class="sim-head">
 <a class="back" href="straight-wire.html">← 직선 도선의 자기장</a>
 <h1>직선 도선의 자기장 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{B = \dfrac{\mu_0 i}{2\pi R}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{B = \dfrac{\mu_0 i}{2\pi R}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span> (29.1.4)</span></div>
 <p class="next"><a href="parallel-currents.html">다음 → 평행 전류 사이의 힘</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 긴 구리 도선의 단면과 둘레의 동심원 자기장선, 끌어 옮기는 나침반 측정점과 그 점의 자기장 B 화살표, 도선까지의 수직 거리 R" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 긴 구리 도선의 단면과 둘레의 동심원 자기장선, 끌어 옮기는 나침반 자기장 측정기와 그 점의 알짜 자기장 B 화살표, 도선까지의 수직 거리 R" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Rval"></div><div class="read" id="Bval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="i">전류 <span data-tex="i"></span> <input type="range" id="i" min="-10" max="10" step="0.5" value="5"> <span class="read" id="ival"></span></label>
+<label for="axis">가로축 <select id="axis"><option value="R" selected>R</option><option value="inv">1/R</option></select></label>
+<label for="earth"><input type="checkbox" id="earth"> 지구 자기장 <span data-tex="B_E = 30.0\ \mu\mathrm{T}"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 거리 R(또는 1/R)과 측정기로 잰 자기장 B 점, 기준선 μ0 i/2πR (29.1.4)"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="straight-wire.js"></script>

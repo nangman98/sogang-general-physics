@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HEV, ME, U, photonEnergy, kmax, vstop, cutoff, current, comptonWavelength, shift, compton, momentum, deBroglie, fringe, prob, bOf, transmission } from './quantum.js';
+import { HEV, ME, U, photonEnergy, kmax, vstop, cutoff, current, comptonWavelength, shift, compton, momentum, deBroglie, fringe, prob, bOf, transmission , scatterLambda, graphitePhoton, CARBON } from './quantum.js';
 
 const rel = (x, y, e = 2e-3) => assert.ok(Math.abs(x - y) <= e * Math.abs(y), `${x} vs ${y}`);
 const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
@@ -79,4 +79,18 @@ test('barrier wave function for the |psi|^2 picture (Fig. 38.9.3)', async () => 
   }
   // thick barrier: exact T approaches 16 (E/Ub)(1 - E/Ub) e^{-2bL}; for 6.8, 5.1 eV, L = 750 pm: 16 x 0.75 x 0.25 x 4.5e-5 = 1.35e-4
   rel(barrier(6.8, 5.1, 7.5e-10).t2, 16 * 0.75 * 0.25 * transmission(6.8, 5.1, 7.5e-10), 2e-3);
+});
+
+test('Compton wavelength found from energy and momentum conservation only (38.3.2-38.3.5)', () => {
+  // Mo K-alpha 71.1 pm on a loose electron: phi = 90 deg -> 73.526 pm, 180 deg -> 75.952 pm, 0 -> 71.1 pm (same numbers as 38.3.5)
+  rel(scatterLambda(71.1e-12, Math.PI / 2, ME), 73.526e-12, 1e-5);
+  rel(scatterLambda(71.1e-12, Math.PI, ME), 75.952e-12, 1e-5);
+  rel(scatterLambda(71.1e-12, 0, ME), 71.1e-12, 1e-9);
+  // shift does not depend on the incoming wavelength: Cu K-alpha 154.1 pm at 90 deg -> 156.526 pm, Ag K-alpha 56.1 pm at 135 deg -> 56.1 + 2.4259(1 + 0.70711) = 60.241 pm
+  rel(scatterLambda(154.1e-12, Math.PI / 2, ME), 156.526e-12, 1e-5);
+  rel(scatterLambda(56.1e-12, 3 * Math.PI / 4, ME), 60.2413e-12, 1e-5);
+  // carbon atom (whole atom recoils): shift at 90 deg = h/(Mc) = 6.63e-34/(1.99e-26 x 3e8) = 1.1106e-16 m, tiny
+  rel(scatterLambda(71.1e-12, Math.PI / 2, CARBON) - 71.1e-12, 1.1106e-16, 1e-2);
+  // with no spread and only loose electrons the graphite photon equals the conservation result
+  rel(graphitePhoton(71.1e-12, Math.PI / 2, Math.random, { pFree: 1, sFree: 0, sInst: 0 }), 73.526e-12, 1e-5);
 });

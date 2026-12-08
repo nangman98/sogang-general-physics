@@ -67,3 +67,31 @@ test('three significant figures', () => {
   assert.equal(sigText(-1.2e-5), '−1.20×10⁻⁵');
   assert.equal(sigText(44.25), '44.3');
 });
+
+test('25-1 C = q/V from the two meters, record axes (25.2.7)', () => {
+  // 전하계 q와 전압계 V로 구한 C. 기본값 A = 200 cm², d = 4 mm, V = 12 V: q = 0.531 nC, C = 44.3 pF
+  const a = plates({ A: 0.02, d: 0.004, Vb: 12, connected: true });
+  near(a.q, 5.31e-10); near(a.q / a.V, 4.425e-11);
+  // 끝값 A = 50 cm², d = 10 mm, V = 0.5 V: q = 2.21 pC, C = 4.43 pF
+  const b = plates({ A: 0.005, d: 0.01, Vb: 0.5, connected: true });
+  near(b.q, 2.2125e-12); near(b.q / b.V, 4.425e-12);
+  // A/d 축에서 기울기는 ε0: A/d = 80 m(400 cm², 0.5 mm)이면 C = 708 pF
+  const c = plates({ A: 0.04, d: 0.0005, Vb: 24, connected: true });
+  near(c.q / c.V / 80, 8.85e-12);
+});
+
+test('25-2 C_eq = (charge from the battery)/V (25.3.1, 25.3.2)', () => {
+  const uF = 1e-6, qBat = (Cs, V, mode) => { const n = network(Cs, V, mode); return mode === 'parallel' ? n.q.reduce((s, q) => s + q, 0) : n.q[0]; };
+  // 병렬 2, 4, 6 μF, 12 V: 전지가 내보낸 전하 144 μC, q/V = 12.0 μF, 전압계는 모두 12 V
+  near(qBat([2 * uF, 4 * uF, 6 * uF], 12, 'parallel'), 144e-6);
+  near(qBat([2 * uF, 4 * uF, 6 * uF], 12, 'parallel') / 12, 12e-6);
+  // 직렬 2, 4, 6 μF, 12 V: 13.1 μC, q/V = 1.09 μF, 전하계는 모두 13.1 μC, 전압계 6.55, 3.27, 2.18 V
+  const s = network([2 * uF, 4 * uF, 6 * uF], 12, 'series');
+  near(qBat([2 * uF, 4 * uF, 6 * uF], 12, 'series'), 13.090909e-6, 1e-7);
+  assert.ok(s.q.every(q => Math.abs(q - s.q[0]) < 1e-15));
+  near(s.V[0], 6.5454545, 1e-7);
+  // 끝값: 직렬 1, 10, 10 μF, 24 V → 1/(1 + 0.1 + 0.1) = 0.8333 μF, 20.0 μC
+  near(qBat([uF, 10 * uF, 10 * uF], 24, 'series') / 24, 0.83333333e-6, 1e-7);
+  // 끝값: 병렬 10, 10, 10 μF, 0.5 V → 30 μF, 15 μC
+  near(qBat([10 * uF, 10 * uF, 10 * uF], 0.5, 'parallel'), 15e-6);
+});

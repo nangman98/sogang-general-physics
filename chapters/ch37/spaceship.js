@@ -1,31 +1,37 @@
-// 37장 "길이 수축" 시뮬레이션(공용 틀 core/simshell.js). 교재 그림 37.2.2처럼 점 A의 관찰자 옆을 고유 길이 L0인 우주선이 상대 속력 v로 지나간다.
-// 관찰자 기준틀에서는 우주선이 오른쪽으로 가고 운동 방향 길이만 L = L0/γ (37.2.1)로 짧다(높이는 그대로, 그림을 가로로만 줄인다).
-// 앞 B와 뒤 C가 A를 지나는 두 사건은 A에서 일어나므로 A가 잰 간격이 고유 시간 Δt0 = L/v다 (37.2.3).
-// 우주선 기준틀에서는 우주선이 고유 길이 L0로 멈춰 있고 A가 왼쪽으로 지나간다. 이 기준틀에서 잰 간격은 Δt = L0/v (37.2.2)다.
-// 별은 관찰자 기준틀에 멈춰 있고 아래 자는 보고 있는 기준틀에 멈춰 있다.
-// 화면 배율은 고유 길이가 장면 폭의 0.5가 되도록 L0에 따라 정한다. 화면 속력은 β에 비례하고(빛이면 장면 폭을 2.2 s에 지난다) 한 번 지나가면 되풀이한다.
-// B나 C가 A를 지나는 순간 A 둘레가 잠깐 밝아진다.
-import { gamma, contract, passTimes } from './relativity.js';
+// 37장 "길이 수축" 시뮬레이션(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
+//   "움직이는 물체의 길이는 두 끝 자리를 같은 시각에 표시해야 재지고, 그렇게 잰 길이는 L0/γ다."
+// 관찰자 기준틀에서 고유 길이 L0인 우주선이 속력 v로 점 A의 관찰자 옆을 지나간다. 땅의 자를 따라 시계를 맞춘 표시기들이 있고
+// 시계들은 모두 같은 시각을 보인다. 학생이 "동시에 표시"를 누르면 그 시각에 우주선 앞 B와 뒤 C 아래의 표시기가 자에 자국을 찍는다.
+// 자국 사이 거리가 관찰자 기준틀에서 잰 길이 L이다. 앞의 자리는 식 (37.2.1)이 아니라 우주선 기준틀의 앞(x′ = L0)을 로런츠 변환해 구한다
+// (relativity.js shipEnds). A의 시계는 B와 C가 A를 지나는 두 순간을 찍어 그 간격 Δt0(A의 고유 시간)로 vΔt0도 잰다.
+// "뒤 끝은 0.2 µs 늦게 표시"를 켜면 뒤 자국을 0.2 µs 늦게 찍어 동시가 아닌 표시로 잰 길이가 틀리는 것을 본다.
+// "기록"은 (β, L/L0)를 오른쪽 그래프에 찍고 1/γ = √(1 − β²) (37.2.1) 곡선을 기준선으로 겹친다. ↺는 자국과 기록을 지운다.
+import { gamma, C, shipEnds, passA } from './relativity.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
 import { stage, clock, bigArrow, stepOf } from '../../core/simshell.js';
-import { clamp, halo, it, sub, text, cardBox, texNum, SERIF } from './scenery.js';
+import { clamp, halo, it, sub, text, cardBox, texNum, plotFrame, qname, SERIF } from './scenery.js';
 
-const CROSS = 2.2;   // 빛이 장면 폭을 지나는 화면 시간(s, 1배속)
+const CROSS = 2.2, LATE = 0.2e-6;   // 빛이 장면 폭을 지나는 화면 시간(s, 1배속), 늦게 찍는 시간(s)
+const PINK = '#CC79A7';
 const $ = id => document.getElementById(id);
-const beta = () => Number($('beta').value), L0 = () => Number($('L0').value), ship = () => $('frame').value === 'ship';
-let s = 0, S = null;   // s 지금까지 움직인 화면 거리(px)
+const beta = () => Number($('beta').value), L0 = () => Number($('L0').value), late = () => $('late').checked;
+let s = 0, S = null, G = null, mark = null, recs = [];   // s 지금까지 움직인 화면 거리(px), mark 찍은 자국 { back, front, t, late }
 let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const STARS = Array.from({ length: 140 }, () => [rnd(), rnd(), 0.4 + 1.4 * rnd() ** 3, 0.35 + 0.6 * rnd()]);
+// 관찰자 시각(s). 화면 거리 s를 화면 속력으로 나눠 물리 시각으로 바꾼다. 뒤 C는 t = 0에 x0(m)에 있다.
+const tNow = () => (S ? (s % S.span) / S.px / (beta() * C) : 0);
+const ends = t => shipEnds(t, L0(), beta(), S?.x0 ?? 0);
 
-// 읽기 카드. 장면을 짓기 전에 채워 카드 크기를 잰다.
 function reads() {
-  const b = beta(), sh = ship();
-  const L = contract(L0(), b), pt = passTimes(L0(), b);
-  $('Lval').innerHTML = tex(`\\textcolor{#840025}{L = ${texNum(L)}\\ \\mathrm{m}}`);
-  $('gval').innerHTML = tex(`\\gamma = ${texNum(gamma(b))}`);
-  $('tval').innerHTML = tex(sh ? `\\Delta t = ${texNum(pt.ship * 1e6)}\\ \\mathrm{\\mu s}` : `\\Delta t_0 = ${texNum(pt.observer * 1e6)}\\ \\mathrm{\\mu s}`);
+  const b = beta(), t = tNow();
+  const L = mark ? mark.front - mark.back : null;
+  $('Lval').innerHTML = `자국 간격 ${tex(`\\textcolor{#840025}{L = ${L === null ? '\\ldots' : texNum(L)}\\ \\mathrm{m}}`)}`;
+  let pa = null; if (S) { const p = passA(L0(), b, S.x0); if (t >= p.back) pa = p.back - p.front; }
+  $('tval').innerHTML = `A의 시계 ${tex(`v\\Delta t_0 = ${pa === null ? '\\ldots' : texNum(b * C * pa)}\\ \\mathrm{m}`)}`;
+  $('rval').innerHTML = tex(`L/L_0 = ${L === null ? '\\ldots' : texNum(L / L0())}`);
   $('bval').innerHTML = tex(fmt(b, 2));
   $('L0val').innerHTML = tex(`${L0()}\\ \\mathrm{m}`);
+  $('rec').disabled = !mark;
 }
 reads();
 
@@ -41,30 +47,53 @@ stage($('scene'), k => {
     <radialGradient id="flash"><stop offset="0" stop-color="#F0E442" stop-opacity="0.95"/><stop offset="1" stop-color="#F0E442" stop-opacity="0"/></radialGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#space)' });
   const stars = el('g');
-  const top = card.b + 8;   // 길이 표시 줄이 읽기 카드 아래에 오게 한다
-  // 세로 배치. 길이 표시 줄, 우주선, 화살표 줄, A(표지), 자
-  const rulerY = h - 34 * q, aY = rulerY - 40 * q, arrowY = aY - 46 * q;
-  const H = clamp((arrowY - 26 * q - top - 50 * q) * 0.9, 40, 120 * q), shipY = arrowY - 26 * q - H / 2, dimY = Math.max(top + 24 * q, shipY - H / 2 - 22 * q);
-  S = { el, w, h, q, stars, rulerY, aY, arrowY, shipY, H, dimY, card };
-  S.ruler = el('g'); S.dim = el('g');
+  for (const [x, y, r, o] of STARS) el('circle', { cx: x * w, cy: y * h, r, fill: '#ffffff', opacity: o }, stars);
+  const top = card.b + 8;
+  const rulerY = h - 30 * q, markY = rulerY - 54 * q, aY = markY - 34 * q, arrowY = aY - 40 * q;
+  const H = clamp((arrowY - 22 * q - top) * 0.75, 36, 110 * q), shipY = arrowY - 22 * q - H / 2;
+  S = { el, k, w, h, q, rulerY, markY, aY, arrowY, shipY, H, card };
+  S.ground = el('rect', { x: 0, y: markY - 8 * q, width: w, height: h - markY + 8 * q, fill: '#2a3442', opacity: 0.85 });
+  S.ruler = el('g'); S.marks = el('g'); S.clocks = el('g');
   S.shipG = el('g'); S.body = el('g', {}, S.shipG);
   S.flash = el('circle', { r: 26 * q, fill: 'url(#flash)', opacity: 0 });
   S.A = el('g');
-  el('line', { x1: 0, y1: -H - 70 * q, x2: 0, y2: 10 * q, stroke: '#ffffff', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: 0.45 }, S.A);
-  el('rect', { x: -4 * q, y: 0, width: 8 * q, height: rulerY - aY, fill: '#8d98a3' }, S.A);
+  el('line', { x1: 0, y1: -H - 50 * q, x2: 0, y2: 10 * q, stroke: '#ffffff', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: 0.45 }, S.A);
+  el('rect', { x: -4 * q, y: 0, width: 8 * q, height: markY - aY - 8 * q, fill: '#8d98a3' }, S.A);
   el('circle', { cx: 0, cy: 0, r: 11 * q, fill: 'url(#beacon)', stroke: '#000000', 'stroke-width': 1.2 }, S.A);
   el('circle', { cx: 0, cy: 0, r: 3.5 * q, fill: '#F0E442', stroke: '#000000', 'stroke-width': 1 }, S.A);
-  S.Alab = halo(text(el, it('A'), { x: 16 * q, y: 7 * q, 'font-size': 20 * q, 'font-weight': 700, fill: '#ffffff' }, S.A), 0);
-  S.Alab.setAttribute('stroke', 'none');
+  text(el, it('A'), { x: 16 * q, y: 7 * q, 'font-size': 20 * q, 'font-weight': 700, fill: '#ffffff' }, S.A);
   S.labB = text(el, it('B'), { 'font-size': 20 * q, 'font-weight': 700, fill: '#ffffff', 'text-anchor': 'start' });
   S.labC = text(el, it('C'), { 'font-size': 20 * q, 'font-weight': 700, fill: '#ffffff', 'text-anchor': 'end' });
   S.arr = bigArrow(k, '#56B4E9', { bw: 7 * q, hl: 16 * q, hw: 20 * q });
   S.arr.g.setAttribute('stroke', '#000000'); S.arr.g.setAttribute('stroke-width', 1.2);
   S.vlab = text(el, it('v'), { 'font-size': 21 * q, 'font-weight': 700, fill: '#ffffff', 'text-anchor': 'middle' });
-  for (const [x, y, r, o] of STARS) el('circle', { cx: x * w, cy: y * h, r, fill: '#ffffff', opacity: o }, stars);
-  S.starsW = w;
   build();
 });
+
+// 기록 그래프. 가로 β, 세로 L/L0, 1/γ 곡선
+stage($('graphs'), k => {
+  const { el, w, h } = k;
+  const P = plotFrame(k, { x: 0, y: 30, w, h: h - 30, xr: [0, 1], yr: [0, 1.2], xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2],
+    xname: qname('β'), yname: `${qname('L')}/${qname('L')}<tspan baseline-shift="sub" font-size="0.7em">0</tspan>` });
+  const pts = [];
+  for (let i = 0; i <= 400; i++) { const b = i / 400; pts.push(`${P.gx(b).toFixed(1)},${P.gy(Math.sqrt(1 - b * b)).toFixed(1)}`); }
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, P.g);
+  G = { k, P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: PINK, 'stroke-width': 2.5 }, P.g) };
+  P.frame();
+  const lg = (x, y, mk, txt) => { mk(x, y); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
+  lg(P.L + 18, P.B - 64, (x, y) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }), `1/${it('γ')} = √(1 − ${it('β')}²) (37.2.1)`);
+  lg(P.L + 18, P.B - 40, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
+  lg(P.L + 18, P.B - 16, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: PINK, 'stroke-width': 2.5 }), '지금 잰 값');
+  drawGraph();
+});
+function drawGraph() {
+  if (!G) return;
+  const { k, P } = G;
+  G.dots.replaceChildren();
+  for (const r of recs) k.el('circle', { cx: P.gx(r.b), cy: P.gy(r.r), r: 5, fill: r.late ? '#ffffff' : COLOR.ink, stroke: COLOR.ink, 'stroke-width': 1.5 }, G.dots);
+  G.now.style.display = mark ? '' : 'none';
+  if (mark) k.set(G.now, { cx: P.gx(beta()), cy: P.gy((mark.front - mark.back) / L0()) });
+}
 
 // 우주선 그림. 고유 길이 Lp(px), 높이 H. (0, 0)이 뒤 C의 가운데이고 앞 B가 x = Lp다. 가로 배율로 줄일 때 선 굵기는 그대로 둔다.
 function drawShip(Lp) {
@@ -83,71 +112,90 @@ function drawShip(Lp) {
   e('path', { d: `M${Lp - 0.85 * nose},${-0.45 * r} C${Lp - 0.4 * nose},${-0.42 * r} ${Lp - 0.15 * nose},${-0.2 * r} ${Lp - 0.1 * nose},${-0.08 * r} L${Lp - 0.85 * nose},${-0.08 * r} Z`, fill: 'url(#pane)', stroke: '#1c2733', 'stroke-width': 1, ...ns });
 }
 
-// L0, β, 기준틀이 바뀌면 배율, 자, 길이 표시를 다시 만든다.
+// L0, β가 바뀌면 배율과 자를 다시 만들고 자국을 지운다. 화면 배율은 고유 길이가 장면 폭의 0.45가 되게 L0에 따라 정한다.
 function build() {
   if (!S) return;
-  const { el, w, q } = S, b = beta(), L = contract(L0(), b), sh = ship();
-  S.px = 0.5 * w / L0();   // m당 px
-  S.Lp = L0() * S.px; S.Ld = (sh ? L0() : L) * S.px;
+  const { el, w, q } = S, b = beta(), g = gamma(b);
+  S.px = 0.45 * w / L0();   // m당 px
+  S.Lp = L0() * S.px; S.Ld = S.Lp / g;
   drawShip(S.Lp);
-  S.body.setAttribute('transform', `scale(${(S.Ld / S.Lp).toFixed(4)},1)`);
-  // 자: 보고 있는 기준틀에 멈춰 있다. 0을 장면 가운데에 두고 1·2·5 간격 눈금
+  S.body.setAttribute('transform', `scale(${(1 / g).toFixed(4)},1)`);
+  S.span = w + S.Ld + 80 * q;
+  S.x0 = (-S.Ld - 40 * q - w / 2) / S.px;   // t = 0에 뒤 C의 자리(m, A가 0)
+  // 자(관찰자 기준틀). A가 0
   S.ruler.replaceChildren();
   el('line', { x1: 0, y1: S.rulerY, x2: w, y2: S.rulerY, stroke: '#cfd8e1', 'stroke-width': 1.5 }, S.ruler);
-  const half = w / 2 / S.px, st = stepOf(0, half);
-  for (let m = -Math.floor(half / st) * st; m <= half + 1e-9; m += st) {
-    const X = w / 2 + m * S.px;
-    el('line', { x1: X, y1: S.rulerY, x2: X, y2: S.rulerY + 7 * q, stroke: '#cfd8e1', 'stroke-width': 1.5 }, S.ruler);
-    if (X > 20 && X < w - 50 * q) el('text', { x: X, y: S.rulerY + 22 * q, 'text-anchor': 'middle', 'font-size': 13 * q, fill: '#cfd8e1' }, S.ruler).textContent = String(m).replace('-', '−');
+  const half = w / 2 / S.px, st = stepOf(0, half / 2);
+  for (let m = -Math.floor(half / st) * st; m <= half + 1e-9; m += st / 5) {
+    const X = w / 2 + m * S.px, big = Math.abs(m / st - Math.round(m / st)) < 1e-6;
+    el('line', { x1: X, y1: S.rulerY, x2: X, y2: S.rulerY - (big ? 9 : 4) * q, stroke: '#cfd8e1', 'stroke-width': big ? 1.5 : 1 }, S.ruler);
+    if (big && X > 20 && X < w - 50 * q) el('text', { x: X, y: S.rulerY + 17 * q, 'text-anchor': 'middle', 'font-size': 12 * q, fill: '#cfd8e1' }, S.ruler).textContent = String(Math.round(m)).replace('-', '−');
   }
-  text(el, `${it('x')} (m)`, { x: w - 10, y: S.rulerY + 22 * q, 'text-anchor': 'end', 'font-size': 15 * q, fill: '#ffffff' }, S.ruler);
-  // 길이 표시(우주선 위 양끝 화살표)
-  S.dim.replaceChildren();
-  S.dimLine = el('line', { y1: S.dimY, y2: S.dimY, stroke: '#ffffff', 'stroke-width': 1.5, 'marker-start': 'url(#dimh)', 'marker-end': 'url(#dimh)' }, S.dim);
-  if (!document.getElementById('dimh')) el('defs', {}, S.dim).innerHTML = `<marker id="dimh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ffffff"/></marker>`;
-  S.dimTicks = [0, 1].map(() => el('line', { y1: S.dimY - 7 * q, y2: S.shipY - 0.3 * S.H, stroke: '#ffffff', 'stroke-width': 1, opacity: 0.6 }, S.dim));
-  S.dimLab = halo(text(el, sh ? sub(it('L'), '0') : it('L'), { y: S.dimY - 8 * q, 'text-anchor': 'middle', 'font-size': 20 * q, 'font-weight': 700, fill: '#ffffff' }, S.dim), 0);
-  S.dimLab.setAttribute('stroke', 'none');
-  // 처음 자리. 관찰자 기준틀은 앞 B가 A보다 장면 폭 0.1만큼 왼쪽, 우주선 기준틀은 A가 B보다 그만큼 오른쪽
-  S.s0 = sh ? w / 2 - S.Ld / 2 - 0.1 * w + 40 * q : 0.4 * w + 40 * q;
-  s = S.s0; draw();
+  text(el, `${it('x')} (m)`, { x: w - 10, y: S.rulerY + 17 * q, 'text-anchor': 'end', 'font-size': 14 * q, fill: '#ffffff' }, S.ruler);
+  // 시계를 맞춘 표시기(자 위에 고르게 다섯 개)
+  S.clocks.replaceChildren(); S.clockT = [];
+  for (let i = 0; i < 5; i++) {
+    const X = w * (i + 0.5) / 5;
+    el('rect', { x: X - 30 * q, y: S.markY + 6 * q, width: 60 * q, height: 18 * q, rx: 3, fill: '#11161c', stroke: '#6b7682' }, S.clocks);
+    S.clockT.push(el('text', { x: X, y: S.markY + 19 * q, 'text-anchor': 'middle', 'font-size': 11.5 * q, fill: '#ffffff' }, S.clocks));
+  }
+  mark = null; s = 0; draw();
 }
 
 function draw() {
   if (!S) return;
-  const { w, q, set } = { ...S, set: (e, a) => { for (const [k, v] of Object.entries(a)) e.setAttribute(k, typeof v === 'number' ? v.toFixed(1) : v); } };
-  const b = beta(), sh = ship(), Ld = S.Ld, g = gamma(b), span = w + Ld + 80 * q;
-  const d = s % span;
-  // 관찰자 기준틀: A는 가운데, 우주선 뒤 C가 왼쪽 밖에서 출발. 우주선 기준틀: 우주선 가운데, A가 오른쪽 밖에서 출발.
-  const xC = sh ? (w - Ld) / 2 : -Ld - 40 * q + d, xA = sh ? w + 40 * q - d : w / 2;
+  const { w, q, el, px } = S, set = (e, a) => { for (const [k, v] of Object.entries(a)) e.setAttribute(k, typeof v === 'number' ? v.toFixed(1) : v); };
+  const b = beta(), t = tNow(), E = ends(t), X = x => w / 2 + x * px;
+  const xC = X(E.back), xB = X(E.front), Ld = xB - xC;
   set(S.shipG, { transform: `translate(${xC.toFixed(1)},${S.shipY.toFixed(1)})` });
-  set(S.A, { transform: `translate(${xA.toFixed(1)},${S.aY.toFixed(1)})` });
-  // 별(관찰자 기준틀에 멈춤)
-  const so = sh ? -(s % w) : 0;
-  set(S.stars, { transform: `translate(${so.toFixed(1)},0)` });
-  if (!S.stars2) { S.stars2 = S.stars.cloneNode(true); S.stars.parentNode.insertBefore(S.stars2, S.stars.nextSibling); }
-  set(S.stars2, { transform: `translate(${(so + w).toFixed(1)},0)` });
-  // 앞 B, 뒤 C 이름, 길이 표시
-  set(S.labB, { x: xC + Ld + 8 * q, y: S.shipY + 7 * q });
+  set(S.A, { transform: `translate(${(w / 2).toFixed(1)},${S.aY.toFixed(1)})` });
+  set(S.labB, { x: xB + 8 * q, y: S.shipY + 7 * q });
   set(S.labC, { x: xC - 0.3 * S.H - 4 * q, y: S.shipY + 7 * q });
-  set(S.dimLine, { x1: xC, x2: xC + Ld });
-  S.dimTicks.forEach((t, i) => set(t, { x1: xC + i * Ld, x2: xC + i * Ld }));
-  set(S.dimLab, { x: xC + Ld / 2 });
-  // 화살표: 관찰자 기준틀은 우주선 가운데 아래(오른쪽), 우주선 기준틀은 A 위(왼쪽)
-  const al = 30 * q + 70 * q * b, ax = sh ? xA : xC + Ld / 2;
-  S.arr.set(ax - (sh ? 0 : al / 2), S.arrowY, sh ? ax - al : ax + al / 2, S.arrowY);
-  set(S.vlab, { x: sh ? ax - al - 14 * q : ax + al / 2 + 14 * q, y: S.arrowY + 7 * q });
-  // B나 C가 A를 지날 때 A 둘레가 밝아진다(화면 거리 18 px 안).
-  const near = Math.min(Math.abs(xC + Ld - xA), Math.abs(xC - xA));
-  set(S.flash, { cx: xA, cy: S.aY, opacity: clamp(1 - near / (18 * q), 0, 1).toFixed(2) });
+  const al = 30 * q + 70 * q * b, ax = xC + Ld / 2;
+  S.arr.set(ax - al / 2, S.arrowY, ax + al / 2, S.arrowY);
+  set(S.vlab, { x: ax + al / 2 + 14 * q, y: S.arrowY + 7 * q });
+  const near = Math.min(Math.abs(xB - w / 2), Math.abs(xC - w / 2));
+  set(S.flash, { cx: w / 2, cy: S.aY, opacity: clamp(1 - near / (18 * q), 0, 1).toFixed(2) });
+  for (const c of S.clockT) c.textContent = `${(t * 1e6).toFixed(3)} µs`;
+  // 자국
+  S.marks.replaceChildren();
+  if (mark) {
+    const mb = X(mark.back), mf = X(mark.front);
+    for (const [x, nm] of [[mb, 'C'], [mf, 'B']]) {
+      el('path', { d: `M${x},${S.markY - 6 * q} L${x - 6 * q},${S.markY - 18 * q} H${x + 6 * q} Z`, fill: PINK, stroke: '#000', 'stroke-width': 1 }, S.marks);
+      el('line', { x1: x, y1: S.markY - 6 * q, x2: x, y2: S.rulerY, stroke: PINK, 'stroke-width': 2.5 }, S.marks);
+    }
+    const yd = S.rulerY - 16 * q;
+    el('line', { x1: mb, y1: yd, x2: mf, y2: yd, stroke: '#ffffff', 'stroke-width': 1.3 }, S.marks);
+    const t2 = text(el, it('L'), { x: (mb + mf) / 2, y: yd - 4 * q, 'text-anchor': 'middle', 'font-size': 17 * q, 'font-weight': 700, fill: '#ffffff' }, S.marks);
+    t2.style.display = Math.abs(mf - mb) > 24 * q ? '' : 'none';
+  }
   reads();
+  drawGraph();
 }
 
-function reset() { s = S?.s0 ?? 0; draw(); }
+// 동시에 표시. 지금 시각에 앞뒤 자리를 찍는다(뒤 끝을 늦게 표시하면 뒤는 LATE 뒤 자리).
+function doMark() {
+  markAt(tNow());
+}
+function markAt(t) {
+  const E = ends(t), Eb = late() ? ends(t + LATE) : E;
+  mark = { t, back: Eb.back, front: E.front, late: late() };
+  draw();
+}
+
+function reset() { s = 0; mark = null; draw(); }
 clock({
   step(dt) { s += beta() * S.w / CROSS * dt; draw(); },
-  reset,
+  reset() { recs = []; reset(); },
 });
 for (const id of ['beta', 'L0']) $(id).addEventListener('input', build);
-$('frame').addEventListener('change', build);
+$('mark').addEventListener('click', doMark);
+$('late').addEventListener('change', () => { if (mark) markAt(mark.t); });
+$('rec').addEventListener('click', () => {
+  if (!mark) return;
+  const r = (mark.front - mark.back) / L0(), b = beta();
+  if (recs.some(x => x.b === b && Math.abs(x.r - r) < 1e-9)) return;
+  recs.push({ b, r, late: mark.late }); drawGraph();
+});
 reset();

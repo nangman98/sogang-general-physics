@@ -1,153 +1,220 @@
-// 41장 "점유 상태 밀도" 시뮬레이션. 왼쪽은 고른 금속 덩어리와 그 속 전도 전자(점 개수가 n에 비례), 오른쪽은 상태의 그릇이다.
-// 그릇은 세로가 에너지 E(0–16 eV), 높이 E에서 폭이 상태 밀도 N(E) ∝ √E (41.1.5)에 비례한다. 높이마다 P(E) (41.1.6)만큼 진하게 칠하므로
-// 칠한 넓이가 ∫ N(E) P(E) dE = ∫ N_o(E) dE (41.1.7)에 비례한다. E_F 수면의 손잡이를 끌면 그 E_F에 맞는 n으로 바뀐다.
-// 오른쪽 그래프는 같은 에너지 축의 N(E), P(E), N_o(E)이고 N_o(E) 아래 넓이를 칠했다(교재 그림 41.1.8).
-// E_F는 T = 0에서 칠한 넓이가 n이 되는 값(41.1.8, 41.1.9)이다. 온도를 올려도 E_F는 그대로 두고 P(E)만 바뀐다.
-// 금속의 n(10²⁸ m⁻³)은 원자 하나에 전도 전자 Na 1, Ag 1, Cu 1, Al 3개로 센 값이다(41.1.2–41.1.4).
+// 41장 "점유 상태 밀도" 시뮬레이션(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
+//   "상자 속 허용 상태를 아래부터 채우면 상태 밀도 N(E)는 √E 꼴로 생겨나고, 맨 위 채운 에너지 E_F는 n^{2/3}에 비례해 오른다."
+// 한 변 L = 3.00 nm인 금속 상자에 전자 N개를 붓는다. 허용 상태는 정수 세 개 (n_x, n_y, n_z)이고(주기 경계, solids.js boxStates)
+// 에너지는 E = (h²/2mL²)(n_x² + n_y² + n_z²)이다. 0 K이므로 전자는 에너지가 낮은 상태부터 둘씩(스핀 위·아래) 채운다.
+// 장면 오른쪽은 n_z = 0 단면의 상태 점이다. 채운 상태는 음전하 채움색, 빈 상태는 흰 점이고 맨 위 채운 상태의 에너지 E_F를
+// 반지름 √(E_F/(h²/2mL²))인 점선 원으로 그린다. 전자를 더 부으면 채운 영역이 공처럼 커진다.
+// 위 그래프의 막대는 채운 전자를 0.5 eV 칸으로 세어 부피 L³과 칸 폭으로 나눈 값이라 0 K의 점유 상태 밀도 N_o(E) (41.1.7)다.
+// 교재 식 기준선은 상태 밀도 N(E) (41.1.5, 파랑 점선)와 0 K의 N_o(E) = N(E)P(E) (진한 빨강, E_F는 식 41.1.9)다.
+// "기록"은 (n, E_F)를 아래 그래프에 찍고 식 (41.1.9) 곡선을 겹친다. 가로축을 n^{2/3}로 바꾸면 기록 점이 원점을 지나는 직선에 놓이고
+// 채운 점이 둘 이상이면 그 기울기(교재 0.121h²/m)를 적는다. 금속을 고르면 그 금속의 n (41.1.2–41.1.4)에 맞게 N을 정한다.
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
-import { occupancy, dos, fermiEnergy, densityFromEF, occupiedArea } from './solids.js';
-import { dragger, setSlider, plotFrame, sub, halo, sym, clamp, it, texNum, SERIF } from './scenery.js';
+import { dos, boxStates, topFilled, filledHist, fermi0121 } from './solids.js';
+import { plotFrame, sub, halo, sym, clamp, it, texNum, svgNum } from './scenery.js';
 
-const EMAX = 16, NMAX = 3;   // 에너지 축 끝(eV), N 축 끝(10²⁸ m⁻³ eV⁻¹)
-const METALS = { '2.65': ['나트륨', '#d9dde0', '#a9b0b6'], '5.86': ['은', '#eef0f2', '#a5abb2'], '8.49': ['구리', '#e9a77a', '#8f4a22'], '18.1': ['알루미늄', '#e2e6ea', '#9aa3ab'] };
+const L = 3.00e-9, V = L ** 3, EMAX = 16, BIN = 0.5, NB = EMAX / BIN, NMAX = 3, START = 716;
+const B = boxStates(L, 16.5), RG = 10;   // 단면은 n_x, n_y = −10 … 10
+const RED = COLOR.c, BLUE = COLOR.a, INK = COLOR.ink, QNEG = '#56B4E9';
 const $ = id => document.getElementById(id);
-const n = () => Number($('n').value) * 1e28, T = () => Number($('T').value);
-const drag = dragger($('scene'));
-let S = null, G = null;
-// 전자 점 자리(덩어리 앞면 안의 0–1 좌표). 늘 같은 자리에서 n에 비례한 개수만 보인다.
-const seed = (() => { let a = 11; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647); return Array.from({ length: 80 }, () => [r(), r()]); })();
-const ON = 'normal';
-const EFname = () => sub('E', `<tspan font-style="${ON}">F</tspan>`);
+const Nt = () => Number($('N').value), nOf = N => N / V;
+const FE = '<tspan font-style="normal">F</tspan>';
+let S = null, G = null, Nc = Nt(), rec = [], anim = 0;
+// 상태 번호(에너지 순서). 단면 점마다 그 상태가 몇 번째로 채워지는지 안다.
+const order = new Map(B.list.map((s, i) => [`${s.x},${s.y},${s.z}`, i]));
+// 상자 앞면의 전자 점 자리(0–1 좌표). 늘 같은 자리에서 N에 비례한 개수만 보인다.
+const seed = (() => { let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647); return Array.from({ length: 340 }, () => [r(), r(), r()]); })();
 
+// 가로축 값. n은 10²⁸ m⁻³, n^{2/3}은 10¹⁹ m⁻²
+const AX = {
+  n: { max: 26, ticks: [0, 5, 10, 15, 20, 25], x: n => n / 1e28, name: () => `${it('n')} (10<tspan baseline-shift="super" font-size="0.7em">28</tspan> m<tspan baseline-shift="super" font-size="0.7em">−3</tspan>)` },
+  n23: { max: 4, ticks: [0, 1, 2, 3, 4], x: n => n ** (2 / 3) / 1e19, name: () => `${it('n')}<tspan baseline-shift="super" font-size="0.7em">2/3</tspan> (10<tspan baseline-shift="super" font-size="0.7em">19</tspan> m<tspan baseline-shift="super" font-size="0.7em">−2</tspan>)` },
+};
+
+$('nval').innerHTML = tex('n = N/L^3 = 0.00\\times10^{28}\\ \\mathrm{m^{-3}}');
+$('efval').innerHTML = `맨 위 채운 상태 ${tex('E_{\\text{F}} = 00.0\\ \\mathrm{eV}')}`;
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h, 0.8 * w) / 300, 0.8, 1.6), q = Math.sqrt(K);
   el('defs').innerHTML = `
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#f9fbfd"/></linearGradient>
-    <linearGradient id="mtl" x1="0" y1="0" x2="1" y2="1"><stop id="m0" offset="0"/><stop id="m1" offset="1"/></linearGradient>
-    <linearGradient id="glassv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dde5ec" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.6"/><stop offset="1" stop-color="#d3dce4" stop-opacity="0.9"/></linearGradient>
-    <radialGradient id="eball" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#bfe3f7"/><stop offset="1" stop-color="#56B4E9"/></radialGradient>`;
-  el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg)' });
-  const card = document.querySelector('.readout'), cardB = card.offsetTop + card.offsetHeight, cardR = card.offsetLeft + card.offsetWidth;
-
-  // 상태의 그릇. 가운데 축 xc, 높이 E에서 반폭 hw·√(E/EMAX).
-  const hw = clamp(0.17 * w, 50, 120), xc = w - hw - 70 * q;
-  const top = (xc - hw - 60 * q < cardR ? cardB : 0) + 40 * q, bot = h - 26 * q;
-  const ey = v => bot - (bot - top) * v / EMAX, half = v => hw * Math.sqrt(Math.max(0, v) / EMAX);
-  const xa = xc - hw - 22 * q;
-  el('line', { x1: xa, y1: bot, x2: xa, y2: top - 16 * q, stroke: COLOR.ink, 'stroke-width': 1.5 });
-  for (let v = 0; v <= EMAX; v += 4) {
-    el('line', { x1: xa - 6, y1: ey(v), x2: xa, y2: ey(v), stroke: COLOR.ink, 'stroke-width': 1.5 });
-    el('text', { x: xa - 10, y: ey(v) + 5 * q, 'text-anchor': 'end', 'font-size': 14 * q, fill: '#444444' }).textContent = String(v);
+    <linearGradient id="bg41s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#f9fbfd"/></linearGradient>
+    <linearGradient id="cu41s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9a77a" stop-opacity="0.55"/><stop offset="1" stop-color="#8f4a22" stop-opacity="0.55"/></linearGradient>
+    <linearGradient id="cutop41s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3c3a0"/><stop offset="1" stop-color="#d48a58"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg41s)' });
+  const card = document.querySelector('.readout'), cardB = card.offsetTop + card.offsetHeight;
+  // 단면(오른쪽 정사각형)
+  const cardR = card.offsetLeft + card.offsetWidth;
+  let side = Math.min(h - 70 * q, 0.62 * w), x0 = w - side - 24 * q, y0 = (h - side) / 2 + 12 * q;
+  if (x0 < cardR + 10 && y0 - 30 * q < cardB) { y0 = cardB + 34 * q; side = Math.min(h - y0 - 26 * q, 0.62 * w); x0 = w - side - 24 * q; }
+  const cell = side / (2 * RG + 1);
+  const P = (a, b) => [x0 + (a + RG + 0.5) * cell, y0 + (RG - b + 0.5) * cell];
+  el('rect', { x: x0, y: y0, width: side, height: side, fill: '#ffffff', stroke: '#9aa3ad', 'stroke-width': 1 });
+  const [cx, cy] = P(0, 0);
+  el('line', { x1: x0, x2: x0 + side, y1: cy, y2: cy, stroke: '#c9cfd6' }); el('line', { x1: cx, x2: cx, y1: y0, y2: y0 + side, stroke: '#c9cfd6' });
+  for (const v of [-10, -5, 5, 10]) {
+    el('text', { x: P(v, 0)[0], y: y0 + side + 15 * q, 'text-anchor': 'middle', 'font-size': 12 * q, fill: '#555555' }).textContent = String(v).replace('-', '−');
+    el('text', { x: x0 - 5 * q, y: P(0, v)[1] + 4 * q, 'text-anchor': 'end', 'font-size': 12 * q, fill: '#555555' }).textContent = String(v).replace('-', '−');
   }
-  el('text', { x: xa, y: top - 24 * q, 'text-anchor': 'middle', 'font-size': 16 * q }).innerHTML = `${it('E')} (eV)`;
-  const NS = 160, strips = [];
-  for (let i = 0; i < NS; i++) {
-    const v0 = EMAX * i / NS, v1 = EMAX * (i + 1) / NS, vm = (v0 + v1) / 2;
-    strips.push({ v: vm, r: el('rect', { x: xc - half(vm), y: ey(v1), width: 2 * half(vm), height: ey(v0) - ey(v1) + 0.6, fill: '#56B4E9' }) });
+  halo(sym(el, sub('n', 'x'), { x: x0 + side - 4 * q, y: cy - 6 * q, 'text-anchor': 'end', 'font-size': 18 * q, fill: INK }), 3);
+  halo(sym(el, sub('n', 'y'), { x: cx + 6 * q, y: y0 + 18 * q, 'font-size': 18 * q, fill: INK }), 3);
+  el('text', { x: x0 + side / 2, y: y0 - 8 * q, 'text-anchor': 'middle', 'font-size': 14 * q, fill: '#333333' }).innerHTML = `${it('n')}<tspan baseline-shift="sub" font-size="0.7em">z</tspan> = 0 단면의 허용 상태`;
+  const dots = [];
+  for (let a = -RG; a <= RG; a++) for (let b = -RG; b <= RG; b++) {
+    const i = order.get(`${a},${b},0`);
+    if (i === undefined) continue;
+    const [X, Y] = P(a, b);
+    dots.push({ i, c: el('circle', { cx: X.toFixed(1), cy: Y.toFixed(1), r: (cell * 0.3).toFixed(1), 'stroke-width': 1 }) });
   }
-  const wall = [];
-  for (let i = 0; i <= 80; i++) { const v = EMAX * i / 80; wall.push([xc - half(v), ey(v)]); }
-  const wallR = wall.map(([x, y]) => [2 * xc - x, y]).reverse();
-  el('polyline', { points: [...wall.slice().reverse(), ...wallR.reverse()].map(p => p.map(u => u.toFixed(1)).join(',')).join(' '), fill: 'url(#glassv)', 'fill-opacity': 0.35, stroke: 'none' });
-  // 칠한 영역의 테두리(검정). 높이마다 P(E)만큼 진하게 칠하므로 테두리는 E_F 아래의 그릇 벽과 E_F 선이다.
-  const edge = el('path', { fill: 'none', stroke: '#000000', 'stroke-width': 1.5 });
-  el('polyline', { points: wall.map(p => p.map(u => u.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#4c565f', 'stroke-width': 2.5 });
-  el('polyline', { points: wallR.map(p => p.map(u => u.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#4c565f', 'stroke-width': 2.5 });
-  const efLine = el('line', { stroke: '#555555', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' });
-  const efLab = halo(sym(el, EFname(), { 'font-size': 19 * q, fill: COLOR.ink }));
-  const nLab = halo(sym(el, 'n', { 'text-anchor': 'middle', 'font-size': 20 * q, 'font-weight': 700, fill: COLOR.ink }));
-  const grip = el('circle', { r: 8 * q, fill: '#ffffff', stroke: COLOR.ink, 'stroke-width': 2.5, style: 'cursor: ns-resize' });
-  drag(grip, (X, Y) => setSlider($('n'), densityFromEF(clamp(EMAX * (bot - Y) / (bot - top), 0.1, EMAX)) / 1e28));
-
-  // 금속 덩어리와 전도 전자
-  const bw = clamp(xa - 60 * q - 24, 100, 230), bh = clamp(0.32 * h, 80, 170), d = 18 * q, bx = 24, by = h - 18 - bh;
-  el('path', { d: `M${bx},${by} L${bx + d},${by - d} L${bx + bw + d},${by - d} L${bx + bw},${by} Z`, fill: 'url(#mtl)', stroke: '#4a4f55', 'stroke-width': 1.2 });
-  const side = el('path', { d: `M${bx + bw},${by} L${bx + bw + d},${by - d} L${bx + bw + d},${by + bh - d} L${bx + bw},${by + bh} Z`, stroke: '#4a4f55', 'stroke-width': 1.2 });
-  el('rect', { x: bx, y: by, width: bw, height: bh, fill: 'url(#mtl)', stroke: '#4a4f55', 'stroke-width': 1.2 });
-  el('rect', { x: bx, y: by, width: bw, height: bh, fill: '#ffffff', 'fill-opacity': 0.25 });
-  const dots = seed.map(([u, v]) => el('circle', { cx: bx + 8 + u * (bw - 16), cy: by + 8 + v * (bh - 40 * q), r: 4 * q, fill: 'url(#eball)', stroke: '#000000', 'stroke-width': 0.8 }));
-  const mLab = halo(el('text', { x: bx + bw / 2, y: by + bh - 10 * q, 'text-anchor': 'middle', 'font-size': 15 * q, 'font-weight': 700, fill: '#1a1a1a' }), 3);
-  S = { q, ey, half, xc, hw, xa, strips, edge, efLine, efLab, nLab, grip, dots, mLab, side, bot };
+  const ring = el('circle', { cx, cy, fill: 'none', stroke: RED, 'stroke-width': 2.2, 'stroke-dasharray': '7 5' });
+  const ringLab = halo(sym(el, sub('E', FE), { 'font-size': 19 * q, fill: RED }), 4);
+  // 상자(왼쪽, 비스듬한 정육면체)와 그 속 전자
+  const bs = clamp(x0 - 90 * q, 70, 190), d = 0.35 * bs, bx = 24 * q, by = Math.max(cardB + d + 30 * q, (h - bs) / 2 + d / 2);
+  el('path', { d: `M${bx},${by} l${d},${-d} h${bs} l${-d},${d} Z`, fill: 'url(#cutop41s)', stroke: '#6b3415', 'stroke-width': 1.2 });
+  el('path', { d: `M${bx + bs},${by} l${d},${-d} v${bs} l${-d},${d} Z`, fill: '#b06a3c', stroke: '#6b3415', 'stroke-width': 1.2 });
+  el('rect', { x: bx, y: by, width: bs, height: bs, fill: 'url(#cu41s)', stroke: '#6b3415', 'stroke-width': 1.2 });
+  const eg = el('g');
+  const edots = seed.map(([u, v, z]) => el('circle', { cx: (bx + 6 + u * (bs - 12) + z * d * 0.6).toFixed(1), cy: (by + 6 + v * (bs - 12) - z * d * 0.6).toFixed(1), r: 2.6 * q, fill: QNEG, stroke: '#000000', 'stroke-width': 0.6 }, eg));
+  // 한 변 L 치수
+  const yd = by + bs + 16 * q;
+  el('path', { d: `M${bx},${yd - 5} V${yd + 5} M${bx + bs},${yd - 5} V${yd + 5} M${bx},${yd} H${bx + bs}`, stroke: INK, 'stroke-width': 1.2, fill: 'none' });
+  halo(el('text', { x: bx + bs / 2, y: yd + 18 * q, 'text-anchor': 'middle', 'font-size': 15 * q }), 3).innerHTML = `${it('L')} = 3.00 nm`;
+  S = { q, cell, cx, cy, dots, ring, ringLab, edots, x0, y0, side };
   draw();
 });
 
 stage($('graphs'), k => {
-  const { el, w, h } = k, Kg = clamp(Math.min(w, h) / 420, 1, 1.3), gap = 6 * Kg, ph = (h - 2 * gap) / 3;
-  const xticks = [0, 4, 8, 12, 16], unit = `10<tspan baseline-shift="super" font-size="0.7em">28</tspan> m<tspan baseline-shift="super" font-size="0.7em">−3</tspan> eV<tspan baseline-shift="super" font-size="0.7em">−1</tspan>`;
-  const mk = (i, yr, yticks, yname, xname) => plotFrame(k, { x: 0, y: i * (ph + gap), w, h: ph, xr: [0, EMAX], yr, K: Kg, xticks, yticks, yname, xname: xname ? `${it('E')} (eV)` : '' });
-  const PN = mk(0, [0, NMAX], [0, 1, 2, 3], `${it('N')}(${it('E')}) (${unit})`);
-  const PP = mk(1, [0, 1.15], [0, 0.5, 1], `${it('P')}(${it('E')})`);
-  const PO = mk(2, [0, NMAX], [0, 1, 2, 3], `${sub(it('N'), 'o')}(${it('E')}) (${unit})`, true);
-  const nPts = []; for (let i = 0; i <= 200; i++) { const v = EMAX * i / 200; nPts.push(`${PN.gx(v).toFixed(1)},${PN.gy(dos(v) / 1e28).toFixed(1)}`); }
-  el('polyline', { points: nPts.join(' '), fill: 'none', stroke: COLOR.a, 'stroke-width': 3 }, PN.g);
-  const ef = [PN, PP, PO].map(P => el('line', { y1: P.T, y2: P.B, stroke: '#555555', 'stroke-width': 1.3, 'stroke-dasharray': '6 4' }, P.g));
-  const pc = el('polyline', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 3, 'stroke-linejoin': 'round' }, PP.g);
-  const area = el('polygon', { fill: '#56B4E9', 'fill-opacity': 0.8, stroke: '#000000', 'stroke-width': 1 }, PO.g);
-  const oc = el('polyline', { fill: 'none', stroke: COLOR.b, 'stroke-width': 3, 'stroke-linejoin': 'round' }, PO.g);
-  const nl = halo(sym(el, 'n', { 'text-anchor': 'middle', 'font-size': 20 * Kg, 'font-weight': 700, fill: COLOR.ink }, PO.g));
-  for (const P of [PN, PP, PO]) P.frame();
-  const efl = halo(sym(el, EFname(), { 'font-size': 17 * Kg, fill: COLOR.ink }));
-  G = { PN, PP, PO, ef, pc, area, oc, nl, efl, Kg };
+  const { el, w, h } = k, Kg = clamp(Math.min(w, h) / 420, 1, 1.3), h1 = Math.round(0.54 * h);
+  const P = plotFrame(k, { x: 0, y: 0, w, h: h1, xr: [0, EMAX], yr: [0, NMAX], K: Kg, xticks: [0, 4, 8, 12, 16], yticks: [0, 1, 2, 3],
+    xname: `${it('E')} (eV)`, yname: `상태 밀도 (10<tspan baseline-shift="super" font-size="0.7em">28</tspan> m<tspan baseline-shift="super" font-size="0.7em">−3</tspan> eV<tspan baseline-shift="super" font-size="0.7em">−1</tspan>)` });
+  const bars = Array.from({ length: NB }, () => el('rect', { fill: QNEG, 'fill-opacity': 0.8, stroke: '#000000', 'stroke-width': 0.8 }, P.g));
+  const nE = el('polyline', { fill: 'none', stroke: BLUE, 'stroke-width': 2.4, 'stroke-dasharray': '7 5' }, P.g);
+  const no = el('polyline', { fill: 'none', stroke: RED, 'stroke-width': 3, 'stroke-linejoin': 'round' }, P.g);
+  P.frame();
+  const lg = el('g');
+  const Q = plotFrame(k, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 26], yr: [0, 16], K: Kg, xticks: [], yticks: [0, 4, 8, 12, 16], xname: '', yname: `${sub(it('E'), FE)} (eV)` });
+  const xname = el('text', { x: Q.R, y: Q.B + 5 * Kg + 13 * Kg + 1 + 1.25 * 16 * Kg, 'text-anchor': 'end', 'font-size': 16 * Kg });
+  const xt = el('g');
+  const ref = el('polyline', { fill: 'none', stroke: BLUE, 'stroke-width': 2.5 }, Q.g), pts = el('g', {}, Q.g);
+  const cur = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, Q.g);
+  Q.frame();
+  const lg2 = el('g'), slope = halo(el('text', { x: Q.R - 10, y: Q.B - 12, 'text-anchor': 'end', 'font-size': 14 * Kg, fill: INK }), 3);
+  G = { k, P, Q, bars, nE, no, lg, lg2, xname, xt, ref, pts, cur, slope, Kg };
+  legend();
   draw();
 });
 
+function legend() {
+  if (!G) return;
+  const { k, P, Q, lg, lg2, Kg } = G, el = k.el, on = $('ref').checked, y2 = Q.T - 0.65 * 16 * Kg - 5;
+  const row = (g, R, y, items) => {
+    g.replaceChildren();
+    let x = R;
+    for (const [html, mark] of items.reverse()) {
+      const t = el('text', { x, y: y + 5, 'text-anchor': 'end', 'font-size': 13 * Kg, fill: INK }, g); t.innerHTML = html;
+      x -= t.getBBox().width + 8; mark(x - 9, y, g); x -= 28;
+    }
+  };
+  // 위 칸은 그래프 안 왼쪽 위에 세로로 쌓는다(√E 곡선과 막대는 왼쪽 위가 비어 있다).
+  const col = (g, x, y, items) => {
+    g.replaceChildren();
+    items.forEach(([html, mark], i) => {
+      const yy = y + i * 20 * Kg;
+      mark(x + 11, yy, g);
+      el('text', { x: x + 28, y: yy + 5, 'font-size': 13 * Kg, fill: INK }, g).innerHTML = html;
+    });
+  };
+  col(lg, P.L + 8, P.T + 14 * Kg, [
+    ['채운 전자', (x, y, p) => el('rect', { x: x - 7, y: y - 6, width: 14, height: 12, fill: QNEG, stroke: '#000000', 'stroke-width': 0.8 }, p)],
+    ...(on ? [[`${it('N')}(${it('E')}) (41.1.5)`, (x, y, p) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.4, 'stroke-dasharray': '6 4' }, p)],
+      [`0 K ${sub(it('N'), 'o')}(${it('E')})`, (x, y, p) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: RED, 'stroke-width': 3 }, p)]] : [])]);
+  row(lg2, Q.R, y2, [
+    ['지금', (x, y, p) => el('circle', { cx: x, cy: y, r: 5.5, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, p)],
+    ['기록', (x, y, p) => el('circle', { cx: x, cy: y, r: 4.5, fill: INK }, p)],
+    ...(on ? [['식 (41.1.9)', (x, y, p) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, p)]] : [])]);
+}
+
 function draw() {
-  const N = n(), t = T(), EF = fermiEnergy(N), A = occupiedArea(EF, t);
+  const N = Nc, n = nOf(N), EF = topFilled(B, N), filled = Math.ceil(N / 2);
   if (S) {
-    const s = S, y = s.ey(EF), hf = s.half(EF);
-    for (const st of s.strips) st.r.setAttribute('fill-opacity', (0.85 * occupancy(st.v, EF, t)).toFixed(3));
-    const pts = [];
-    for (let i = 0; i <= 60; i++) { const v = EF * i / 60; pts.push(`${(s.xc - s.half(v)).toFixed(1)},${s.ey(v).toFixed(1)}`); }
-    for (let i = 60; i >= 0; i--) { const v = EF * i / 60; pts.push(`${(s.xc + s.half(v)).toFixed(1)},${s.ey(v).toFixed(1)}`); }
-    s.edge.setAttribute('d', `M${pts.join(' L')} Z`);
-    s.edge.style.display = t === 0 ? '' : 'none';
-    s.efLine.setAttribute('x1', (s.xa).toFixed(1)); s.efLine.setAttribute('x2', (s.xc + s.hw + 12 * s.q).toFixed(1));
-    s.efLine.setAttribute('y1', y.toFixed(1)); s.efLine.setAttribute('y2', y.toFixed(1));
-    s.efLab.setAttribute('x', (s.xc + s.hw + 18 * s.q).toFixed(1)); s.efLab.setAttribute('y', (y + 6 * s.q).toFixed(1));
-    s.grip.setAttribute('cx', (s.xc + hf).toFixed(1)); s.grip.setAttribute('cy', y.toFixed(1));
-    // n 글자는 칠한 부분 가운데(높이 E_F/2쯤)에 둔다. 칠한 부분이 낮으면 숨긴다.
-    const ny = s.ey(0.45 * EF) + 7 * s.q;
-    s.nLab.setAttribute('x', s.xc.toFixed(1)); s.nLab.setAttribute('y', ny.toFixed(1));
-    s.nLab.style.display = s.bot - y > 44 * s.q ? '' : 'none';
-    const cnt = Math.round(3 * N / 1e28);
-    s.dots.forEach((d, i) => { d.style.display = i < cnt ? '' : 'none'; });
-    const m = METALS[$('metal').value];
-    const [c0, c1] = m ? [m[1], m[2]] : ['#d0d5da', '#8a939b'];
-    document.getElementById('m0')?.setAttribute('stop-color', c0); document.getElementById('m1')?.setAttribute('stop-color', c1);
-    s.side.setAttribute('fill', c1);
-    s.mLab.textContent = m ? m[0] : '';
+    const s = S;
+    for (const o of s.dots) {
+      const on = o.i < filled;
+      o.c.setAttribute('fill', on ? QNEG : '#ffffff'); o.c.setAttribute('stroke', on ? '#000000' : '#aab2bb');
+    }
+    const r = Math.sqrt(EF / B.u) * s.cell;
+    s.ring.setAttribute('r', r.toFixed(1));
+    s.ring.style.display = r > 2 ? '' : 'none';
+    const a = -Math.PI / 4, lx = s.cx + (r + 6 * s.q) * Math.cos(a), ly = s.cy + (r + 6 * s.q) * Math.sin(a);
+    s.ringLab.setAttribute('x', Math.min(lx, s.x0 + s.side - 30 * s.q).toFixed(1)); s.ringLab.setAttribute('y', Math.max(ly, s.y0 + 40 * s.q).toFixed(1));
+    const m = Math.round(seed.length * N / 6750);
+    s.edots.forEach((c, i) => { c.style.display = i < m ? '' : 'none'; });
   }
   if (G) {
-    const { PN, PP, PO, Kg } = G, pp = [], op = [];
-    for (let i = 0; i <= 480; i++) {
-      const v = EMAX * i / 480, p = occupancy(v, EF, t);
-      pp.push(`${PP.gx(v).toFixed(1)},${PP.gy(p).toFixed(1)}`);
-      op.push(`${PO.gx(v).toFixed(1)},${PO.gy(dos(v) * p / 1e28).toFixed(1)}`);
+    const { P, Q, k } = G, el = k.el, on = $('ref').checked, mode = $('axis').value, A = AX[mode];
+    const c = filledHist(B, N, BIN, NB);
+    G.bars.forEach((r, i) => {
+      const v = c[i] / (V * BIN) / 1e28, y = Math.max(P.T - 2, P.gy(v));
+      r.setAttribute('x', P.gx(i * BIN).toFixed(1)); r.setAttribute('width', (P.gx(BIN) - P.gx(0)).toFixed(1));
+      r.setAttribute('y', y.toFixed(1)); r.setAttribute('height', Math.max(0, P.B - y).toFixed(1));
+      r.style.display = c[i] ? '' : 'none';
+    });
+    G.nE.style.display = G.no.style.display = on ? '' : 'none';
+    const E0 = fermi0121(n), a = [], b = [];
+    for (let i = 0; i <= 320; i++) {
+      const E = EMAX * i / 320, y = dos(E) / 1e28;
+      a.push(`${P.gx(E).toFixed(1)},${P.gy(y).toFixed(1)}`);
+      if (E <= E0) b.push(`${P.gx(E).toFixed(1)},${P.gy(y).toFixed(1)}`);
     }
-    G.pc.setAttribute('points', pp.join(' '));
-    G.oc.setAttribute('points', op.join(' '));
-    G.area.setAttribute('points', `${op.join(' ')} ${PO.gx(EMAX).toFixed(1)},${PO.gy(0).toFixed(1)} ${PO.gx(0).toFixed(1)},${PO.gy(0).toFixed(1)}`);
-    const X = PN.gx(EF);
-    for (const l of G.ef) { l.setAttribute('x1', X.toFixed(1)); l.setAttribute('x2', X.toFixed(1)); }
-    // E_F 이름은 맨 위 칸의 이름 줄 높이에 둔다. 오른쪽 끝에 가까우면 선 왼쪽에 단다.
-    const right = X < PN.R - 40 * Kg;
-    G.efl.setAttribute('x', (X + (right ? 5 : -5)).toFixed(1)); G.efl.setAttribute('text-anchor', right ? 'start' : 'end');
-    G.efl.setAttribute('y', (PN.T + 20 * Kg).toFixed(1));
-    G.nl.setAttribute('x', PO.gx(0.6 * EF).toFixed(1)); G.nl.setAttribute('y', (PO.gy(0.3 * dos(0.6 * EF) / 1e28) + 7 * Kg).toFixed(1));
-    G.nl.style.display = PO.gx(EF) - PO.L > 70 * Kg ? '' : 'none';
+    const yE0 = P.gy(dos(E0) / 1e28);
+    b.push(`${P.gx(E0).toFixed(1)},${yE0.toFixed(1)}`, `${P.gx(E0).toFixed(1)},${P.B}`, `${P.gx(EMAX)},${P.B}`);
+    G.nE.setAttribute('points', a.join(' ')); G.no.setAttribute('points', b.join(' '));
+    // 아래 칸
+    const gx = v => Q.L + (Q.R - Q.L) * v / A.max;
+    G.xt.replaceChildren();
+    for (const v of A.ticks) {
+      el('line', { x1: gx(v), x2: gx(v), y1: Q.B, y2: Q.B + 5 * G.Kg, stroke: INK }, G.xt);
+      el('text', { x: gx(v), y: Q.B + 5 * G.Kg + 13 * G.Kg + 1, 'text-anchor': 'middle', 'font-size': 13 * G.Kg, fill: '#555555' }, G.xt).textContent = String(v);
+    }
+    G.xname.innerHTML = A.name();
+    G.ref.style.display = on ? '' : 'none';
+    const r = [];
+    for (let i = 0; i <= 200; i++) { const nn = 26e28 * i / 200; r.push(`${gx(A.x(nn)).toFixed(1)},${Q.gy(fermi0121(nn)).toFixed(1)}`); }
+    G.ref.setAttribute('points', r.join(' '));
+    G.pts.replaceChildren();
+    for (const p of rec) el('circle', { cx: gx(A.x(p.n)).toFixed(1), cy: Q.gy(p.EF).toFixed(1), r: 5, fill: INK }, G.pts);
+    G.cur.setAttribute('cx', gx(A.x(n)).toFixed(1)); G.cur.setAttribute('cy', Q.gy(EF).toFixed(1));
+    // n^{2/3} 축에서 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기(eV·m²)
+    const sl = mode === 'n23' && rec.length >= 2 ? rec.reduce((s, p) => s + p.n ** (2 / 3) * p.EF, 0) / rec.reduce((s, p) => s + p.n ** (4 / 3), 0) : null;
+    G.slope.style.display = sl === null ? 'none' : '';
+    if (sl !== null) G.slope.innerHTML = `기록 점 기울기 ${svgNum(sl)} eV·m²`;
   }
-  $('nval').innerHTML = tex(`n = ${texNum(N)}\\ \\mathrm{m^{-3}}`);
-  $('efval').innerHTML = tex(`E_{\\text{F}} = ${texNum(EF)}\\ \\mathrm{eV}`);
-  $('aval').innerHTML = tex(`\\textcolor{#840025}{\\textstyle\\int N_{\\text{o}}(E)\\,dE = ${texNum(A)}\\ \\mathrm{m^{-3}}}`);
-  $('nsl').innerHTML = tex(`${texNum(N)}\\ \\mathrm{m^{-3}}`);
-  $('Tval').innerHTML = tex(`${t}\\ \\mathrm{K}`);
+  $('nval').innerHTML = tex(`n = N/L^3 = ${texNum(n)}\\ \\mathrm{m^{-3}}`);
+  $('efval').innerHTML = `맨 위 채운 상태 ${tex(`E_{\\text{F}} = ${texNum(EF)}\\ \\mathrm{eV}`)}`;
+  $('Nval').innerHTML = tex(`${Nt()}`);
 }
-$('metal').addEventListener('change', () => { if ($('metal').value) setSlider($('n'), Number($('metal').value)); draw(); });
-$('n').addEventListener('input', () => {
-  const v = Number($('n').value), hit = Object.keys(METALS).find(key => Math.abs(Number(key) - v) < 1e-9);
-  $('metal').value = hit ?? '';
+
+// 전자를 붓거나 뺀다. 지금 수 Nc가 slider 값으로 한 화면마다 조금씩 다가간다.
+function pour() {
+  const t = Nt(), d = t - Nc;
+  if (d === 0) { anim = 0; return; }
+  const s = Math.sign(d) * Math.min(Math.abs(d), Math.max(4, Math.round(Math.abs(d) * 0.08 / 2) * 2));
+  Nc += s;
+  draw();
+  anim = requestAnimationFrame(pour);
+}
+$('N').addEventListener('input', () => { $('metal').value = ''; if (!anim) anim = requestAnimationFrame(pour); draw(); });
+$('metal').addEventListener('change', () => {
+  const v = $('metal').value;
+  if (!v) return;
+  $('N').value = Math.round(Number(v) * 1e28 * V / 2) * 2;
+  if (!anim) anim = requestAnimationFrame(pour);
   draw();
 });
-$('T').addEventListener('input', draw);
+for (const id of ['axis', 'ref']) $(id).addEventListener('change', () => { legend(); draw(); });
+$('rec').addEventListener('click', () => {
+  if (Nc !== Nt()) { cancelAnimationFrame(anim); anim = 0; Nc = Nt(); }
+  const p = { n: nOf(Nc), EF: topFilled(B, Nc) };
+  if (!rec.some(o => o.n === p.n)) rec.push(p);
+  draw();
+});
+$('reset').addEventListener('click', () => { cancelAnimationFrame(anim); anim = 0; $('N').value = START; $('metal').value = ''; Nc = START; rec = []; $('axis').value = 'n'; draw(); });
 draw();

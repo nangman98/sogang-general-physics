@@ -9,7 +9,9 @@
 <style>
 .bar label .read { display: inline-block; min-width: 5.4em; }
 #ia, #ib, #d { width: 130px; }
+@media (max-width: 500px) { .readout { font-size: 13px; } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -17,16 +19,18 @@
 <div class="sim-head">
 <a class="back" href="parallel-currents.html">← 평행 전류 사이의 힘</a>
 <h1>평행 전류 사이의 힘 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_{ba} = i_b L B_a\sin 90^\circ = \dfrac{\mu_0 L i_a i_b}{2\pi d}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{F_{ba} = i_b L B_a\sin 90^\circ = \dfrac{\mu_0 L i_a i_b}{2\pi d}}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span> (29.2.3)</span></div>
 <p class="next"><a href="ampere.html">다음 → 앙페르 법칙</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 평행 도선 a, b의 단면과 두 전류가 함께 만드는 자기장선, 도선 b 자리의 자기장 B_a, 두 도선이 서로에게 받는 힘 F_ba와 F_ab, 도선 b를 끌어 거리 d를 바꿈" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="종이 면에 수직인 평행 도선 a, b의 단면과 두 전류가 함께 만드는 자기장선, 도선 b를 오른쪽 벽에 맨 용수철, 도선 b의 변위를 20배로 보이는 눈금, 도선 b 자리의 자기장 B_a와 도선 b가 받는 힘 F_ba, 거리 d" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Bval"></div><div class="read" id="Fval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="ia">전류 <span data-tex="i_a"></span> <input type="range" id="ia" min="-10" max="10" step="0.5" value="10"> <span class="read" id="iaval"></span></label>
 <label for="ib">전류 <span data-tex="i_b"></span> <input type="range" id="ib" min="-10" max="10" step="0.5" value="5"> <span class="read" id="ibval"></span></label>
-<label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="2" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
+<label for="d">자연 길이 <span data-tex="d_0"></span> <input type="range" id="d" min="2" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 거리 d와 용수철로 잰 단위 길이당 힘 F/L 점, 기준선 식 (29.2.3)"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="parallel-currents.js"></script>

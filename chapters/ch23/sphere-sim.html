@@ -9,7 +9,9 @@
 <style>
 #rval, #Rval { display: inline-block; min-width: 62px; }
 #qval { display: inline-block; min-width: 66px; }
-.bar input[type=range] { width: 118px; }
+.bar input[type=range] { width: 108px; }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -19,15 +21,17 @@
 <h1>구 대칭 시뮬레이션</h1>
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E = \left(\dfrac{q}{4\pi\varepsilon_0R^3}\right)r}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{C^2/N\cdot m^2}"></span></span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="반지름 R인 고르게 대전된 구의 단면과 중심이 같은 반지름 r인 가우스 구, 가우스 구 위의 지름 방향 전기장 화살표. 가우스 구 테두리를 끌어 r을 바꾼다" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="반지름 R인 구에 고르게 놓인 전하 알갱이를 앞에서 비춘 그림과 중심이 같은 반지름 r인 가우스 구, 가우스 구 안 알갱이는 전하 색, 가우스 구 위의 지름 방향 전기장 화살표. 가우스 구 테두리를 끌어 r을 바꾼다" style="touch-action:none"></svg>
 <div class="readout" id="ro"></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="kind">전하 분포 <select id="kind"><option value="solid" selected>꽉 찬 구</option><option value="shell">얇은 껍질</option></select></label>
 <label for="r">가우스 구 <span data-tex="r"></span> <input type="range" id="r" min="0" max="8" step="0.1" value="2"> <span class="read" id="rval"></span></label>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="-10" max="10" step="1" value="5"> <span class="read" id="qval"></span></label>
 <label for="R">구 반지름 <span data-tex="R"></span> <input type="range" id="R" min="1" max="5" step="0.5" value="4"> <span class="read" id="Rval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (23.6.6)</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="중심에서 거리 r에 따른 전기장 E 그래프와 지금 가우스 구 자리의 점"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="중심에서 거리 r에 따른 전기장 E 그래프, 기록한 점, 지금 값, 교재 식 곡선을 켜고 끔"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="sphere.js"></script>

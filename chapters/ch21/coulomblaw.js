@@ -47,3 +47,26 @@ export function slopeThroughOrigin(pts) {
   for (const [x, y] of pts) { sxy += x * y; sxx += x * x; }
   return sxx > 0 ? sxy / sxx : null;
 }
+
+// 알짜 정전기력 시뮬레이션의 기준선. 입자 1(전하 q1)을 가로줄 y = y 위 x에 두었을 때 |F1,net| (21.1.7).
+// others = [{ p: [x, y] (m), q (C) }]. 다른 입자 자리에서는 NaN
+export function netOnLine(x, y, q1, others) {
+  if (others.some(o => o.q && Math.hypot(o.p[0] - x, o.p[1] - y) < 1e-9)) return NaN;
+  return netForce([x, y], q1, others).mag;
+}
+// 가로줄 y 위 [x0, x1]에서 |F1,net|이 가장 작은 자리. 촘촘히 훑은 뒤 황금분할로 좁힌다. 다른 입자에서 gap(m) 안은 건너뛴다.
+// { x, F } (m, N)
+export function lineMin(y, q1, others, x0, x1, gap = 3e-3) {
+  const f = x => (others.some(o => o.q && Math.hypot(o.p[0] - x, o.p[1] - y) < gap) ? Infinity : netOnLine(x, y, q1, others));
+  const n = 800;
+  let bi = 0, bv = Infinity;
+  for (let i = 0; i <= n; i++) { const v = f(x0 + (x1 - x0) * i / n); if (v < bv) { bv = v; bi = i; } }
+  let a = x0 + (x1 - x0) * Math.max(0, bi - 1) / n, b = x0 + (x1 - x0) * Math.min(n, bi + 1) / n;
+  const g = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 80; i++) {
+    const c = b - g * (b - a), d = a + g * (b - a);
+    if (f(c) < f(d)) b = d; else a = c;
+  }
+  const x = (a + b) / 2;
+  return { x, F: f(x) };
+}

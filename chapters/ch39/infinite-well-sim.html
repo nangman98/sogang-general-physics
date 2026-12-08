@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-.sim-head .eq { flex: 1 1 620px; order: 3; }
-.sim-head .eq-tex .katex { font-size: 1.3em; }
-.sim-head .next { margin-left: auto; }
-.sim-head .eq-no { white-space: normal; }
-@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
-.bar button#fire { width: auto; border-radius: 18px; padding: 0 16px; }
-#L, #lam { width: 150px; }
+.sim-head .eq-tex { flex: 0 0 auto; }
+.sim-head .eq-tex .katex { font-size: 1.45em; }
+.sim-head .eq-no { white-space: normal; font-size: 13px; line-height: 1.5; }
+.sim-head .eq-no .katex { white-space: nowrap; }
+@media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .page.screen svg.graphs { height: 560px; } }
+.bar { gap: 6px 12px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+#L, #lam { width: 120px; }
 .bar label .read { display: inline-block; min-width: 4.6em; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } }
@@ -27,15 +28,18 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{E_n = \left(\dfrac{h^2}{8mL^2}\right)n^2,\quad n = 1, 2, 3, \dots}"></div><span class="eq-no"><span data-tex="h = 6.626\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="m = 9.109\times10^{-31}\ \mathrm{kg}"></span>, <span data-tex="c = 2.998\times10^{8}\ \mathrm{m/s}"></span></span></div>
 <p class="next"><a href="probability-density.html">다음 → 갇힌 전자의 확률 밀도</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="폭 L인 무한 퍼텐셜 우물과 그 안의 에너지 준위 E1부터 E5, 왼쪽 광원에서 날아오는 광자, 준위 사이를 뛰는 전자와 그 정상파, 광자 에너지 hf 화살표. 오른쪽 벽을 끌면 L, hf 화살표 끝을 끌면 광자 파장이 바뀐다" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="폭 L인 무한 퍼텐셜 우물과 바닥 상태 E1의 전자, 왼쪽 광원에서 날아오는 광자. 광자 에너지가 준위 간격과 맞으면 전자가 흡수해 뛰어오르고 그 준위가 드러난다. 오른쪽 벽을 끌면 L, hf 화살표 끝을 끌면 광자 파장이 바뀐다" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="hfval"></div><div class="read" id="dEval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <label for="L">우물 폭 <span data-tex="L"></span> <input type="range" id="L" min="100" max="1000" step="10" value="300"> <span class="read" id="Lval"></span></label>
-<label for="lam">광자 파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="0" max="3.3" step="0.001" value="1.995"> <span class="read" id="lamval"></span></label>
-<button id="fire">쏘기</button>
+<label for="lam">광자 파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="0" max="3.3" step="0.001" value="3.3"> <span class="read" id="lamval"></span></label>
+<label for="scan"><input type="checkbox" id="scan" checked> 자동 훑기</label>
+<button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 식 (39.1.4)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="맨 위 띠는 쏜 광자의 에너지 hf마다 흡수(진한 빨강)와 통과(회색) 표시. 가운데 칸은 기록한 양자수 n과 준위 에너지 E_n의 점과 식 (39.1.4) 곡선, 아래 칸은 기록한 우물 폭 L과 E_2 − E_1의 로그 눈금 점과 식 곡선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="infinite-well.js"></script>

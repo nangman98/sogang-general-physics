@@ -51,3 +51,21 @@ export function rlStep(i, sw, E, R, L, dt) {
 // 인덕터 양 끝 전위차 L di/dt (스위치 a이면 ℰ − iR, b이면 −iR)
 export const vL = (i, sw, E, R) => (sw === 'a' ? E : 0) - i * R;
 export const energyB = (L, i) => L * i * i / 2;   // (30.7.4)
+
+// 일정한 힘 F로 끄는 고리(30.2, 2026-12-08). 질량 m, 폭 L, 길이 D, 저항 R. 오른쪽 변이 경계(x = 0)에서 xr만큼 나와 있다.
+// 경계를 지나는 동안(0 < xr < D) 고리에 i = BLv/R가 흐르고 자기장 안 변이 받는 힘 iLB = B²L²v/R가 운동을 막는다(30.2.7).
+// 그래서 m dv/dt = F − (B²L²/R)v이고 속력은 종단 속력 v = FR/B²L²으로 다가간다. 고리가 다 나오면 막는 힘이 없다.
+export const dragCoef = (B, L, R) => B * B * L * L / R;
+export const terminalV = (F, B, L, R) => F * R / (B * B * L * L);
+// 상태 { xr, v }를 dt만큼 넘긴다. 1 ms 조각마다 선형 미분 방정식의 정확한 해를 쓴다.
+export function pullStep(s, { F, m, B, L, R, D }, dt) {
+  let { xr, v } = s;
+  const k = dragCoef(B, L, R), n = Math.max(1, Math.ceil(dt / 1e-3)), h = dt / n;
+  for (let j = 0; j < n; j++) {
+    if (xr >= 0 && xr < D) {
+      const vt = F / k, e = Math.exp(-k * h / m);
+      xr += vt * h + (v - vt) * (m / k) * (1 - e); v = vt + (v - vt) * e;
+    } else { xr += v * h + F / m * h * h / 2; v += F / m * h; }
+  }
+  return { xr, v };
+}

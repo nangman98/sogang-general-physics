@@ -10,7 +10,8 @@
 .bar label .read { display: inline-block; min-width: 3.9em; }
 .bar { gap: 6px 14px; }
 #E, #R, #L { width: 80px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 640px; } }
 @media (max-width: 500px) { .readout { font-size: 16px; } }
 </style>
 </head>
@@ -22,17 +23,18 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{i = \dfrac{\mathcal{E}}{R}\left(1 - e^{-t/\tau_L}\right)}"></div></div>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지 ℰ, 접점 a와 b가 있는 스위치 S, 저항 R, 인덕터 L로 된 회로와 도선을 따라 움직이는 전하, 저항과 인덕터 양 끝 전위차 막대. 스위치를 눌러 a와 b를 바꿈" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="ival"></div><div class="read" id="tauval"></div><div class="read" id="Uval"></div></div></div>
+<div class="readout"><div class="read" id="ival"></div><div class="read" id="vLval"></div><div class="read" id="tauval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <span class="read" id="tval"></span>
+<button id="rec">기록</button>
 <label for="sw">스위치 <select id="sw"><option value="a" selected>a</option><option value="b">b</option></select></label>
 <label for="E">기전력 <span data-tex="\mathcal{E}"></span> <input type="range" id="E" min="1" max="12" step="0.5" value="10"> <span class="read" id="Eval"></span></label>
 <label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="1" max="10" step="0.5" value="5"> <span class="read" id="Rval"></span></label>
 <label for="L">인덕턴스 <span data-tex="L"></span> <input type="range" id="L" min="1" max="10" step="0.5" value="5"> <span class="read" id="Lval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 전류 i와 인덕터 양 끝 전위차 V_L 그래프, 평형 전류 ℰ/R 점선"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 전류 i와 인덕터 양 끝 전위차 V_L 그래프, 평형 전류 ℰ/R 점선, 스위치를 바꾼 순간의 바로 전과 바로 뒤 값, 끌어 옮기는 측정 커서, 아래에 기록한 L/R과 잰 시간의 점과 τ_L = L/R 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="rl.js"></script>

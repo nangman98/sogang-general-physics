@@ -58,3 +58,58 @@ test('potential energy of a system of charges (24.7.4)', () => {
   near(t.U, s.U);
   near(K, 8.99e9);
 });
+
+import { crossing, handWork, fromFar, stepCharges, kinetic } from './epot.js';
+import { upTo, slopeThroughOrigin } from './recplot.js';
+
+test('24-1 particle released between plates, measured at the gate (24.1.9)', () => {
+  // 양성자, ΔV = 500 V, d = 5 cm, 왼쪽 판에서 출발: |qΔV| = 500 eV, v = √(2K/m) = 3.097×10⁵ m/s
+  const a = crossing(E_CH, MP, 500, 0.05, 0);
+  near(a.K / EV, 500); near(a.v, 3.0972e5); near(a.dVc, -500); near(a.xEnd, 0.05);
+  // 판 간격을 10 cm로 바꿔도 K는 그대로다
+  near(crossing(E_CH, MP, 500, 0.10, 0).K / EV, 500);
+  // 전자, ΔV = 1000 V(끝값), d = 2 cm, 오른쪽 판(0 V)에서 출발해 왼쪽 판으로: K = 1000 eV, v = 1.875×10⁷ m/s
+  const b = crossing(-E_CH, ME, 1000, 0.02, 0.02);
+  near(b.K / EV, 1000); near(b.v, 1.87537e7); near(b.xEnd, 0, 1e-3, 1e-12); near(b.dVc, 1000);
+  // 양성자, ΔV = 250 V, d = 10 cm, 0.4d에서 출발: 거쳐 간 퍼텐셜 차 −150 V, K = 150 eV, v = 1.696×10⁵ m/s
+  const c = crossing(E_CH, MP, 250, 0.10, 0.04);
+  near(c.dVc, -150); near(c.K / EV, 150); near(c.v, 1.69642e5);
+  near(c.at(c.T).x, 0.10); near(c.at(c.T + 1e-6).x, 0.10 + c.v * 1e-6);   // 판 밖에서는 같은 속력
+  // ΔV = 0이면 움직이지 않는다
+  const z = crossing(E_CH, MP, 0, 0.05, 0.01);
+  assert.equal(z.v, 0); assert.equal(z.T, Infinity); near(z.at(1).x, 0.01);
+});
+
+test('24-4 work done by the hand equals U, in any order (24.7.4, 24.1.10)', () => {
+  const A = { q: 3 * nC, x: 0, y: 0 }, B = { q: 2 * nC, x: 0.05, y: 0 }, Cc = { q: -4 * nC, x: 0, y: 0.03 };
+  // 첫 전하는 일이 0, 둘째 전하는 U_12 = k(3 nC)(2 nC)/0.05 m = 1.0788 μJ
+  near(fromFar(A.q, [], [A.x, A.y]), 0, 1e-3, 1e-20);
+  near(fromFar(B.q, [A], [B.x, B.y]), 1.0788e-6, 2e-3);
+  // −4 nC를 3 nC에서 3 cm 자리로: k(3)(−4)/0.03 = −3.596 μJ (2 nC는 칸에 있다)
+  near(fromFar(Cc.q, [A], [Cc.x, Cc.y]), -3.596e-6, 2e-3);
+  // 순서 A, B, C와 C, B, A의 합이 같고 U와 같다
+  const W1 = fromFar(A.q, [], [A.x, A.y]) + fromFar(B.q, [A], [B.x, B.y]) + fromFar(Cc.q, [A, B], [Cc.x, Cc.y]);
+  const W2 = fromFar(Cc.q, [], [Cc.x, Cc.y]) + fromFar(B.q, [Cc], [B.x, B.y]) + fromFar(A.q, [Cc, B], [A.x, A.y]);
+  const U = systemU([A, B, Cc]).U;   // 1.0788 − 3.596 + k(2)(−4)/0.05831 = −3.751 μJ
+  near(U, -3.7506e-6, 1e-3); near(W1, U, 3e-3); near(W2, U, 3e-3);
+  // 닫힌 길을 돌면 손의 일은 0
+  const loop = [[0.05, 0], [0.05, 0.04], [-0.04, 0.04], [-0.04, -0.03], [0.05, -0.03], [0.05, 0]];
+  near(handWork(2 * nC, loop, [A]), 0, 1e-3, 1e-11);
+});
+
+test('24-4 released charges keep U + K constant', () => {
+  const ps = [{ q: 3 * nC, m: 1e-3, x: 0, y: 0, vx: 0, vy: 0 }, { q: -4 * nC, m: 1e-3, x: 0.05, y: 0, vx: 0, vy: 0 }];
+  const U0 = pairU(3 * nC, -4 * nC, 0.05);   // −2.158 μJ
+  near(U0, -2.1576e-6);
+  for (let i = 0; i < 2000; i++) stepCharges(ps, 2e-4);
+  const r = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
+  assert.ok(r < 0.05);
+  near(kinetic(ps) + pairU(3 * nC, -4 * nC, r), U0, 1e-4);
+  near(ps[0].vx + ps[1].vx, 0, 1e-3, 1e-12);   // 운동량 보존
+});
+
+test('record graph helpers', () => {
+  assert.equal(upTo(0.83), 1); assert.equal(upTo(1.3), 1.5); assert.equal(upTo(708), 800); assert.equal(upTo(2400), 2500);
+  near(slopeThroughOrigin([[1, 2], [2, 4], [3, 6]]), 2);
+  assert.equal(slopeThroughOrigin([]), null);
+});

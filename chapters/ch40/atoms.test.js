@@ -44,3 +44,32 @@ test('Boltzmann population N_x = N_0 e^{−(E_x − E_0)/kT} (40.7.2)', () => {
   assert.equal(thermalExcited(30, 2.0, 30000), 9);
   assert.equal(thermalExcited(30, 2.0, 100000), 13);
 });
+
+// ── 2026-12-08 X선 스펙트럼 시뮬레이션 ──
+import { braggLambda, braggTheta, xPhoton, rng, LIF_2D } from './atoms.js';
+
+test('Bragg spectrometer λ = 2d sin θ with LiF d = 201.4 pm', () => {
+  near(braggLambda(10), 69.95);                  // 402.8 × 0.17365
+  near(braggLambda(2), 14.06);                   // slider 아래 끝 402.8 × 0.034899
+  near(braggLambda(30), 201.4);                  // slider 위 끝
+  near(braggTheta(71.1), 10.17, 3e-3);           // Mo K_α
+  assert.equal(LIF_2D, 402.8);
+});
+
+test('sampled x-ray photons never go below λ_min = hc/K_0 (40.6.1)', () => {
+  const r = rng(4);
+  for (const [K0, lm] of [[35, 35.43], [10, 124.0], [50, 24.80]]) {   // 손계산 1239.8/K0 pm
+    let min = Infinity;
+    for (let i = 0; i < 40000; i++) min = Math.min(min, xPhoton(K0, TARGETS.Mo, r));
+    assert.ok(min >= lm * 0.999, `${K0}: ${min}`);
+    assert.ok(min < lm * 1.03, `${K0}: ${min}`);   // 차단 파장 가까이까지 광자가 있다
+  }
+});
+
+test('characteristic lines appear only when K_0 > E_K and stay at the target wavelengths', () => {
+  const r = rng(6), near1 = (l, c) => Math.abs(l - c) < 1.5;
+  const frac = (K0, t, c) => { let n = 0; for (let i = 0; i < 40000; i++) if (near1(xPhoton(K0, t, r), c)) n++; return n / 40000; };
+  assert.ok(frac(35, TARGETS.Mo, 71.1) > 5 * frac(18, TARGETS.Mo, 71.1));   // 18 keV < 20.0 keV면 Mo K_α 봉우리가 없다
+  assert.ok(frac(50, TARGETS.Mo, 71.1) > 0.03);
+  assert.ok(frac(35, TARGETS.Cu, 154.2) > 0.03);
+});

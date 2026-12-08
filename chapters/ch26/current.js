@@ -41,3 +41,54 @@ export function sigText(x, n = 3) {
   const sup = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   return sig(x, n).replace(/\\times10\^\{(-?\d+)\}/, (_, k) => '×10' + [...k].map(c => sup[c]).join('')).replace('-', '−');
 }
+
+// 26-1 "전류와 유동 속력" 시뮬레이션의 운반자 모형. 구리 도선 한 토막(길이 L, 단면적 A)을 옆에서 본 상자 속에 점을 고르게 뿌린다.
+// 점 하나는 운반자 DOT_N개를 나타낸다(점 수 밀도 DOT_DENSITY). 점은 무작위 방향으로 빠르기 u로 가다가 평균 tau마다 방향을 바꾸고
+// 여기에 유동 속도 v_d(양전하는 +x, 전자는 −x)가 더해진다. x는 주기 경계(오른쪽 끝을 나가면 왼쪽 끝으로)이고 y는 벽에서 튕긴다.
+export const DOT_DENSITY = 4e9;                       // 점 수 / m³ (1 mm³에 4개)
+export const DOT_N = N_CU / DOT_DENSITY;              // 점 하나의 운반자 수
+export const DOT_Q = DOT_N * E_CHARGE;                // 점 하나의 전하 크기 (C)
+export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+export function carrierBox({ A, L, seed = 7, u, tau }) {
+  const D = 2 * Math.sqrt(A / Math.PI), n = Math.max(1, Math.round(DOT_DENSITY * A * L)), rnd = mulberry(seed), P = [];
+  for (let i = 0; i < n; i++) { const a = rnd() * 2 * Math.PI; P.push({ x: rnd() * L, y: (rnd() - 0.5) * D, vx: u * Math.cos(a), vy: u * Math.sin(a), t: -Math.log(1 - rnd()) * tau }); }
+  return { P, L, D, A, rnd, u, tau };
+}
+// dt만큼 움직이고 가운데 단면(x = L/2)을 +x로 지난 점 수 − −x로 지난 점 수를 돌려준다.
+export function stepCarriers(b, dt, vdx) {
+  const { P, L, D, rnd, u, tau } = b, lo = -D / 2, hi = D / 2, xc = L / 2;
+  let net = 0;
+  for (const p of P) {
+    p.t -= dt;
+    if (p.t <= 0) { const a = rnd() * 2 * Math.PI; p.vx = u * Math.cos(a); p.vy = u * Math.sin(a); p.t = -Math.log(1 - rnd()) * tau; }
+    const x0 = p.x;
+    p.x += (p.vx + vdx) * dt; p.y += p.vy * dt;
+    if (p.y < lo) { p.y = 2 * lo - p.y; p.vy = -p.vy; } else if (p.y > hi) { p.y = 2 * hi - p.y; p.vy = -p.vy; }
+    if (x0 < xc && p.x >= xc) net++; else if (x0 >= xc && p.x < xc) net--;
+    if (p.x >= L) p.x -= L; else if (p.x < 0) p.x += L;
+  }
+  return net;
+}
+
+// 26-3 "옴의 법칙" 시뮬레이션의 자유 전자 모형(26.4). 전자 n개가 평균 자유 시간 tau(지수 분포)마다 이온과 충돌해 무작위 방향의
+// 열운동 속도로 다시 출발하고, 충돌 사이에는 a = −eE/m (26.4.1)로 가속된다. 열운동 부분은 평균이 0이라서 유동 속도는
+// 충돌 뒤 전기장이 더해 준 속도 a·(마지막 충돌 뒤 지난 시간)의 평균으로 잰다. 충돌 수를 세어 평균 자유 시간도 잰다.
+export function drudeGas({ n = 300, tau, seed = 11 }) {
+  const rnd = mulberry(seed), P = [];
+  for (let i = 0; i < n; i++) { const th = rnd() * 2 * Math.PI; P.push({ th, age: 0, next: -Math.log(1 - rnd()) * tau }); }
+  return { P, tau, rnd, T: 0, hits: 0, ageSum: 0, samples: 0 };
+}
+// 실제 시간 dt만큼 진행. 진행 뒤 모든 전자의 나이(마지막 충돌 뒤 시간)를 표본으로 더한다.
+export function stepDrude(g, dt) {
+  const { P, rnd } = g;
+  for (const p of P) {
+    let left = dt;
+    while (p.next <= left) { left -= p.next; p.age = 0; p.th = rnd() * 2 * Math.PI; p.next = -Math.log(1 - rnd()) * g.tau; g.hits++; }
+    p.next -= left; p.age += left;
+    g.ageSum += p.age; g.samples++;
+  }
+  g.T += dt;
+}
+export const resetDrude = g => { g.T = 0; g.hits = 0; g.ageSum = 0; g.samples = 0; };
+export const tauMeasured = g => (g.hits ? g.P.length * g.T / g.hits : null);              // 잰 평균 자유 시간
+export const driftMeasured = (g, a) => (g.samples ? a * g.ageSum / g.samples : null);    // 잰 유동 속도(가속도 a 방향)

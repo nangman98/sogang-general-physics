@@ -1,7 +1,7 @@
 // 33장 시뮬레이션 계산. 교재 식 33.1.1–33.1.5 (전자기파), 33.4.1–33.4.3 (편광판), 33.5.2 (스넬의 법칙), 33.6.2 (임계각).
 export const C = 3.0e8;   // m/s, 진공에서 빛의 속력 (교재 33.1, 3.0 × 10⁸ m/s)
 // 교재 표 33.5.1의 굴절률
-export const MEDIA = { air: { name: '공기', n: 1.00029 }, water: { name: '물', n: 1.33 }, crown: { name: '크라운 유리', n: 1.52 }, diamond: { name: '다이아몬드', n: 2.42 } };
+export const MEDIA = { air: { name: '공기', n: 1.00029 }, water: { name: '물', n: 1.33 }, crown: { name: '크라운 유리', n: 1.52 }, diamond: { name: '다이아몬드', n: 2.42 }, unknown: { name: '미지 물질', n: 1.61, hide: true } };
 
 const RAD = Math.PI / 180;
 
@@ -11,6 +11,28 @@ export const frequency = lambda => C / lambda;
 export function fields(Em, lambda, x, t) {
   const k = 2 * Math.PI / lambda, w = 2 * Math.PI * frequency(lambda), ph = Math.sin(k * x - w * t);
   return { E: Em * ph, B: Em / C * ph };
+}
+
+// 송신 안테나. 안테나 전하는 진동수 f로 흔들리고 학생이 도중에 f를 바꿔도 위상이 이어지게 구간 [{ t0, f, ph0 }]으로 둔다(시각 s, f Hz).
+// 안테나가 시각 τ에 내보낸 장은 E/E_m = −sin(위상)이고 흔들기 전(τ < 0)에는 0이다. 한 가지 진동수로만 흔들면 x에서 E/E_m = sin(kx − ωt) (33.1.1)가 된다.
+export function antenna(f) { return { segs: [{ t0: 0, f, ph0: 0 }] }; }
+export function phaseAt(ant, tau) {
+  let s = ant.segs[0];
+  for (const q of ant.segs) if (q.t0 <= tau) s = q;
+  return s.ph0 + 2 * Math.PI * s.f * (tau - s.t0);
+}
+export function retune(ant, t, f) {
+  const last = ant.segs[ant.segs.length - 1];
+  if (last.t0 >= t) { last.f = f; return; }
+  ant.segs.push({ t0: t, f, ph0: phaseAt(ant, t) });
+}
+export const emitted = (ant, tau) => (tau < 0 ? 0 : -Math.sin(phaseAt(ant, tau)));
+// 안테나에서 x(m) 떨어진 점의 시각 t(s) 전기장 E/E_m. 장은 안테나의 상태를 x/c 늦게 옮긴다.
+export const fieldAt = (ant, x, t) => emitted(ant, t - x / C);
+// 문턱 thr를 처음 넘는 시각을 앞뒤 두 표본 (t0, v0), (t1, v1) 사이에서 직선으로 끼워 구한다. 넘지 않으면 null.
+export function crossing(t0, v0, t1, v1, thr) {
+  if (!(v0 < thr && v1 >= thr)) return null;
+  return t0 + (t1 - t0) * (thr - v0) / (v1 - v0);
 }
 
 // (33.4.3) I = I_0 cos²θ. θ는 도.
@@ -27,6 +49,16 @@ export function twoSheets(I0, unpol, th1, th2) {
   const I1 = unpol ? oneHalf(I0) : cosSquared(I0, between(0, th1));
   const theta = between(th1, th2);
   return { I1, theta, I2: cosSquared(I1, theta) };
+}
+
+// 편광판 여러 장을 차례로 지난 세기. angles는 판의 편광 방향(수직에서 잰 각, 도)을 빛이 지나는 순서대로 둔 것이다.
+// 처음 판은 편광되지 않은 빛이면 1/2 규칙(33.4.1), 수직으로 편광된 빛이면 코사인 제곱 규칙(33.4.3), 그다음 판들은 코사인 제곱 규칙.
+// 돌려주는 배열의 j번째 값은 j번째 판을 지난 세기다.
+export function throughSheets(I0, unpol, angles) {
+  const out = [];
+  let I = I0, pol = unpol ? null : 0;
+  for (const a of angles) { I = pol === null ? oneHalf(I) : cosSquared(I, between(pol, a)); pol = a; out.push(I); }
+  return out;
 }
 
 // (33.5.2) n_2 sin θ_2 = n_1 sin θ_1. 굴절 광선이 없으면(전반사) null. 각은 도.

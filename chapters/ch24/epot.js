@@ -49,3 +49,58 @@ export function systemU(charges) {
   }
   return { pairs, U: pairs.reduce((s, p) => s + p.U, 0) };
 }
+
+// 판 사이 xs (0 ≤ xs ≤ d)에서 멈춰 있다 놓인 입자. 힘 qE 방향으로 가속되어 판의 구멍을 지난다(q > 0이면 x = d, 0 V 판으로,
+// q < 0이면 x = 0, ΔV 판으로). 판 밖에는 전기장이 없어 그 뒤로는 같은 속력이다. 돌려주는 값: 가속도 a, 닿는 판 xEnd,
+// 걸리는 시간 T, 닿을 때 속력 v, 운동 에너지 K = ½mv², 거쳐 간 퍼텐셜 차 dVc = V(xEnd) − V(xs), at(t) → { x, v }.
+export function crossing(q, m, dV, d, xs) {
+  const a = q * (dV / d) / m, xEnd = a > 0 ? d : a < 0 ? 0 : xs, s = Math.abs(xEnd - xs);
+  const T = a !== 0 ? Math.sqrt(2 * s / Math.abs(a)) : Infinity, v = a !== 0 ? Math.abs(a) * T : 0;
+  const at = t => {
+    if (!(a !== 0)) return { x: xs, v: 0 };
+    if (t <= T) return { x: xs + a * t * t / 2, v: a * t };
+    return { x: xEnd + Math.sign(a) * v * (t - T), v: Math.sign(a) * v };
+  };
+  return { a, xEnd, T, v, K: m * v * v / 2, dVc: plateV(dV, d, xEnd) - plateV(dV, d, xs), at };
+}
+
+// 손이 전하 q를 경로 path(m)를 따라 천천히(가속 없이)옮길 때 한 일 W_app = −(전기장이 한 일) (24.1.10에서 ΔK = 0).
+// 선분이 길면 0.5 mm마다 나눠 적분한다.
+export function handWork(q, path, others) {
+  const Ef = (x, y) => pointE(others, x, y);
+  let w = 0;
+  for (let i = 1; i < path.length; i++) {
+    const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    w -= pathWork(q, [path[i - 1], path[i]], Ef, Math.max(16, Math.ceil(L / 5e-4)));
+  }
+  return w;
+}
+// 무한히 먼 곳(1 km 밖)에서 [x, y]까지 곧게 데려올 때 손이 한 일. 들어오는 방향은 16방향 가운데 다른 전하에서 가장 멀리 지나는 쪽이고
+// 점 간격을 로그로 잡는다.
+export function fromFar(q, others, [x, y]) {
+  let best = 0, bs = -1;
+  for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a);
+    const sc = Math.min(Infinity, ...others.map(o => { const t = Math.max(0, (o.x - x) * ux + (o.y - y) * uy); return Math.hypot(x + t * ux - o.x, y + t * uy - o.y); }));
+    if (sc > bs + 1e-12) { bs = sc; best = a; }
+  }
+  const ux = Math.cos(best), uy = Math.sin(best), path = [];
+  for (let e = 3; e >= -4; e -= 0.05) path.push([x + ux * 10 ** e, y + uy * 10 ** e]);
+  path.push([x, y]);
+  return handWork(q, path, others);
+}
+// 서로 쿨롱 힘만 받는 입자들 ps = [{ q, m, x, y, vx, vy }]를 dt만큼 속도 베를레로 움직인다.
+function accel(ps) {
+  return ps.map((a, i) => {
+    let ax = 0, ay = 0;
+    ps.forEach((b, j) => { if (i === j) return; const dx = a.x - b.x, dy = a.y - b.y, r = Math.hypot(dx, dy), f = K * a.q * b.q / (r * r * r) / a.m; ax += f * dx; ay += f * dy; });
+    return [ax, ay];
+  });
+}
+export function stepCharges(ps, dt) {
+  const a0 = accel(ps);
+  ps.forEach((p, i) => { p.vx += a0[i][0] * dt / 2; p.vy += a0[i][1] * dt / 2; p.x += p.vx * dt; p.y += p.vy * dt; });
+  const a1 = accel(ps);
+  ps.forEach((p, i) => { p.vx += a1[i][0] * dt / 2; p.vy += a1[i][1] * dt / 2; });
+}
+export const kinetic = ps => ps.reduce((s, p) => s + p.m * (p.vx * p.vx + p.vy * p.vy) / 2, 0);

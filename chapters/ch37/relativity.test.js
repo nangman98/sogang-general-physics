@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { C, gamma, properTime, dilate, lightClock, contract, passTimes, kinetic, classicalK, fromK, PARTICLES } from './relativity.js';
+import { C, gamma, properTime, dilate, lightClock, contract, passTimes, kinetic, classicalK, fromK, PARTICLES, runClock, accelerate, FLIGHT } from './relativity.js';
 
 const rel = (x, y, e = 1e-3) => assert.ok(Math.abs(x - y) <= e * Math.abs(y), `${x} vs ${y}`);
 const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
@@ -60,4 +60,28 @@ test('kinetic energy, classical limit, momentum (37.6.2, 37.6.12, 37.6.13, 37.6.
   rel(fromK(93800, mp).beta, 0.999951, 1e-5);
   rel(fromK(938, mp).gamma, 2, 1e-12);
   rel(kinetic(mp, fromK(500, mp).beta), 500, 1e-9);
+});
+
+test('light clock run step by step with light speed c in every frame (37.1.3, 37.1.4, 37.1.9)', () => {
+  // beta = 0: dt0 = 2(1.00 m)/c = 6.6713 ns. beta = 0.6: 8.3391 ns, light travels 1.5 m sideways, L = 1.25 m. beta = 0.99: 47.292 ns
+  const a = runClock(1, 0), b = runClock(1, 0.6), c = runClock(1, 0.99);
+  rel(a.dt, 6.6713e-9, 1e-4); near(a.shift, 0); rel(a.L, 1, 1e-9);
+  rel(b.dt, 8.3391e-9, 1e-4); rel(b.shift, 1.5, 1e-6); rel(b.L, 1.25, 1e-6);
+  rel(c.dt, 4.7292e-8, 1e-4);
+  // measured ratio equals gamma (37.1.8): 1.25 at 0.6, 1.6667 at 0.8
+  rel(runClock(1, 0.8).dt / a.dt, 1.6667, 1e-4);
+});
+
+test('particle pushed by a constant force: speed stays below c, K = mc^2(gamma - 1) (37.6.2, 37.6.13)', () => {
+  const me = PARTICLES.electron.mc2;
+  // W = 1.00 MeV on an electron: gamma = 2.9569, beta = 0.94108. Work-energy: K = W
+  const a = accelerate(1, me);
+  rel(a.K, 1, 1e-3); rel(a.beta, 0.94108, 1e-3);
+  // W = 5.11 keV (slider bottom 10^-2 mc^2): gamma = 1.01, beta = sqrt(1 - 1/1.0201) = 0.14037
+  rel(accelerate(0.00511, me).beta, 0.14037, 1e-3);
+  // W = 15 MeV (Bertozzi top): gamma = 1 + 15/0.511 = 30.354, beta = 0.99946; flight 8.40 m takes 8.40/(0.99946 c) = 28.035 ns
+  const c = accelerate(15, me);
+  rel(c.beta, 0.99946, 1e-4); rel(FLIGHT / (c.beta * C), 2.8035e-8, 1e-3);
+  // classical 1/2 m v^2 = 15 MeV would give v = sqrt(2 x 15/0.511) c = 7.66 c, the run never passes c
+  assert.ok(c.beta < 1);
 });

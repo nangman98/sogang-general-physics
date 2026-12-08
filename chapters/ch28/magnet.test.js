@@ -62,3 +62,29 @@ test('significant figures', () => {
   assert.equal(sigTex(3.6083e-12), '3.61\\times10^{-12}'); assert.equal(sigTxt(-0.0567), '−0.0567');
   assert.equal(sigTex(0.104375), '0.104'); assert.equal(sigTex(152484), '1.52\\times10^{5}');
 });
+
+// 2026-12-08 다시 만든 시뮬레이션의 측정 규칙. 손계산은 교재 식 28.1.3, 28.4.3, 28.4.4, 28.6.3, 28.8.1–28.8.2로 따로 구한 숫자다.
+import { measureForce, lapMeasure, coilTorqueFromSides, PARTICLES, track, borisStep } from './magnet.js';
+const P = PARTICLES;
+test('force meter: F = m|Δv|/Δt matches |q|vB sin ϕ and is perpendicular to v and B (28.1.3)', () => {
+  const run = (k, v, B, phi) => { const p = P[k], w = Math.abs(p.q) * B / p.m, ph = phi * Math.PI / 180; return measureForce(p.m, p.q, [v * Math.sin(ph), v * Math.cos(ph), 0], [0, B, 0], 0.02 / w); };
+  const a = run('p', 8e6, 1.5, 70); near(a.F, 1.8042e-12, 1e-3); near(a.angV, 90, 1e-6); near(a.angB, 90, 1e-6);
+  near(run('a', 1e7, 2, 90).F, 6.4e-12, 1e-3);
+  near(run('e', 5e6, 1, 30).F, 4.0e-13, 1e-3);
+  assert.ok(run('p', 8e6, 1.5, 0).F < 1e-20);
+});
+test('boris step keeps the speed; display track bends toward +z for a positive charge', () => {
+  const u = borisStep([3, 4, 0], 2, [0, 1, 0], 0.1); near(Math.hypot(...u), 5);
+  const t = track(90, 1, 1.4); assert.ok(t[t.length - 1][2] > 0);
+  const e = track(90, -1, 1.4); assert.ok(e[e.length - 1][2] < 0);
+});
+test('one lap of circular motion: r ∝ v, T independent of v (28.4.3, 28.4.4)', () => {
+  const p = P.p, a = lapMeasure(p.m, p.q, 6e6, 0.5), b = lapMeasure(p.m, p.q, 3e6, 0.5);
+  near(a.r, 0.12525, 2e-3); near(a.T, 1.3116e-7, 2e-3); near(b.r, 0.062625, 2e-3); near(b.T, 1.3116e-7, 2e-3);
+  const e = lapMeasure(P.e.m, P.e.q, 3e6, 2); near(e.r, 8.541e-6, 2e-3); near(e.T, 1.7886e-11, 2e-3);
+});
+test('current balance force F = iLB sin ϕ (28.6.3) and coil torque from the side forces (28.8.2)', () => {
+  near(wireForceMag(5, 0.08, 0.5, 90), 0.2); near(wireForceMag(10, 0.1, 1, 30), 0.5); near(wireForceMag(-6, 0.08, 0.5, 30), 0.12);
+  near(coilTorqueFromSides(10, 2, 0.02, 0.5, 90), 0.2); near(coilTorqueFromSides(20, 2, 0.01, 0.5, 90), 0.2);
+  near(coilTorqueFromSides(50, 5, 0.04, 1, 90), 10); near(coilTorqueFromSides(10, 2, 0.02, 0.5, 30), 0.1);
+});

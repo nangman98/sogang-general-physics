@@ -84,3 +84,45 @@ test('ideal transformer (31.6.3, 31.6.4, 31.6.6)', () => {
   const o = transformer(120, 200, 400, 100, false);
   close(o.Vs, 240); near(o.Is, 0); near(o.Ip, 0);
 });
+
+test('step-by-step LC circuit gives the period 2 pi sqrt(LC) (31.1.4), hand values', async () => {
+  const { rlcRun, peaks } = await import('./ac.js');
+  // [L (H), C (F), hand period T = 2 pi sqrt(LC) (s)]
+  for (const [L, C, T] of [[10e-3, 10e-6, 1.98692e-3], [100e-3, 20e-6, 8.88577e-3], [10e-3, 1e-6, 6.28319e-4], [50e-3, 5e-6, 3.14159e-3]]) {
+    const hist = [{ t: 0, q: 1e-4, i: 0 }];
+    rlcRun({ q: 1e-4, i: 0 }, { L, C }, 0, 3.2 * T, T / 400, (t, s) => hist.push({ t, ...s }));
+    const p = peaks(hist);
+    assert.equal(p.length, 3);
+    close(p[1] - p[0], T, 1e-4); close(p[2] - p[1], T, 1e-4);
+    close(p[0], T, 1e-4);
+  }
+  // charge comes back to Q after one period and energy stays Q^2/2C = 5.00e-4 J
+  const s = rlcRun({ q: 1e-4, i: 0 }, { L: 10e-3, C: 10e-6 }, 0, 1.98692e-3, 1e-6);
+  close(s.q, 1e-4, 1e-4); close(s.q ** 2 / 2e-5 + 10e-3 * s.i ** 2 / 2, 5e-4, 1e-5);
+  // with R the step solution follows the closed form (31.2.4)
+  const r = rlcRun({ q: 1e-4, i: 0 }, { L: 50e-3, C: 10e-6, R: 20 }, 0, 2e-3, 1e-6);
+  close(r.q, lcState(50e-3, 10e-6, 20, 1e-4, 2e-3).q, 1e-5);
+});
+
+test('driven series RLC solved step by step settles to the amplitude of (31.4.9), hand values', async () => {
+  const { rlcRun } = await import('./ac.js');
+  // [R (ohm), L (H), C (F), w_d (rad/s), hand I = E_m / sqrt(R^2 + (wL - 1/wC)^2) with E_m = 10 V]
+  for (const [R, L, C, wd, I] of [[20, 0.1, 10e-6, 1000, 0.5], [20, 0.1, 10e-6, 800, 0.203069], [100, 0.1, 10e-6, 2000, 0.0554700], [200, 0.02, 50e-6, 100, 0.0355330]]) {
+    const T = 2 * Math.PI / wd, p = { R, L, C, e: t => 10 * Math.sin(wd * t) }, settle = Math.max(40 * 2 * L / R, 10 * T);
+    let s = rlcRun({ q: 0, i: 0 }, p, 0, settle, T / 200), peak = 0;
+    rlcRun(s, p, settle, T, T / 2000, (t, st) => { peak = Math.max(peak, Math.abs(st.i)); });
+    close(peak, I, 1e-3);
+  }
+});
+
+test('transformer from flux rules: v_s = N_s dPhi/dt, N_p i_p = N_s i_s (31.6.3, 31.6.4), hand values', () => {
+  // the sim integrates dPhi = (V_p/N_p w)(cos wt - cos w(t+h)); v_s = N_s dPhi/h. Peak over one period, 60 Hz
+  const run = (Vp, Np, Ns, R) => {
+    const w = 2 * Math.PI * 60, h = 1 / 60 / 2000; let vs = 0, ip = 0;
+    for (let t = 0; t < 1 / 60; t += h) { const dphi = Vp / (Np * w) * (Math.cos(w * t) - Math.cos(w * (t + h))), v = Ns * dphi / h; vs = Math.max(vs, v); ip = Math.max(ip, Ns * (v / R) / Np); }
+    return { vs, ip };
+  };
+  const a = run(120, 200, 400, 100); close(a.vs, 240, 1e-4); close(a.ip, 4.8, 1e-4);   // sim default
+  const b = run(240, 1000, 50, 10); close(b.vs, 12, 1e-4); close(b.ip, 0.06, 1e-4);     // step-down, smallest load
+  const c = run(10, 50, 1000, 1000); close(c.vs, 200, 1e-4); close(c.ip, 4, 1e-4);      // step-up, largest load
+});

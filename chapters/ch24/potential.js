@@ -1,159 +1,209 @@
-// 24장 "전기 퍼텐셜" 시뮬레이션. 간격 d = 5.00 cm인 평행한 두 금속판 사이에 퍼텐셜 차 ΔV를 건다. 왼쪽 판이 ΔV, 오른쪽 판이 0 V이고
-// 그 사이 전기장은 균일하다(E = ΔV/d, 오른쪽). 판 사이 아래쪽에 퍼텐셜 눈금과 같은 간격의 등퍼텐셜면(점선)을 그린다.
-// 재생(놓기)을 누르면 멈춰 있던 양성자는 왼쪽 판(퍼텐셜 높은 쪽)에서 오른쪽으로, 전자는 오른쪽 판(낮은 쪽)에서 왼쪽으로 가속된다.
-// 읽기는 입자 자리의 V(빨간 식), U = qV (24.1.3), K이고 에너지는 eV다. 오른쪽 막대는 K와 U, 점선은 K + U(처음 값 그대로)다.
-// 입자가 맞은편 판에 닿으면 멈춘다. 그동안 ΔK = −qΔV (24.1.9). 화면 시간 3 s(1×)에 판 사이를 다 지나게 시간을 늦춰 보인다.
-// 그래프는 같은 시간축의 U-t, K-t이고 시간 단위는 걸리는 시간에 따라 ns 또는 μs다.
+// 24장 "전기 퍼텐셜" 시뮬레이션(2026-12-08 고침). 학생이 알아내는 것 하나
+//   "입자가 얻는 운동 에너지는 거쳐 간 퍼텐셜 차와 전하로만 정해진다(ΔK = −qΔV, 24.1.9). 판 간격이나 입자 질량과는 상관없다."
+// 장면: 간격 d인 평행한 두 금속판에 ΔV를 건다(왼쪽 판 ΔV, 오른쪽 판 0 V, 판 사이 E = ΔV/d). 판 가운데에 구멍이 있다.
+// 판 사이 아무 자리에 양성자나 전자를 놓고(끌어서 출발 자리를 정함) ▶를 누르면 힘 qE로 가속되어 구멍을 지나 판 밖 광문을 지난다.
+// 광문은 입자의 속력 v를 재고 읽기 칸은 K = ½mv²를 보인다. 끌 수 있는 전압계 탐침(검은 선은 0 V 판에 물림)은 탐침 자리의 V를 잰다.
+// "기록"은 (|q||ΔV|, K)를 그래프에 찍는다. ΔV는 출발 자리와 닿은 판 사이의 퍼텐셜 차다. 양성자와 전자, 판 간격이 달라도
+// 모든 점이 기준선 K = |qΔV| (24.1.9) 위에 온다. 화면 시간 2 s(1×)에 판 사이 전체를 지나는 빠르기로 늦춰 보인다. ↺는 기록을 지운다.
 import { tex } from '../../core/simkit.js';
-import { stage, clock, bigArrow, span, qty } from '../../core/simshell.js';
-import { E_CH, EV, MP, ME, release } from './epot.js';
-import { C, num, numSvg, paints, ball, sym, tGraphs } from './scene.js';
+import { stage, clock } from '../../core/simshell.js';
+import { E_CH, EV, MP, ME, plateV, crossing } from './epot.js';
+import { C, num, numSvg, paints, ball, sym, draggable } from './scene.js';
+import { recPanel, legendRow, it, subs, INK, BLUE } from './recplot.js';
 
 const $ = id => document.getElementById(id);
-const D = 0.05;
-const dV = () => Number($('dV').value), kind = () => $('kind').value;
+const START = { dV: 500, d: 5, kind: 'p' };
+const dV = () => Number($('dV').value), dM = () => Number($('d').value) / 100, kind = () => $('kind').value;
 const part = () => (kind() === 'p' ? { q: E_CH, m: MP } : { q: -E_CH, m: ME });
-let S = null, G = null, mot = null, t = 0, hist = [], unit = { s: 1e-9, name: 'ns' };
+const FILL = { p: '#E69F00', e: '#56B4E9' };
+let S = null, G = null, xf = 0, t = 0, cr = null, meas = null, recs = [], probe = { x: 0.25, y: 0.25 };   // probe: 판 사이 비율 좌표(가로 x/d, 세로 0–1)
 
 function setup() {
   const p = part();
-  mot = release(p.q, p.m, dV(), D);
-  unit = Number.isFinite(mot.T) && mot.T >= 1e-6 ? { s: 1e-6, name: 'μs' } : { s: 1e-9, name: 'ns' };
+  cr = crossing(p.q, p.m, dV(), dM(), xf * dM());
+  t = 0; meas = null;
 }
-const endT = () => (Number.isFinite(mot.T) ? mot.T : 0);
-const tEnd = () => (Number.isFinite(mot.T) ? niceUp(mot.T / unit.s) : 10);
-function niceUp(v) { const e = 10 ** Math.floor(Math.log10(v)), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; }
+function homeStart() { xf = kind() === 'p' ? 0 : 1; }
+const scaleT = () => { const p = part(), a = Math.abs(p.q * dV() / dM() / p.m); return a > 0 ? Math.sqrt(2 * dM() / a) / 2 : 1; };   // 실제 시간/화면 시간
+const Vprobe = () => { const x = probe.x * dM(); return x <= 0 ? dV() : x >= dM() ? 0 : plateV(dV(), dM(), x); };
 
 function buildScene(k) {
   const { el, w, h } = k;
   paints(el);
-  el('defs', {}).innerHTML = `<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d969f"/><stop offset="0.45" stop-color="#e5e9ed"/><stop offset="1" stop-color="#7b848d"/></linearGradient>`;
+  el('defs', {}).innerHTML = `<linearGradient id="metal24p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d969f"/><stop offset="0.45" stop-color="#e5e9ed"/><stop offset="1" stop-color="#7b848d"/></linearGradient>
+    <linearGradient id="dmm24" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c24f"/><stop offset="1" stop-color="#c8951c"/></linearGradient>
+    <linearGradient id="lcd24" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>
+    <linearGradient id="gate24" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f343a"/><stop offset="0.5" stop-color="#5b636b"/><stop offset="1" stop-color="#2f343a"/></linearGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#paper)' });
-  const ro = $('ro').getBoundingClientRect(), box = $('scene').getBoundingClientRect(), roB = ro.bottom - box.top;
-  const K = Math.max(1, Math.min(1.4, h / 420)), barW = 150 * K;
-  const x0 = 40 * K, x1 = w - barW - 50 * K, top = roB + 46 * K, bot = h - 56 * K;
-  S = { k, el, set: k.set, w, h, K, top, bot, PL: x0 + 18 * K, PR: x1 - 18 * K, bx: x1 + 30 * K, barW, dyn: el('g'), lab: el('g'), bars: el('g') };
-  S.X = x => S.PL + (S.PR - S.PL) * x / D;
-  S.V = bigArrow(k, C.A, { bw: 6 * K, hl: 15 * K, hw: 18 * K });
-  S.lv = sym(el, C.A, 'v', '', 20 * K, undefined, { vec: true });
+  texts();
+  const ro = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
+  const K = Math.max(1, Math.min(1.35, h / 420)), narrow = w < 700;
+  const top = ro.bottom - box.top + 26 * K, bot = h - 22 * K, M = Math.max(narrow ? 70 : 150 * K, 0.15 * w);
+  S = { k, el, w, h, K, narrow, top, bot, M, mid: (top + bot) / 2 + 0.12 * (bot - top), Wg: w - 2 * M, stat: el('g'), lead: el('g'), dyn: el('g'), top2: el('g') };
+  S.GAP = Math.min(narrow ? 40 : 80 * K, M - 30 * K);   // 판에서 광문까지
+  // 전압계(오른쪽 위)
+  const mw = (narrow ? 96 : 128) * K, mh = 62 * K, mx = w - mw - 10, my = 10;
+  S.meter = { x: mx, y: my, w: mw, h: mh };
+  el('rect', { x: mx, y: my, width: mw, height: mh, rx: 8 * K, fill: 'url(#dmm24)', stroke: '#5c4510', 'stroke-width': 1.2 }, S.top2);
+  el('rect', { x: mx + 8 * K, y: my + 8 * K, width: mw - 16 * K, height: 28 * K, rx: 3, fill: 'url(#lcd24)', stroke: '#1f2327' }, S.top2);
+  S.lcd = el('text', { x: mx + mw - 14 * K, y: my + 28 * K, 'text-anchor': 'end', 'font-size': 15 * K, 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: INK }, S.top2);
+  for (const [f, c] of [[0.3, '#1f1f1f'], [0.7, '#D55E00']]) el('circle', { cx: mx + mw * f, cy: my + mh - 12 * K, r: 5 * K, fill: c, stroke: '#111' }, S.top2);
+  el('text', { x: mx + mw / 2, y: my + mh - 7 * K, 'text-anchor': 'middle', 'font-size': 12 * K, 'font-weight': 700, fill: '#3a2a05' }, S.top2).textContent = 'V';
+  // 탐침(끌기)
+  S.probe = el('g', {}, S.top2);
+  el('rect', { x: -3 * K, y: -44 * K, width: 6 * K, height: 30 * K, rx: 3, fill: '#D55E00', stroke: '#5a1a12' }, S.probe);
+  el('path', { d: `M${-2 * K},${-14 * K} L0,0 L${2 * K},${-14 * K} Z`, fill: '#9aa2aa', stroke: '#333', 'stroke-width': 0.8 }, S.probe);
+  el('circle', { r: 11 * K, fill: '#ffffff', 'fill-opacity': 0.01 }, S.probe);
+  draggable($('scene'), S.probe, k.toSvg, { cursor: 'move', move: p => moveProbe(p) });
+  // 입자(끌기로 출발 자리)
+  S.ball = el('g', {}, S.dyn);
+  draggable($('scene'), S.ball, k.toSvg, { cursor: 'ew-resize', move: p => {
+    if (ck.running) return;
+    done = false;
+    const X = Math.max(S.PL, Math.min(S.PR, p.x));
+    xf = Math.round((X - S.PL) / Math.max(1, S.PR - S.PL) * 100) / 100;
+    setup(); draw();
+  } });
+  layout(); draw();
+}
+
+function moveProbe(p) {
+  const { PL, PR, top, bot } = S, x = Math.max(PL - 50 * S.K, Math.min(PR + 50 * S.K, p.x)), y = Math.max(top, Math.min(bot, p.y));
+  probe = { x: (x - PL) / Math.max(1, PR - PL), y: (y - top) / (bot - top) };
   draw();
 }
-function buildGraph(k) {
-  G = tGraphs(k, { x: 0, y: 0, w: k.w, h: k.h, panels: [
-    { key: 'U', name: qty('U', 'eV'), color: '#CC79A7' },
-    { key: 'K', name: qty('K', 'eV'), color: C.A },
-  ] });
-  ranges(); draw();
-}
-function ranges() {
-  if (!G) return;
-  const a = mot.at(0).U / EV, b = mot.at(endT()).U / EV;
-  G.range('U', ...span(Math.min(a, b, 0), Math.max(a, b, 0), 10));
-  G.range('K', ...span(0, Math.max(dV(), 0), 10));
-  G.time(tEnd(), qty('t', unit.name));
-}
 
+// 판 자리. 간격은 d에 비례(10 cm에 Wg).
+function layout() {
+  const { w, Wg } = S, g = Wg * dM() / 0.1;
+  S.PL = w / 2 - g / 2; S.PR = w / 2 + g / 2;
+  drawStatic();
+}
 function drawStatic() {
-  const { el, K, top, bot, PL, PR } = S, g = S.dyn, mid = (top + bot) / 2, v0 = dV();
+  const { el, K, top, bot, PL, PR, mid } = S, g = S.stat, v0 = dV(), T = 12 * K, hole = 9 * K;
   g.replaceChildren();
-  // 판 사이 등퍼텐셜면과 눈금(5등분)
-  for (let i = 0; i <= 4; i++) {
-    const X = PL + (PR - PL) * i / 4;
-    if (i > 0 && i < 4) el('line', { x1: X, y1: top, x2: X, y2: bot, stroke: '#000000', 'stroke-opacity': 0.45, 'stroke-width': 1.2, 'stroke-dasharray': '6 5' }, g);
-    el('line', { x1: X, y1: bot + 8 * K, x2: X, y2: bot + 16 * K, stroke: '#000000', 'stroke-width': 1.4 }, g);
-    const t = el('text', { x: X, y: bot + 34 * K, 'text-anchor': 'middle', 'font-size': 14 * K, fill: '#1a1a1a' }, g);
-    t.innerHTML = numSvg(v0 * (1 - i / 4));
-  }
-  el('line', { x1: PL, y1: bot + 12 * K, x2: PR, y2: bot + 12 * K, stroke: '#000000', 'stroke-width': 1.4 }, g);
-  el('text', { x: PR + 16 * K, y: bot + 34 * K, 'font-size': 15 * K, fill: '#1a1a1a' }, g).innerHTML = qty('V', 'V');
-  // 판 간격 d
-  const yd = top - 26 * K;
-  el('path', { d: `M${PL},${yd - 6 * K} L${PL},${yd + 6 * K} M${PR},${yd - 6 * K} L${PR},${yd + 6 * K} M${PL},${yd} L${PR},${yd}`, stroke: '#000000', 'stroke-width': 1.3 }, g);
-  el('text', { x: PR - 8 * K, y: yd - 6 * K, 'text-anchor': 'end', 'font-size': 15 * K, fill: '#1a1a1a', stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' }, g).innerHTML =
-    '<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">d</tspan> = 5.00 cm';
-  // 전기력선(오른쪽)
-  if (v0 > 0) for (let i = 0; i < 5; i++) {
-    const Y = top + (bot - top) * (i + 0.5) / 5;
-    if (Math.abs(Y - mid) < 4) continue;
-    el('line', { x1: PL + 4, y1: Y, x2: PR - 4, y2: Y, stroke: C.E, 'stroke-width': 2 }, g);
-    const Xa = (PL + PR) / 2 + 8 * K, s = 8 * K;
+  // 등퍼텐셜면(점선, 4등분)과 전기력선
+  for (let i = 1; i < 4; i++) { const X = PL + (PR - PL) * i / 4; el('line', { x1: X, y1: top, x2: X, y2: bot, stroke: '#000000', 'stroke-opacity': 0.35, 'stroke-width': 1.1, 'stroke-dasharray': '6 5' }, g); }
+  if (v0 > 0 && PR - PL > 30) for (let i = 0; i < 6; i++) {
+    const Y = top + (bot - top) * (i + 0.5) / 6;
+    if (Math.abs(Y - mid) < 14 * K) continue;
+    el('line', { x1: PL + 2, y1: Y, x2: PR - 2, y2: Y, stroke: C.E, 'stroke-width': 1.8 }, g);
+    const Xa = (PL + PR) / 2 + 6 * K, s = 7 * K;
     el('path', { d: `M${Xa - s},${Y - s * 0.6} L${Xa},${Y} L${Xa - s},${Y + s * 0.6} Z`, fill: C.E }, g);
   }
-  if (v0 > 0) { const le = sym(el, C.E, 'E', '', 22 * K, g, { vec: true }); S.set(le, { x: (PL + PR) / 2 + 10 * K, y: top + (bot - top) * 0.1 - 6 * K }); }
-  // 금속판과 표면 전하
+  if (v0 > 0 && PR - PL > 30) { const le = sym(el, C.E, 'E', '', 21 * K, g, { vec: true }); S.k.set(le, { x: (PL + PR) / 2 + 22 * K, y: top + (bot - top) / 12 + 7 * K }); }
+  // 금속판(가운데 구멍)과 표면 전하
   for (const [X, sg] of [[PL, 1], [PR, -1]]) {
-    el('rect', { x: X - (sg > 0 ? 14 : 0) * K, y: top - 14 * K, width: 14 * K, height: bot - top + 28 * K, rx: 2, fill: 'url(#metal)', stroke: '#000000', 'stroke-width': 1.5 }, g);
-    if (v0 > 0) for (let i = 0; i < 7; i++) {
-      const Y = top + (bot - top) * (i + 0.5) / 7, cx = X + (sg > 0 ? 7 : -7) * K, s = 4 * K;
-      el('path', { d: `M${cx - s},${Y} L${cx + s},${Y}` + (sg > 0 ? ` M${cx},${Y - s} L${cx},${Y + s}` : ''), stroke: '#000000', 'stroke-width': 2 }, g);
+    const x = X - (sg > 0 ? T : 0);
+    for (const [y0, y1] of [[top - 10 * K, mid - hole], [mid + hole, bot + 10 * K]]) el('rect', { x, y: y0, width: T, height: y1 - y0, rx: 2, fill: 'url(#metal24p)', stroke: '#000000', 'stroke-width': 1.4 }, g);
+    if (v0 > 0) for (let i = 0; i < 6; i++) {
+      const Y = top + (bot - top) * (i + 0.5) / 6;
+      if (Math.abs(Y - mid) < hole + 6 * K) continue;
+      const cx = X + (sg > 0 ? -T / 2 : T / 2), s = 3.5 * K;
+      el('path', { d: `M${cx - s},${Y} L${cx + s},${Y}` + (sg > 0 ? ` M${cx},${Y - s} L${cx},${Y + s}` : ''), stroke: '#000000', 'stroke-width': 1.8 }, g);
     }
   }
-}
-
-function drawBars(st) {
-  const { el, K, top, bot, bx, barW } = S, g = S.bars;
-  g.replaceChildren();
-  const lo = Math.min(0, mot.at(0).U / EV, mot.at(endT()).U / EV), hi = Math.max(dV(), 1);
-  const span0 = Math.max(hi - lo, 1), Y = v => bot - (bot - top) * (v - lo) / span0;
-  const Kv = st.K / EV, Uv = st.U / EV, bw = barW / 3.2;
-  el('line', { x1: bx - 8, y1: Y(0), x2: bx + barW, y2: Y(0), stroke: '#000000', 'stroke-width': 1.4 }, g);
-  const bar = (i, v, fill, name) => {
-    const X = bx + 8 + i * (bw + bw * 0.8), y0 = Y(Math.max(0, v)), y1 = Y(Math.min(0, v));
-    if (Math.abs(y1 - y0) > 0.5) el('rect', { x: X, y: y0, width: bw, height: y1 - y0, fill, stroke: '#000000', 'stroke-width': 1.2 }, g);
-    const t = el('text', { x: X + bw / 2, y: Math.max(Y(lo), Y(0)) + 24 * K, 'text-anchor': 'middle', 'font-size': 20 * K, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', 'font-weight': 700, fill: '#1a1a1a' }, g);
-    t.textContent = name;
-  };
-  bar(0, Kv, C.A, 'K'); bar(1, Uv, '#CC79A7', 'U');
-  const tot = (mot.at(0).K + mot.at(0).U) / EV;
-  el('line', { x1: bx - 8, y1: Y(tot), x2: bx + barW, y2: Y(tot), stroke: '#000000', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, g);
-  const tl = el('text', { x: bx + barW, y: Y(tot) - 8, 'text-anchor': 'end', 'font-size': 14 * K, fill: '#1a1a1a' }, g);
-  tl.innerHTML = '<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">K</tspan> + <tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">U</tspan>';
-  // 0 이름: 0 선과 K + U 선이 가까우면 생략
-  if (Math.abs(Y(tot) - Y(0)) > 18) el('text', { x: bx - 12, y: Y(0) + 5, 'text-anchor': 'end', 'font-size': 13 * K, fill: '#555555' }, g).textContent = '0';
+  // 광문 둘(판 바깥, 입자가 지나는 줄에 걸친 ㄷ자 틀과 빛)
+  for (const X of [PL - T - S.GAP, PR + T + S.GAP]) {
+    const a = 26 * K, b = 8 * K;
+    el('path', { d: `M${X - b},${mid - a} H${X + b} V${mid - a - 10 * K} H${X - b} Z M${X - b},${mid + a} H${X + b} V${mid + a + 34 * K} H${X - b} Z`, fill: 'url(#gate24)', stroke: '#111', 'stroke-width': 1 }, g);
+    el('line', { x1: X, y1: mid - a, x2: X, y2: mid + a, stroke: '#D55E00', 'stroke-width': 1.2, 'stroke-dasharray': '2 3' }, g);
+    el('circle', { cx: X, cy: mid + a + 22 * K, r: 3.5 * K, fill: '#e74c3c', stroke: '#111' }, g);
+  }
+  // 판 간격 d 치수와 판 퍼텐셜 이름
+  const yd = top - 18 * K;
+  if (PR - PL > 24) el('path', { d: `M${PL},${yd - 5 * K} V${yd + 5 * K} M${PR},${yd - 5 * K} V${yd + 5 * K} M${PL},${yd} H${PR}`, stroke: INK, 'stroke-width': 1.2, fill: 'none' }, g);
+  const dl = el('text', { x: (PL + PR) / 2, y: yd - 6 * K, 'text-anchor': 'middle', 'font-size': 18 * K, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: INK, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' }, g);
+  dl.textContent = 'd';
 }
 
 function draw() {
-  if (!S || !mot) return;
-  if (!S.drawn) { drawStatic(); S.drawn = true; }
-  const st = mot.at(t), { K } = S, mid = (S.top + S.bot) / 2, X = S.X(st.x), p = part();
-  S.lab.replaceChildren();
-  const b = ball(S.el, S.lab, 14 * K, p.q);
-  S.set(b, { transform: `translate(${X.toFixed(1)},${mid.toFixed(1)})` });
-  const vmax = Number.isFinite(mot.T) ? Math.abs(mot.a * mot.T) : 1, len = 90 * K * st.v / (vmax || 1);
-  S.V.set(X, mid - 30 * K, X + len, mid - 30 * K);
-  if (Math.abs(len) < 1) S.V.g.removeAttribute('points');   // 숨긴 화살표에 지난 모양을 남기지 않는다
-  S.lab.appendChild(S.V.g);
-  S.lab.appendChild(S.lv);
-  S.set(S.lv, { x: X + len + (len >= 0 ? 16 : -16) * K, y: mid - 24 * K });
-  S.lv.style.display = Math.abs(len) < 4 ? 'none' : '';
-  drawBars(st);
-  if (G) G.draw({ U: hist.map(h => [h.t / unit.s, h.U]), K: hist.map(h => [h.t / unit.s, h.K]) }, t / unit.s);
-  $('ro').innerHTML = [`\\textcolor{#840025}{V = ${num(st.V)}\\ \\mathrm{V}}`, `U = qV = ${num(st.U / EV)}\\ \\mathrm{eV}`, `K = ${num(st.K / EV)}\\ \\mathrm{eV}`]
-    .map(s => `<div class="read">${tex(s)}</div>`).join('');
-  $('tval').innerHTML = tex(`t = ${num(t / unit.s)}\\ \\text{${unit.name}}`);
+  if (!S) return;
+  const { el, K, PL, PR, mid, top, bot } = S, p = part(), pxm = (PR - PL) / dM();
+  const st = cr.at(t), X = PL + st.x * pxm;
+  S.ball.replaceChildren();
+  const b = ball(el, S.ball, 11 * K, p.q);
+  S.k.set(b, { transform: `translate(${X.toFixed(1)},${mid.toFixed(1)})` });
+  S.ball.style.cursor = ck.running ? 'default' : 'ew-resize';
+  // 탐침과 선
+  const Xp = PL + probe.x * (PR - PL), Yp = top + probe.y * (bot - top), m = S.meter;
+  S.k.set(S.probe, { transform: `translate(${Xp.toFixed(1)},${Yp.toFixed(1)})` });
+  S.lead.replaceChildren();
+  const r0 = [m.x + m.w * 0.7, m.y + m.h - 12 * K], b0 = [m.x + m.w * 0.3, m.y + m.h - 12 * K];
+  el('path', { d: `M${r0[0]},${r0[1]} C${r0[0]},${r0[1] + 80 * K} ${Xp},${Yp - 120 * K} ${Xp},${Yp - 44 * K}`, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.2 }, S.lead);
+  el('path', { d: `M${b0[0]},${b0[1]} C${b0[0]},${b0[1] + 50 * K} ${PR + 30 * K},${top - 60 * K} ${PR - 6 * K},${top - 10 * K}`, fill: 'none', stroke: '#1f1f1f', 'stroke-width': 2.2 }, S.lead);
+  el('rect', { x: PR - 10 * K, y: top - 16 * K, width: 12 * K, height: 9 * K, rx: 2, fill: '#1f1f1f' }, S.lead);
+  S.lcd.innerHTML = numSvg(Vprobe()) + ' V';
+  $('rec').disabled = !meas;
+  texts();
+  drawGraph();
+}
+
+function texts() {
+  $('Vread').innerHTML = tex(`\\textcolor{#840025}{V = ${num(Vprobe())}\\ \\mathrm{V}}`);
+  $('vread').innerHTML = tex(meas ? `v = ${num(meas.v)}\\ \\mathrm{m/s}` : 'v = \\text{—}');
+  $('Kread').innerHTML = tex(meas ? `K = \\tfrac12 mv^2 = ${num(meas.K / EV)}\\ \\mathrm{eV}` : 'K = \\tfrac12 mv^2 = \\text{—}');
   $('dVval').innerHTML = tex(`${dV()}\\ \\mathrm{V}`);
+  $('dval').innerHTML = tex(`${num(Number($('d').value))}\\ \\mathrm{cm}`);
   $('mval').innerHTML = tex(`m = ${kind() === 'p' ? '1.67\\times10^{-27}' : '9.11\\times10^{-31}'}\\ \\mathrm{kg}`);
 }
 
-function reset() {
-  setup(); t = 0;
-  const s0 = mot.at(0); hist = [{ t: 0, U: s0.U / EV, K: s0.K / EV }];
-  if (S) S.drawn = false;
-  ranges(); draw();
+// 기록 그래프
+function buildGraph(k) {
+  const { el, w, h } = k;
+  G = recPanel(k, { L: 66, T: 52, R: w - 22, B: h - 56, id: 'clip24p' });
+  G.k = k;
+  G.xname.innerHTML = `|${it('q')}Δ${it('V')}| (eV)`;
+  G.yname.innerHTML = `${it('K')} (eV)`;
+  G.set(0, 1000, 0, 1000);
+  const lg = el('g');
+  G.refKey = el('g', {}, lg);
+  legendRow(k, [
+    ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
+    ['전자', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: FILL.e, stroke: INK, 'stroke-width': 1.4 }, g)],
+    ['양성자', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: FILL.p, stroke: INK, 'stroke-width': 1.4 }, g)],
+  ], { x: w - 22, y: 52 - 22, g: lg });
+  legendRow(k, [['식 (24.1.9)', (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 32, y: h - 80, g: G.refKey });
+  drawGraph();
 }
+
+function drawGraph() {
+  if (!G) return;
+  const on = $('ref').checked;
+  G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
+  if (on) G.curve(G.ref, x => x, 0, 1000, 2);
+  G.pts.replaceChildren();
+  for (const r of recs) G.dot(r.x, r.K, { fill: FILL[r.kind] });
+  G.cur.style.display = meas ? '' : 'none';
+  if (meas) G.k.set(G.cur, { cx: G.gx(meas.x), cy: G.gy(meas.K / EV) });
+}
+
+let done = false;
 const ck = clock({
   step(dt) {
-    if (!Number.isFinite(mot.T)) return false;
-    t = Math.min(mot.T, t + dt * mot.T / 3);
-    const s = mot.at(t); hist.push({ t, U: s.U / EV, K: s.K / EV });
+    if (done) { t = 0; meas = null; done = false; setup(); }
+    if (!(cr.v > 0)) { draw(); return false; }
+    t += dt * scaleT();
+    const pxm = (S.PR - S.PL) / dM(), X = S.PL + cr.at(t).x * pxm, T = 12 * S.K;
+    const gate = cr.a > 0 ? S.PR + T + S.GAP : S.PL - T - S.GAP;
+    if (!meas && (cr.a > 0 ? X >= gate : X <= gate)) meas = { v: cr.v, K: cr.K, x: Math.abs(part().q * cr.dVc) / EV };
+    done = cr.a > 0 ? X >= gate + 36 * S.K : X <= gate - 36 * S.K;
     draw();
-    return t < mot.T;
+    return !done;
   },
-  reset,
-  ended: () => !Number.isFinite(mot.T) || t >= mot.T,
+  reset() { recs = []; done = false; homeStart(); setup(); draw(); },
 });
-$('dV').addEventListener('input', () => { ck.stop(); reset(); });
-$('kind').addEventListener('change', () => { ck.stop(); reset(); });
-reset();
+const changed = () => { ck.stop(); done = false; if (S) layout(); setup(); draw(); };
+$('dV').addEventListener('input', changed);
+$('d').addEventListener('input', changed);
+$('kind').addEventListener('change', () => { homeStart(); changed(); });
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  if (!meas) return;
+  const r = { kind: kind(), x: meas.x, K: meas.K / EV, d: dM() };
+  if (!recs.some(o => o.kind === r.kind && Math.abs(o.x - r.x) < 1e-9 && o.d === r.d)) recs.push(r);
+  drawGraph();
+});
+homeStart(); setup(); texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

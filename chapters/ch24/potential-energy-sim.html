@@ -8,8 +8,11 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .qv { display: inline-block; min-width: 58px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 480px; } }
-@media (max-width: 600px) { .bar input[type=range] { width: 96px; } .readout { font-size: 15px; } }
+.bar input[type=range] { width: 90px; }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 520px; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -17,16 +20,18 @@
 <div class="sim-head">
 <a class="back" href="potential-energy.html">← 전하 계의 퍼텐셜 에너지</a>
 <h1>전하 계의 퍼텐셜 에너지 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{U = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1q_2}{r}}"></div><span class="eq-no"><span data-tex="\dfrac{1}{4\pi\varepsilon_0} = 8.99\times10^{9}\ \mathrm{N\cdot m^2/C^2}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{U = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1q_2}{r}}"></div><span class="eq-no"><span data-tex="\dfrac{1}{4\pi\varepsilon_0} = 8.99\times10^{9}\ \mathrm{N\cdot m^2/C^2}"></span><br>입자마다 <span data-tex="m = 1.00\ \mathrm{g}"></span></span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="무한히 먼 곳(오른쪽 칸)에서 하나씩 끌어와 놓는 전하 셋, 놓인 전하 짝마다 잇는 선과 거리 r" style="touch-action:none"></svg>
-<div class="readout" id="ro"></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="무한히 먼 곳(오른쪽 칸)에서 하나씩 끌어와 모눈 평면에 놓는 전하 q_1, q_2, q_3, 끄는 동안 손이 전하에 주는 힘 F_app 화살표, 놓인 전하 짝 사이 거리 r, 손을 놓으면 서로 밀고 당기며 움직이는 전하와 속도 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Wread"></div><div class="read" id="Kread"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="q1"><span data-tex="q_1"></span> <input type="range" id="q1" min="-5" max="5" step="1" value="3"> <span class="read qv" id="q1val"></span></label>
 <label for="q2"><span data-tex="q_2"></span> <input type="range" id="q2" min="-5" max="5" step="1" value="2"> <span class="read qv" id="q2val"></span></label>
 <label for="q3"><span data-tex="q_3"></span> <input type="range" id="q3" min="-5" max="5" step="1" value="-4"> <span class="read qv" id="q3val"></span></label>
+<button id="rec">기록</button>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="위 칸은 전하마다 손이 한 일 W, 놓인 전하 짝으로 계산한 U = ΣU_ij, 운동 에너지 K 막대와 손이 한 일의 합 W_app 점선. 아래 칸은 배치마다 기록한 (U, W_app) 점과 W_app = U 기준선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="potential-energy.js"></script>

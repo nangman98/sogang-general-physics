@@ -276,3 +276,32 @@ export function cardBox(svg) {
   const a = svg.getBoundingClientRect(), b = c.getBoundingClientRect();
   return [b.left - a.left - 4, b.top - a.top - 4, b.right - a.left + 4, b.bottom - a.top + 4];
 }
+
+// 교류 전류계(2026-12-08). 도선 위 (x, y)에 놓는 계기. 회색 몸통, 액정 창, 단자 둘. 창 글자는 set(문자열)로 바꾼다.
+// 지난 한 주기 동안 잰 |i|의 가장 큰 값(전류 진폭)을 보이는 데 쓴다.
+export function ammeter(el, x, y, K = 1, parent, w = 112) {
+  const g = el('g', { transform: `translate(${x},${y})` }, parent), W = w * K, H = 46 * K;
+  el('rect', { x: -W / 2 + 2 * K, y: -H / 2 + 3 * K, width: W, height: H, rx: 7 * K, fill: '#00000022' }, g);
+  el('rect', { x: -W / 2, y: -H / 2, width: W, height: H, rx: 7 * K, fill: 'url(#meterBody)', stroke: '#1a1a1a', 'stroke-width': 1.3 }, g);
+  el('rect', { x: -W / 2 + 6 * K, y: -H / 2 + 6 * K, width: W - 12 * K, height: H - 12 * K, rx: 3 * K, fill: '#dbe6cf', stroke: '#4d5864', 'stroke-width': 1 }, g);
+  const txt = el('text', { x: W / 2 - 11 * K, y: 5.5 * K, 'text-anchor': 'end', 'font-size': Math.min(17 * Math.sqrt(K), (W - 20 * K) / 3.7), 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: '#1a1a1a' }, g);
+  return { g, W, H, set: s => { txt.textContent = s; } };
+}
+export const meterPaint = `<linearGradient id="meterBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737b"/><stop offset="0.5" stop-color="#4a5058"/><stop offset="1" stop-color="#33383e"/></linearGradient>`;
+
+// 지난 한 주기 동안의 |값| 가운데 가장 큰 값을 재는 계기(진폭계). push(t, v)로 넣고 read(period)로 읽는다.
+// 바꾼 뒤 한 주기가 지나기 전에는 NaN이다.
+export function peakMeter() {
+  let buf = [], t0 = null;
+  return {
+    clear(t) { buf = []; t0 = t; },
+    push(t, v) { if (t0 === null) t0 = t; buf.push([t, Math.abs(v)]); },
+    read(T) {
+      if (!buf.length) return NaN;
+      const tn = buf[buf.length - 1][0];
+      while (buf.length > 2 && buf[1][0] < tn - T) buf.shift();
+      if (tn - t0 < T * (1 - 1e-9)) return NaN;
+      let m = 0; for (const [, v] of buf) m = Math.max(m, v); return m;
+    },
+  };
+}

@@ -7,12 +7,13 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
 #th1val { display: inline-block; min-width: 40px; }
-.readout { min-width: 210px; }
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 120px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .eq-no.stack { display: grid; grid-template-columns: auto auto; gap: 0 16px; line-height: 1.3; font-size: 14px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 340px; } .sim-head .eq { flex-wrap: wrap; } .eq-no.stack { flex-basis: 100%; } .readout { font-size: 15px; min-width: 0; padding: 4px 10px; } }
-@media (max-width: 480px) { .bar input[type=range] { width: 100px; } }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .sim-head .eq { flex-wrap: wrap; } .eq-no.stack { flex-basis: 100%; } .readout { font-size: 15px; padding: 4px 10px; } }
 </style>
 </head>
 <body>
@@ -22,14 +23,17 @@
 <h1>반사와 굴절 시뮬레이션</h1>
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{n_2\sin\theta_2 = n_1\sin\theta_1}"></div><span class="eq-no stack"><span>공기 <span data-tex="n = 1.00029"></span></span><span>물 <span data-tex="n = 1.33"></span></span><span>크라운 유리 <span data-tex="n = 1.52"></span></span><span>다이아몬드 <span data-tex="n = 2.42"></span></span></span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위아래 두 매질과 경계면, 경계면의 법선, 한쪽 매질 속 레이저에서 나온 입사 광선과 경계면에서 반사된 광선과 굴절된 광선, 법선에서 잰 입사각 θ_1, 반사각 θ_1′, 굴절각 θ_2, 임계각을 넘으면 굴절 광선이 사라지는 전반사" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="r1"></div><div class="read" id="r2"></div><div class="read" id="rc"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위아래 두 매질과 경계면, 법선, 레이저에서 나온 입사 광선과 반사 광선과 굴절 광선, 굴절 쪽 매질에 놓인 반원 각도기와 끌어 돌리는 각도기 팔, 법선에서 잰 입사각 θ_1" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="r1"></div><div class="read" id="r2"></div><div class="read" id="r3"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="top">위 매질 <select id="top"><option value="air" selected>공기</option><option value="water">물</option><option value="crown">크라운 유리</option><option value="diamond">다이아몬드</option></select></label>
-<label for="bot">아래 매질 <select id="bot"><option value="air">공기</option><option value="water" selected>물</option><option value="crown">크라운 유리</option><option value="diamond">다이아몬드</option></select></label>
-<label for="side">광원 <select id="side"><option value="top" selected>위 매질에</option><option value="bot">아래 매질에</option></select></label>
+<label for="bot">아래 매질 <select id="bot"><option value="air">공기</option><option value="water" selected>물</option><option value="crown">크라운 유리</option><option value="diamond">다이아몬드</option><option value="unknown">미지 물질</option></select></label>
+<label for="side">레이저 <select id="side"><option value="top" selected>위 매질에</option><option value="bot">아래 매질에</option></select></label>
 <label for="th1">입사각 <span data-tex="\theta_1"></span> <input type="range" id="th1" min="0" max="90" step="1" value="40"> <span class="read" id="th1val"></span></label>
+<label for="ref"><input type="checkbox" id="ref" checked> 식 (33.5.2)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 입사각의 사인 sin θ_1과 각도기로 잰 굴절각의 사인 sin θ_2 점, 식 (33.5.2)의 직선, 기록 점에 맞춘 직선의 기울기"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="refraction.js"></script>

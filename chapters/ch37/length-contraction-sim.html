@@ -8,7 +8,13 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 3.4em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 110px; }
+.bar button#mark, .bar button#rec { width: auto; border-radius: 18px; padding: 0 14px; }
+.bar button#rec { background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec:disabled, .bar button#mark:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 400px; } }
 @media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
 </style>
 </head>
@@ -20,15 +26,17 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{L = L_0\sqrt{1-\beta^2} = \dfrac{L_0}{\gamma}}"></div><span class="eq-no"><span data-tex="c = 299\,792\,458\ \mathrm{m/s}"></span></span></div>
 <p class="next"><a href="kinetic-energy.html">다음 → 상대론적 운동 에너지</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="점 A의 관찰자 옆을 지나가는 우주선. 앞 B와 뒤 C, 길이 표시, 아래에 기준틀의 자. 관찰자 기준틀에서는 우주선이 운동 방향으로 짧아지고 우주선 기준틀에서는 고유 길이 L0인 우주선 옆을 관찰자가 반대로 지나간다" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Lval"></div><div class="read" id="gval"></div><div class="read" id="tval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="관찰자 기준틀에서 점 A의 관찰자 옆을 지나가는 우주선. 앞 B와 뒤 C, 아래에 관찰자 기준틀의 자와 시계를 맞춘 표시기들, 동시에 찍은 앞뒤 자리 표시와 그 간격" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Lval"></div><div class="read" id="tval"></div><div class="read" id="rval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
-<label for="frame">기준틀 <select id="frame"><option value="obs" selected>관찰자 기준틀</option><option value="ship">우주선 기준틀</option></select></label>
-<label for="beta">상대 속력 <span data-tex="\beta"></span> <input type="range" id="beta" min="0.1" max="0.99" step="0.01" value="0.8"> <span class="read" id="bval"></span></label>
+<button id="mark">동시에 표시</button><button id="rec">기록</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label for="beta">속력 <span data-tex="\beta"></span> <input type="range" id="beta" min="0.1" max="0.99" step="0.01" value="0.8"> <span class="read" id="bval"></span></label>
 <label for="L0">고유 길이 <span data-tex="L_0"></span> <input type="range" id="L0" min="50" max="500" step="10" value="230"> <span class="read" id="L0val"></span></label>
+<label for="late"><input type="checkbox" id="late"> 뒤 끝은 0.2 µs 늦게 표시</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 (β, 잰 길이/L0) 점과 1/γ 곡선 (37.2.1)"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="spaceship.js"></script>

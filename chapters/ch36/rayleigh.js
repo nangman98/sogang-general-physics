@@ -2,9 +2,13 @@
 // 왼쪽 그림은 두 광원과 렌즈이고 각 θ는 보기 쉽게 키워 그렸다(θ에 비례). 오른쪽 위는 렌즈가 만든 상으로 광원마다 에어리 무늬
 // [2J1(x)/x]², x = (πd/λ) sin φ를 빛의 색으로 그려 더한 것이고(φ는 광원 상 중심에서 잰 각) 첫 어두운 고리는 sin φ = 1.22 λ/d (36.3.1)다.
 // 오른쪽 아래는 두 상의 중심을 지나는 선의 세기로 점선이 각 광원, 실선이 합이다. 가로축은 두 그림이 같은 각 배율이다.
-// θ_R = 1.22 λ/d (36.3.3)보다 θ가 크면 두 봉우리가 갈라져 구별되고 작으면 한 덩어리가 된다. 오른쪽 상을 좌우로 끌어 θ를 바꾼다.
-import { rayleigh, airy } from './diffraction.js';
-import { spectral, css, rgb255, raster, sym, draggable, sig } from './scenery.js';
+// 오른쪽 상을 좌우로 끌어 θ를 바꾼다(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
+//   "겨우 구별되는 각(한 상의 중심이 다른 상의 첫 어두운 고리에 놓이는 각)은 λ/d에 비례하고 비례 상수는 1.22다."
+// 읽기 칸은 θ를 λ/d 단위로 적은 값, 광원 1 상 중심에 광원 2가 보낸 세기, 두 봉우리 사이 골 깊이다(모두 무늬를 더해 잰 값).
+// "기록"은 (λ/d, θ)를 오른쪽 그래프에 찍고 레일리 기준 θ_R = 1.22 λ/d (36.3.3) 직선을 기준선으로 겹친다. 기록 점이 둘 이상이면
+// 원점을 지나는 직선으로 맞춘 기울기를 적는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { rayleigh, airy, pairDip } from './diffraction.js';
+import { spectral, css, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 
@@ -14,13 +18,16 @@ const SPAN = 1.0e-3, SEP_MAX = 6e-4;   // 오른쪽 그림 가로 전체 각 (ra
 // 에어리 세기 표(x = 0–120, 0.02 간격)
 const LUT = []; for (let i = 0; i <= 6000; i++) LUT.push(airy(i * 0.02));
 const ai = x => { const u = Math.abs(x) / 0.02, i = Math.floor(u); return i >= 6000 ? 0 : LUT[i] + (LUT[i + 1] - LUT[i]) * (u - i); };
-let S = null;
+let S = null, G = null, recs = [];
+const START = { sep: 3, d: 5, lam: 550 }, BLUE = '#0072B2', NOW = '#D55E00', INK = '#1a1a1a';
 
+update();   // 읽기 칸을 먼저 채워 그 높이를 잰다
 stage($('scene'), k => {
   const { el, w, h } = k;
   const K = Math.max(1, Math.min(1.5, h / 380)), nar = w < 700;
   const xL = Math.round((nar ? 0.3 : 0.32) * w), px0 = xL + 24 * K, px1 = w - 16 * K, xc = (px0 + px1) / 2, kx = (px1 - px0) / SPAN;   // px/rad
-  const iy0 = 14 * K, iy1 = Math.round(iy0 + (h - 60 * K) * 0.52), gy0 = iy1 + 34 * K, gy1 = h - 40 * K;
+  const rb = document.querySelector('.readout').getBoundingClientRect(), sb = $('scene').getBoundingClientRect();
+  const iy0 = Math.max(14 * K, rb.bottom - sb.top + 14), iy1 = Math.round(iy0 + (h - iy0 - 80 * K) * 0.48), gy0 = iy1 + 34 * K, gy1 = h - 40 * K;
   el('defs').innerHTML = `
     <linearGradient id="r36-room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2733"/><stop offset="1" stop-color="#36465a"/></linearGradient>
     <linearGradient id="r36-lens" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fc8d6"/><stop offset="0.5" stop-color="#eef8fb"/><stop offset="1" stop-color="#9fc8d6"/></linearGradient>
@@ -47,15 +54,14 @@ stage($('scene'), k => {
   el('text', { x: px0 + 6, y: gy0 - 8 * K, 'font-size': 15 * K }).innerHTML = '<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan>/<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan><tspan font-size="0.7em" dy="3">m</tspan>';
   const c1 = el('polyline', { fill: 'none', stroke: COLOR.a, 'stroke-width': 1.8, 'stroke-dasharray': '6 4' }), c2 = el('polyline', { fill: 'none', stroke: COLOR.b, 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
   const sum = el('polyline', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
-  const brk = { th: el('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }), R: el('path', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 1.5 }) };
-  const lab = { th: sym(el, '#ffffff', 'θ', '', 18 * K), R: sym(el, COLOR.ink, 'θ', 'R', 18 * K), d: sym(el, '#ffffff', 'd', '', 18 * K), th2: sym(el, '#ffffff', 'θ', '', 18 * K) };
+  const brk = { th: el('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }) };
+  const lab = { th: sym(el, '#ffffff', 'θ', '', 18 * K), d: sym(el, '#ffffff', 'd', '', 18 * K), th2: sym(el, '#ffffff', 'θ', '', 18 * K) };
   lab.th.setAttribute('stroke', '#1a1a1a'); lab.d.setAttribute('stroke', '#1a1a1a'); lab.th2.setAttribute('stroke', '#1a1a1a');
-  lab.R.querySelector('tspan').setAttribute('font-style', 'normal');
   // 왼쪽 두 광원과 렌즈
   const left = el('g');
   const hit = el('rect', { x: px0, y: iy0, width: px1 - px0, height: iy1 - iy0, fill: '#ffffff', 'fill-opacity': 0, style: 'cursor: ew-resize' });
   draggable($('scene'), hit, k.toSvg, { cursor: 'ew-resize', move(p) {
-    const v = Math.max(0, Math.min(6, Math.round(2 * (p.x - xc) / kx / 1e-4 / 0.05) * 0.05));
+    const v = Math.max(0, Math.min(6, Math.round(2 * Math.abs(p.x - xc) / kx / 1e-4 / 0.01) * 0.01));
     if (Math.abs(v - +$('sep').value) > 1e-9) { $('sep').value = v; update(); }
   } });
   S = { k, el, K, w, h, xL, px0, px1, xc, kx, iy0, iy1, gy0, gy1, gyv, img, c1, c2, sum, brk, lab, left };
@@ -104,25 +110,60 @@ function picture() {
     p1.push(`${X},${gyv(a).toFixed(1)}`); p2.push(`${X},${gyv(b).toFixed(1)}`); ps.push(`${X},${gyv(a + b).toFixed(1)}`);
   }
   S.c1.setAttribute('points', p1.join(' ')); S.c2.setAttribute('points', p2.join(' ')); S.sum.setAttribute('points', ps.join(' '));
-  // θ 괄호(상 아래쪽)와 θ_R 괄호(그래프 위쪽, 왼쪽 상 중심부터 그 첫 극소까지)
-  const yb = iy1 - 18 * K, R = rayleigh(lam(), dm()) * kx, yr = S.gy0 + 16 * K;
+  // θ 괄호(상 아래쪽)
+  const yb = iy1 - 18 * K;
   S.brk.th.setAttribute('d', `M${x1},${yb - 5}v10M${x1},${yb}H${x2}M${x2},${yb - 5}v10`);
   S.brk.th.style.display = S.lab.th.style.display = th > 0 ? '' : 'none';
   S.k.set(S.lab.th, { x: (x1 + x2) / 2, y: yb - 8 * K });
-  S.brk.R.setAttribute('d', `M${x1},${yr - 5}v10M${x1},${yr}H${x1 + R}M${x1 + R},${yr - 5}v10`);
-  S.k.set(S.lab.R, { x: x1 + R + 18 * K, y: yr + 6 * K });
+}
+
+// 기록 그래프. 가로 λ/d, 세로 θ (둘 다 10⁻⁴ rad)
+stage($('graphs'), k => {
+  const { el, w, h } = k;
+  const P = plotPanel(k, { L: 62, T: 74, R: w - 18, B: h - 56, xr: [0, 4], yr: [0, 6], xticks: [0, 1, 2, 3, 4], yticks: [0, 1, 2, 3, 4, 5, 6],
+    xname: `${it('λ')}/${it('d')} (10<tspan dy="-6" font-size="10">−4</tspan><tspan dy="6">)</tspan>`, yname: `${it('θ')} (10<tspan dy="-6" font-size="10">−4</tspan><tspan dy="6"> rad)</tspan>` });
+  el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(4), y2: P.gy(4.88), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
+  G = { k, P };
+  G.pts = el('g', {}, P.g);
+  G.cur = el('circle', { r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, P.g);
+  G.slope = el('text', { x: P.R - 10, y: P.B - 14, 'text-anchor': 'end', 'font-size': 15, fill: INK, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
+  legend(k, [
+    [(x, y, g) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, g), '지금'],
+    [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
+    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), '식 (36.3.3)'],
+  ], P.R, P.T - 40);
+  drawGraph();
+});
+
+function drawGraph() {
+  if (!G) return;
+  const { k, P } = G, x = lam() / dm() * 1e4, y = sep() * 1e4;
+  G.pts.replaceChildren();
+  for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
+  k.set(G.cur, { cx: P.gx(x), cy: P.gy(y) });
+  const sxy = recs.reduce((s, r) => s + r.x * r.y, 0), sxx = recs.reduce((s, r) => s + r.x * r.x, 0);
+  G.slope.style.display = recs.length < 2 ? 'none' : '';
+  G.slope.textContent = recs.length < 2 ? '' : `기록 점 기울기 ${sig(sxy / sxx)}`;
 }
 
 function update() {
-  if (!S) return;
-  leftScene(); picture();
-  const R = rayleigh(lam(), dm()), r = sep() / R;
-  $('sepval').innerHTML = tex(`${sig(sep())}\\ \\mathrm{rad}`);
+  const q = Math.PI * dm() / lam(), c2 = ai(q * sep()), dp = pairDip(sep(), dm(), lam());
+  $('sepval').innerHTML = tex(`${sig(+$('sep').value)}\\times10^{-4}\\ \\mathrm{rad}`);
   $('dval').innerHTML = tex(`${sig(+$('d').value)}\\ \\mathrm{mm}`);
   $('lamval').innerHTML = tex(`${$('lam').value}\\ \\mathrm{nm}`);
-  $('thv').innerHTML = tex(`\\theta = ${sig(sep())}\\ \\mathrm{rad}`);
-  $('thR').innerHTML = tex(`\\textcolor{#840025}{\\theta_\\text{R} = ${sig(R)}\\ \\mathrm{rad}}`);
-  $('ratio').innerHTML = `${tex(`\\theta/\\theta_\\text{R} = ${sig(r)}`)} ${Math.abs(r - 1) < 0.02 ? '겨우 구별됨' : r > 1 ? '구별됨' : '구별 안 됨'}`;
+  $('ratio').innerHTML = tex(`\\textcolor{#840025}{\\theta = ${sig(sep() * dm() / lam())}\\,\\lambda/d}`);
+  $('cross').innerHTML = `${tex(`I_2/I_m = ${c2 < 1e-6 ? '0' : sig(c2)}`)} (상 1 중심)`;
+  $('depth').innerHTML = `골 깊이 ${tex(dp > 0.001 ? `${sig(100 * dp)}\\ \\%` : '0')}`;
+  if (S) { leftScene(); picture(); }
+  drawGraph();
 }
 
 for (const id of ['sep', 'd', 'lam']) $(id).addEventListener('input', update);
+$('rec').addEventListener('click', () => {
+  const x = lam() / dm() * 1e4, y = sep() * 1e4;
+  if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
+  recs.push({ x, y }); if (recs.length > 40) recs.shift();
+  drawGraph();
+});
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; update(); });
+update();

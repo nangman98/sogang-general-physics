@@ -7,11 +7,13 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-#K0 { width: 150px; }
+#V, #th { width: 110px; }
+.bar { gap: 6px 12px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .bar label .read { display: inline-block; min-width: 4.4em; }
 .sim-head .eq-no { white-space: normal; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 420px; } .sim-head .eq { flex-wrap: wrap; } }
-@media (max-width: 500px) { .readout { font-size: 15px; } #K0 { width: 100px; } }
+@media (max-width: 500px) { .readout { font-size: 15px; } #V, #th { width: 100px; } }
 </style>
 </head>
 <body>
@@ -19,18 +21,22 @@
 <div class="sim-head">
 <a class="back" href="x-rays.html">← X선 스펙트럼</a>
 <h1>X선 스펙트럼 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda_{\text{min}} = \dfrac{hc}{K_0}}"></div><span class="eq-no"><span data-tex="h = 6.626\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="c = 2.998\times10^{8}\ \mathrm{m/s}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda_{\text{min}} = \dfrac{hc}{K_0}}"></div><span class="eq-no"><span data-tex="h = 6.626\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="c = 2.998\times10^{8}\ \mathrm{m/s}"></span>, LiF <span data-tex="2d = 402.8\ \mathrm{pm}"></span></span></div>
 <p class="next"><a href="stimulated-emission.html">다음 → 유도 방출</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="X선관. 왼쪽 달궈진 필라멘트에서 나온 전자가 고전압으로 가속되어 오른쪽 표적을 때리고 표적에서 X선이 아래 창으로 나간다" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="lmval"></div><div class="read" id="kaval"></div><div class="read" id="kbval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="X선관에서 나온 X선이 슬릿을 지나 플루오린화 리튬 결정에 비스듬히 들어가고, 결정에서 2θ 방향 팔 끝의 계수기가 반사된 광자를 센다. 계수기 팔을 끌어 θ를 바꾼다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="kval"></div><div class="read" id="lval"></div><div class="read" id="cval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<label for="K0">전자의 운동 에너지 <span data-tex="K_0"></span> <input type="range" id="K0" min="30" max="100" step="1" value="35"> <span class="read" id="K0val"></span></label>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label for="V">관 전압 <span data-tex="V"></span> <input type="range" id="V" min="10" max="50" step="1" value="35"> <span class="read" id="Vval"></span></label>
 <label for="target">표적 <select id="target"><option value="Cu">구리 (Cu)</option><option value="Mo" selected>몰리브데넘 (Mo)</option><option value="Ag">은 (Ag)</option></select></label>
+<label for="th">결정 각 <span data-tex="\theta"></span> <input type="range" id="th" min="2" max="30" step="0.2" value="2"> <span class="read" id="thval"></span></label>
+<label for="scan"><input type="checkbox" id="scan" checked> 자동 훑기</label>
+<button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 식 (40.6.1)</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="파장 λ에 따른 X선 세기. 차단 파장 λmin에서 시작하는 연속 스펙트럼과 표적의 Kα, Kβ 봉우리. 차단 파장 선을 끌면 K0가 바뀐다" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="위 칸은 계수기가 센 계수율을 결정 각에서 구한 파장 λ에 따라 찍은 스펙트럼과 끌어 옮기는 차단 파장 커서, 앞선 설정의 스펙트럼. 아래 칸은 기록한 관 전압의 역수 1/V와 차단 파장 λ_min의 점, 기울기 hc/e 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="x-rays.js"></script>

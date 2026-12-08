@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다. 평면 거울일 때 r 칸은 흐리게 둔다 */
 #pval, #rval { display: inline-block; min-width: 62px; }
-#fval { display: inline-block; min-width: 118px; }
+#fval { display: inline-block; min-width: 110px; }
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 120px; }
 .bar label:has(input:disabled) { opacity: 0.4; }
-.readout { min-width: 190px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 300px; } .readout { font-size: 15px; min-width: 0; padding: 4px 10px; } }
-@media (max-width: 480px) { .bar input[type=range] { width: 100px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 320px; } .readout { font-size: 15px; padding: 4px 10px; } }
 </style>
 </head>
 <body>
@@ -21,17 +22,20 @@
 <div class="sim-head">
 <a class="back" href="mirror.html">← 구면 거울</a>
 <h1>구면 거울 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{p} + \dfrac{1}{i} = \dfrac{1}{f}}"></div></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\dfrac{1}{p} + \dfrac{1}{i} = \dfrac{1}{f}}"></div><span class="eq-no">(34.2.2)</span></div>
 <p class="next"><a href="thin-lens.html">다음 → 얇은 렌즈</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광학대 위 거울과 중심축, 곡률 중심 C와 초점 F, 물체인 촛불 O와 불꽃 끝에서 나온 특별한 광선 네 개, 광선이 만드는 상 I, 허상이면 거울 뒤로 이은 점선 연장선" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="ival"></div><div class="read" id="mval"></div><div class="read" id="kindval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광학대 위 거울과 중심축, 곡률 중심 C와 초점 F, 물체인 촛불 O와 불꽃 끝에서 거울 여러 높이로 가는 광선과 반사 광선, 거울 뒤로 이은 점선 연장선, 끌어 옮기는 스크린(거울 앞)이나 핀(거울 뒤)과 그 위에 광선이 닿는 점" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="pread"></div><div class="read" id="iread"></div><div class="read" id="wread"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="kind">거울 <select id="kind"><option value="concave" selected>오목 거울</option><option value="convex">볼록 거울</option><option value="plane">평면 거울</option></select></label>
 <label for="p">물체 거리 <span data-tex="p"></span> <input type="range" id="p" min="2" max="100" step="1" value="60"> <span class="read" id="pval"></span></label>
 <label for="r">곡률 반지름 <span data-tex="r"></span> <input type="range" id="r" min="10" max="60" step="2" value="40"> <span class="read" id="rval"></span></label>
 <span class="read" id="fval"></span>
+<label for="ref"><input type="checkbox" id="ref" checked> 식 (34.2.2)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 물체 거리 p와 스크린이나 핀으로 찾은 상 거리 i의 점, 식 (34.2.2)의 곡선과 p = f 점선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="mirror.js"></script>

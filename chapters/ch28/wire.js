@@ -1,135 +1,167 @@
-// 28장 "전류가 흐르는 도선이 받는 자기력" 시뮬레이션(장면 도우미 view.js, 계산 magnet.js).
-// 비스듬히 본 자석의 두 극(x = ∓0.25 m의 면) 사이에 x 방향의 균일한 자기장 B_x가 있다(B_x > 0이면 왼쪽이 N극). 분홍 선이 자기장 선이다.
-// 길이 L인 유연한 구리 도선을 뒤 판에서 나온 두 절연 막대 끝(고정점)에 매어 xz 평면에 둔다. 도선의 기준 방향(위 고정점 쪽)은 +x와 도선 각 ϕ를 이루고
-// 전류 i > 0이면 그 방향으로, i < 0이면 반대로 흐른다. 길이 벡터 L(파랑)은 전류 방향이고 F_B = iL × B (28.6.2)는 y 방향이다.
-// 도선은 힘 방향으로 휘고 가운데가 밀려난 거리는 F_B에 비례한다(3 N에 0.06 m). F_B 화살표(주황)는 3 N이 0.3 m다.
-// 위 고정점 손잡이를 끌면 도선 각이 바뀐다(1° 단위). 빈 곳을 끌면 시점이 돈다. 읽기 칸은 F_B = iLB sin ϕ (28.6.3, 빨간 식)와 L과 B 사이 실제 각 ϕ다.
-import { wireForce, sigTex, sinD, cosD } from './magnet.js';
+// 28장 "전류가 흐르는 도선이 받는 자기력" 시뮬레이션(측정 도우미 lab.js, 계산 magnet.js, 2026-12-08 고침).
+// 학생이 알아내는 것: 도선이 받는 힘은 전류 i, 자기장 속 도선 길이 L, 자기장 B에 각각 비례하고(28.6.3), 도선이 B와 나란하면 0이다.
+// 장면(앞에서 본 전류 천칭): 천장 받침에 건 용수철 저울에 ㄷ자 구리 도선 틀을 매달고, 틀의 아래 가로 도선(길이 L)이 자석 극면 앞의
+// 자기장 영역(B는 종이에서 나오는 쪽, 분홍 ⊙)에 놓인다. 가로 도선의 전류는 i > 0이면 오른쪽으로 흐르고 F = iL × B는 아래쪽이다.
+// 세로 도선 두 가닥은 자기장 영역 밖이다. 자석은 세로축 둘레로 돌릴 수 있고 도선과 B 사이 각 ϕ는 오른쪽 위 "위에서 본 모습"에 보인다.
+// 틀(질량 50.0 g)은 용수철(k = 20.0 N/m)에 매달려 감쇠 진동하다 멈추고, 저울 눈금은 전류가 0일 때를 0으로 맞춘 용수철 힘의 변화
+// F = k × (늘어난 길이의 변화)다(아래로 당기면 +). 그래서 값을 바꾸면 바늘이 흔들리다 자리를 잡는다.
+// "기록"은 (가로축 값, 저울 F)를 오른쪽 그래프에 찍는다. 가로축은 i, L, B, ϕ 가운데 고르고, 나머지 셋이 지금과 같은 점은 채운다.
+// 기준선은 F_B = iLB sin ϕ (28.6.3)를 가로축의 함수로 그린 것이다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { sinD, cosD } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
-import { camera, orbit, scaleOf, sym, place, block, arrow3, ptsAttr, halo, rad, deg, declutter, readoutRect, BFLD, VEL, FORCE, INK } from './view.js';
+import { scaleOf, BFLD, VEL, FORCE, INK } from './view.js';
+import { num, numTxt, numShort, upTo, halo, italic, recPlot, legend, readoutBox, GREEN, MONO } from './lab.js';
 
-const START = { i: 8, B: 0.8, phi: 90, L: 0.25, yaw: -30, pitch: 16 }, FMAX = 3, GAP = 0.22, FACE = 0.17, Z0 = -0.3, BACK = 0.3;
+const START = { i: 5, L: 8, B: 0.5, phi: 90, axis: 'i' }, MASS = 0.05, KSP = 20, ZETA = 0.12;
+const AX = { i: { min: -10, max: 10, name: `${italic('i')} (A)` }, L: { min: 0, max: 10, name: `${italic('L')} (cm)` }, B: { min: 0, max: 1, name: `${italic('B')} (T)` }, phi: { min: 0, max: 180, name: `${italic('ϕ')} (°)` } };
 const $ = id => document.getElementById(id);
-const I = () => Number($('i').value), Bx = () => Number($('B').value), phi = () => Number($('phi').value), L = () => Number($('L').value);
-const cam = camera({ yaw: START.yaw, pitch: START.pitch });
-let S = null;
+const val = id => Number($(id).value), now = () => ({ i: val('i'), L: val('L'), B: val('B'), phi: val('phi') });
+const Fof = c => c.i * (c.L / 100) * c.B * sinD(c.phi);   // 아래쪽 +
+let S = null, G = null, y = Fof(now()) / KSP, vy = 0, recs = [], last = 0;   // y: 용수철이 늘어난 길이의 변화(m), 아래 +
 
-const dir = () => [cosD(phi()), 0, sinD(phi())];   // 도선 기준 방향(위 고정점 쪽)
-function forces() {
-  const d = dir(), Lv = d.map(c => c * L()), F = wireForce(I(), Lv, [Bx(), 0, 0]), Fm = Math.abs(F[1]);
-  const cur = d.map(c => c * Math.sign(I() || 1)), bh = [Math.sign(Bx() || 1), 0, 0];
-  const ang = deg(Math.acos(Math.max(-1, Math.min(1, cur[0] * bh[0]))));
-  return { d, F, Fm, cur, ang };
-}
+const reading = () => KSP * y;
+const rad = d => d * Math.PI / 180;
 
 fill();
 stage($('scene'), k => {
-  const { el, w, h } = k, K = scaleOf(w, h), q = Math.sqrt(K);
-  el('defs').innerHTML = `<linearGradient id="bg28w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f6"/><stop offset="1" stop-color="#fafbfd"/></linearGradient>
-    <linearGradient id="rod28" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a5f66"/><stop offset="0.45" stop-color="#b9bec4"/><stop offset="1" stop-color="#4a4f55"/></linearGradient>`;
-  const bg = el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg28w)' });
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const narrow = w < 700, top = narrow ? rb.bottom - box.top + 6 : 0;
-  Object.assign(cam, { s: Math.min(w * 0.62, (h - top - 30) / 0.82), cx: narrow ? w / 2 : w * 0.56, cy: top + (h - top) * 0.52 });
-  const A = { bw: 6 * q, hl: 15 * q, hw: 18 * q };
-  S = { k, el, K, q, back: el('g'), mid: el('g'), front: el('g'), Fa: bigArrow(k, FORCE, A), La: bigArrow(k, VEL, A), Ba: bigArrow(k, BFLD, A), labels: el('g') };
-  S.lF = sym(el, FORCE, 'F', 'B', 21 * q, S.labels); S.lL = sym(el, VEL, 'L', '', 21 * q, S.labels); S.lB = sym(el, BFLD, 'B', '', 21 * q, S.labels);
-  S.lphi = sym(el, INK, 'ϕ', '', 18 * q, S.labels); S.li = sym(el, INK, 'i', '', 18 * q, S.labels);
-  // 위 고정점 손잡이
-  S.grip = el('g', { style: 'cursor: grab' });
-  el('circle', { r: 22 * q, fill: 'transparent' }, S.grip);
-  el('circle', { r: 8 * q, fill: '#ffffff', stroke: VEL, 'stroke-width': 3 }, S.grip);
-  let id = null;
-  S.grip.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); id = ev.pointerId; S.grip.setPointerCapture(id); });
-  S.grip.addEventListener('pointermove', ev => {
-    if (ev.pointerId !== id) return;
-    const p = k.toSvg(ev); let best = phi(), bd = Infinity;
-    for (let a = 0; a <= 180; a++) { const P = cam.p([L() / 2 * Math.cos(rad(a)), 0, L() / 2 * Math.sin(rad(a))]), d2 = (P[0] - p.x) ** 2 + (P[1] - p.y) ** 2; if (d2 < bd) { bd = d2; best = a; } }
-    if (best !== phi()) { $('phi').value = best; draw(); }
-  });
-  for (const e of ['pointerup', 'pointercancel']) S.grip.addEventListener(e, () => { id = null; });
-  orbit(bg, cam, draw, { pitchMin: -40, pitchMax: 80 });
+  const { el, w, h } = k, K = scaleOf(w, h), q = Math.sqrt(K), rb = readoutBox($('scene'));
+  el('defs').innerHTML = `<linearGradient id="wall28w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef4"/><stop offset="1" stop-color="#f7f9fb"/></linearGradient>
+    <linearGradient id="pole28w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3d8de"/><stop offset="1" stop-color="#8f99a3"/></linearGradient>
+    <linearGradient id="body28w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c84a3c"/><stop offset="0.5" stop-color="#e98377"/><stop offset="1" stop-color="#a5362b"/></linearGradient>
+    <linearGradient id="tube28w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b7bfc6"/><stop offset="0.5" stop-color="#f1f3f5"/><stop offset="1" stop-color="#99a2aa"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#wall28w)' });
+  // 기준 크기. 가로 도선 10 cm가 W10 px, 용수철 1 cm가 U px
+  const cx = Math.max(rb.x + rb.width + 0.2 * w, 0.52 * w), W10 = Math.min(0.42 * w, 300 * q), U = 0.022 * h;
+  const top = 14 * q, yHang = top + 0.36 * h, yBot = h - 0.17 * h;
+  // 천장 받침과 저울 몸통(투명한 관 속 용수철과 바늘), 눈금
+  el('rect', { x: cx - 70 * q, y: 0, width: 140 * q, height: top, fill: '#6c737a' });
+  const tw = 34 * q, ty0 = top + 4, ty1 = yHang - 6 * q;
+  el('rect', { x: cx - tw / 2, y: ty0, width: tw, height: ty1 - ty0, rx: 6, fill: 'url(#tube28w)', stroke: '#5f666d', 'stroke-width': 1.2 });
+  const sc = el('g');
+  S = { k, el, K, q, cx, W10, U, top, yHang, yBot, ty0, ty1, tw, sc };
+  // 눈금(저울 관 오른쪽, N). 바늘 0은 전류 0일 때 자리
+  S.y0 = ty0 + 0.55 * (ty1 - ty0);
+  const perN = U * 100 / KSP;   // 1 N에 늘어나는 길이(px)
+  for (let f = -1.2; f <= 1.2 + 1e-9; f += 0.1) {
+    const Y = S.y0 + f * perN; if (Y < ty0 + 6 || Y > ty1 - 4) continue;
+    const big = Math.abs(f * 2 - Math.round(f * 2)) < 1e-6;
+    el('line', { x1: cx + tw / 2, x2: cx + tw / 2 + (big ? 12 : 6) * q, y1: Y, y2: Y, stroke: INK, 'stroke-width': 1 }, sc);
+    if (big) el('text', { x: cx + tw / 2 + 15 * q, y: Y + 4 * q, 'font-size': 11 * q, fill: '#333333' }, sc).textContent = numShort(+f.toFixed(1)).replace('-', '−');
+  }
+  el('text', { x: cx + tw / 2 + 15 * q, y: ty0 + 2 * q, 'font-size': 11 * q, fill: '#333333' }, sc).textContent = 'N';
+  halo(el('text', { x: cx - tw / 2 - 8 * q, y: ty0 + 16 * q, 'text-anchor': 'end', 'font-size': 13 * q, fill: '#333333' }), 3).textContent = '용수철 저울';
+  S.spring = el('polyline', { fill: 'none', stroke: '#5a6068', 'stroke-width': 2.2 * q, 'stroke-linejoin': 'round' });
+  S.needle = el('path', { fill: '#D55E00', stroke: '#000000', 'stroke-width': 0.8 });
+  // 자석(극면과 몸통). 극면 너비 12 cm, 가로 도선 둘레
+  const pw = W10 * 1.2, ph = 0.2 * h;
+  el('rect', { x: cx - pw / 2 - 24 * q, y: yBot - ph / 2 - 10 * q, width: pw + 48 * q, height: ph + 20 * q, rx: 10, fill: 'url(#body28w)', stroke: '#5a1d16', 'stroke-width': 1.2 });
+  el('rect', { x: cx - pw / 2, y: yBot - ph / 2, width: pw, height: ph, rx: 4, fill: 'url(#pole28w)', stroke: '#4b5258', 'stroke-width': 1 });
+  S.marks = el('g'); S.pw = pw; S.ph = ph;
+  S.lbB = halo(el('text', { x: cx + pw / 2 - 8 * q, y: yBot - ph / 2 + 20 * q, 'text-anchor': 'end', 'font-size': 20 * q, 'font-weight': 700, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: BFLD }), 3);
+  S.lbB.textContent = 'B';
+  S.frame = el('g'); S.I = bigArrow(k, VEL, { bw: 5 * q, hl: 12 * q, hw: 15 * q }); S.F = bigArrow(k, FORCE, { bw: 7 * q, hl: 16 * q, hw: 20 * q });
+  S.li = halo(el('text', { 'font-size': 20 * q, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: VEL, 'text-anchor': 'middle' }), 3); S.li.textContent = 'i';
+  S.lF = halo(el('text', { 'font-size': 20 * q, 'font-weight': 700, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: FORCE }), 3);
+  S.lF.innerHTML = 'F<tspan font-size="0.7em" dy="0.3em">B</tspan>';
+  S.lL = halo(el('text', { 'font-size': 16 * q, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: INK, 'text-anchor': 'middle' }), 3);
+  // 위에서 본 모습(오른쪽 위): 가로 도선과 B 방향
+  const r0 = Math.min(56 * q, 0.12 * w), ix = w - r0 - 14 * q, iy = r0 + 34 * q;
+  el('circle', { cx: ix, cy: iy, r: r0 + 8 * q, fill: '#ffffff', stroke: '#c5c5c5' });
+  el('text', { x: ix, y: iy - r0 - 14 * q, 'text-anchor': 'middle', 'font-size': 12 * q, fill: '#444444' }).textContent = '위에서 본 모습';
+  el('line', { x1: ix - r0 * 0.8, x2: ix + r0 * 0.8, y1: iy, y2: iy, stroke: '#b26a2a', 'stroke-width': 4 * q, 'stroke-linecap': 'round' });
+  S.top = { ix, iy, r0, B: bigArrow(k, BFLD, { bw: 4 * q, hl: 11 * q, hw: 13 * q }), arc: el('path', { fill: 'none', stroke: INK, 'stroke-width': 1.3 }),
+    phi: halo(el('text', { 'font-size': 15 * q, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: INK, 'text-anchor': 'middle' }), 3) };
+  S.top.phi.textContent = 'ϕ';
   draw();
 });
 
+stage($('graphs'), k => {
+  const { w, h } = k, T = 54;
+  G = { k, P: recPlot(k, { L: 70, T, R: w - 18, B: h - 50, xname: '', yname: `저울 ${italic('F')} (N)`, id: 'clip28w' }) };
+  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('i')}${italic('L')}${italic('B')} sin ${italic('ϕ')} (28.6.3)` }]);
+  drawGraph();
+});
+
+function drawGraph() {
+  if (!G) return;
+  const ax = $('axis').value, A = AX[ax], c = now();
+  G.P.xn.innerHTML = A.name;
+  const others = d => Object.keys(c).every(key => key === ax || d[key] === c[key]);
+  const f = x => Fof({ ...c, [ax]: x });
+  let ext = Math.max(Math.abs(f(A.min)), Math.abs(f(A.max)), Math.abs(f((A.min + A.max) / 2)), ...recs.map(d => Math.abs(d.F)), Math.abs(reading()), 0.05);
+  const top = upTo(ext * 1.1), neg = Math.min(f(A.min), f(A.max), reading(), ...recs.map(d => d.F)) < -1e-9;
+  G.P.draw({ xr: [A.min, A.max], yr: [neg ? -top : 0, top], curves: [{ f, color: GREEN }],
+    pts: recs.map(d => ({ x: d[ax], y: d.F, on: others(d) })), cur: { x: c[ax], y: reading() } });
+}
+
 function fill() {
-  const f = forces();
-  $('Fval').innerHTML = tex(`\\textcolor{#840025}{F_B = iLB\\sin\\phi = ${sigTex(f.Fm)}\\ \\mathrm{N}}`);
-  $('phival').innerHTML = `${tex('\\vec L')}과 ${tex('\\vec B')} 사이 각 ${tex(`\\phi = ${Math.round(f.ang)}^\\circ`)}`;
-  $('iv').innerHTML = tex(`${sigTex(I())}\\ \\mathrm{A}`);
-  $('Bv').innerHTML = tex(`${sigTex(Bx())}\\ \\mathrm{T}`);
-  $('phiv').innerHTML = tex(`${phi()}^\\circ`);
-  $('Lv').innerHTML = tex(`${sigTex(L())}\\ \\mathrm{m}`);
+  $('Fval').innerHTML = `저울 ${tex(`\\textcolor{#840025}{F = ${num(reading(), true)}\\ \\mathrm{N}}`)}`;
+  $('iv').innerHTML = tex(`${num(val('i'))}\\ \\mathrm{A}`);
+  $('Lv').innerHTML = tex(`${num(val('L'))}\\ \\mathrm{cm}`);
+  $('Bv').innerHTML = tex(`${num(val('B'))}\\ \\mathrm{T}`);
+  $('phiv').innerHTML = tex(`${val('phi')}^\\circ`);
 }
 
 function draw() {
-  fill();
+  fill(); drawGraph();
   if (!S) return;
-  const { el, q } = S, p = cam.p, f = forces(), d = f.d, h = L() / 2, P1 = d.map(c => c * h), P2 = d.map(c => -c * h);
-  for (const g of [S.back, S.mid, S.front]) g.replaceChildren();
-  // 받침대(나무 판), 위 가로대, 절연 막대
-  const wood = [[-0.45, -0.28, Z0], [0.45, -0.28, Z0], [0.45, BACK, Z0], [-0.45, BACK, Z0]], board = [[-0.45, BACK, Z0], [0.45, BACK, Z0], [0.45, BACK, 0.3], [-0.45, BACK, 0.3]];
-  el('polygon', { points: ptsAttr(wood.map(p)), fill: '#d8b98c', stroke: '#8a6a3e', 'stroke-width': 1.2 }, S.back);
-  el('polygon', { points: ptsAttr(board.map(p)), fill: '#e6d3b3', stroke: '#8a6a3e', 'stroke-width': 1.2 }, S.back);
-  // 자석 두 극. 앞(시점 쪽)에 있는 극을 나중에 그린다.
-  const north = Bx() >= 0 ? -1 : 1, poles = [-1, 1].map(sg => ({ sg, d: p([sg * (GAP + 0.08), 0, 0])[2] })).sort((a, b) => b.d - a.d);
-  const poleOf = sg => block(el, sg === poles[0].sg ? S.back : S.front, cam, sg < 0 ? [-GAP - 0.16, -GAP] : [GAP, GAP + 0.16], [-FACE, FACE], [Z0, FACE],
-    { face: sg === north ? '#c9b4bd' : '#b3bcc6', label: sg === north ? 'N' : 'S', size: 24 * q });
-  poleOf(poles[0].sg);
-  // 자기장 선(x 방향, 두 극 사이). B_x = 0이면 그리지 않는다.
-  if (Math.abs(Bx()) > 1e-9) for (const [y, z] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12], [0, -0.17], [0, 0.17]]) {
-    const a = p([-GAP, y, z]), b = p([GAP, y, z]), s = Math.sign(Bx()), m = p([0.1 * s, y, z]), m0 = p([0, y, z]);
-    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: BFLD, 'stroke-width': 1.6, 'stroke-opacity': 0.55 }, S.back);
-    const dx = m[0] - m0[0], dy = m[1] - m0[1], Lm = Math.hypot(dx, dy) || 1, ux = dx / Lm, uy = dy / Lm, hl = 9 * q;
-    if (Lm > 0.5) el('polygon', { points: ptsAttr([[m[0], m[1]], [m[0] - ux * hl - uy * hl * 0.5, m[1] - uy * hl + ux * hl * 0.5], [m[0] - ux * hl + uy * hl * 0.5, m[1] - uy * hl - ux * hl * 0.5]]), fill: BFLD, 'fill-opacity': 0.7 }, S.back);
+  const { el, q, cx, W10, U, ty0, yHang, yBot, frame } = S, c = now(), dyp = y * 100 * U;
+  // 용수철과 바늘
+  const yEnd = S.y0 + dyp, n = 16, pts = [[cx, ty0 + 2]];
+  for (let j = 1; j < n; j++) pts.push([cx + (j % 2 ? -1 : 1) * 9 * q, ty0 + 8 + (yEnd - ty0 - 14) * j / n]);
+  pts.push([cx, yEnd - 4], [cx, yEnd]);
+  S.spring.setAttribute('points', pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '));
+  S.needle.setAttribute('d', `M${cx - 6 * q},${yEnd} L${cx + S.tw / 2 + 10 * q},${yEnd - 3 * q} L${cx + S.tw / 2 + 10 * q},${yEnd + 3 * q} Z`);
+  // 도선 틀(늘어난 만큼 내려간다)
+  frame.replaceChildren();
+  const yt = yHang + dyp, yb = yBot + dyp, half = W10 * c.L / 20;
+  const cu = d => { el('path', { d, fill: 'none', stroke: '#6b4520', 'stroke-width': 6 * q, 'stroke-linejoin': 'round' }, frame); el('path', { d, fill: 'none', stroke: '#c8823f', 'stroke-width': 4 * q, 'stroke-linejoin': 'round' }, frame); };
+  el('line', { x1: cx, y1: S.y0 + dyp, x2: cx, y2: yt, stroke: '#5a6068', 'stroke-width': 2 * q }, frame);
+  el('rect', { x: cx - Math.max(half, 30 * q) - 6 * q, y: yt - 5 * q, width: 2 * Math.max(half, 30 * q) + 12 * q, height: 10 * q, rx: 3, fill: '#e8e2d2', stroke: '#6f6650' }, frame);   // 절연 막대
+  cu(`M${cx - half},${yt + 5 * q} V${yb} H${cx + half} V${yt + 5 * q}`);
+  for (const s of [-1, 1]) el('path', { d: `M${cx + s * half},${yt + 5 * q} q${s * 30 * q},${-30 * q} ${s * 70 * q},${-20 * q}`, fill: 'none', stroke: s < 0 ? '#D55E00' : '#000000', 'stroke-width': 1.8 * q }, frame);   // 전원으로 가는 가는 선
+  // 자기장 표시. sin ϕ가 0이 아니면 ⊙(앞으로 나오는 성분)
+  S.marks.replaceChildren();
+  const sn = sinD(c.phi), nx = 6, ny = 3;
+  for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) {
+    const X = cx - S.pw / 2 + S.pw * (a + 0.5) / nx, Y = yBot - S.ph / 2 + S.ph * (b + 0.5) / ny, r = 6 * q, op = c.B > 0 ? 0.25 + 0.6 * Math.abs(sn) : 0.15;
+    el('circle', { cx: X, cy: Y, r, fill: 'none', stroke: BFLD, 'stroke-width': 1.6, 'stroke-opacity': op }, S.marks);
+    if (sn >= 0) el('circle', { cx: X, cy: Y, r: 1.8 * q, fill: BFLD, 'fill-opacity': op }, S.marks);
+    else el('path', { d: `M${X - r * 0.6},${Y - r * 0.6} L${X + r * 0.6},${Y + r * 0.6} M${X + r * 0.6},${Y - r * 0.6} L${X - r * 0.6},${Y + r * 0.6}`, stroke: BFLD, 'stroke-width': 1.4, 'stroke-opacity': op }, S.marks);
   }
-  // 절연 막대: 뒤 판에서 y 방향으로 나와 두 고정점을 잡는다
-  const rod = (a, b, g) => { const A = p(a), B = p(b); el('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#3c4147', 'stroke-width': 9 * q, 'stroke-linecap': 'round' }, g); el('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#9aa1a8', 'stroke-width': 5 * q, 'stroke-linecap': 'round' }, g); };
-  rod([P1[0], BACK, P1[2]], P1, S.mid); rod([P2[0], BACK, P2[2]], P2, S.mid);
-  // 도선. 가운데가 힘 방향(y)으로 밀려난 활꼴. 0.06 m × F/3 N.
-  const bow = 0.06 * f.F[1] / FMAX, pts = Array.from({ length: 31 }, (_, j) => { const s = j / 30; return [P2[0] + (P1[0] - P2[0]) * s, bow * 4 * s * (1 - s), P2[2] + (P1[2] - P2[2]) * s]; });
-  const W = pts.map(p);
-  el('polyline', { points: ptsAttr(W), fill: 'none', stroke: '#6b4520', 'stroke-width': 6.5 * q, 'stroke-linecap': 'round' }, S.mid);
-  el('polyline', { points: ptsAttr(W), fill: 'none', stroke: '#c8823f', 'stroke-width': 4.5 * q, 'stroke-linecap': 'round' }, S.mid);
-  el('polyline', { points: ptsAttr(W), fill: 'none', stroke: '#efc18f', 'stroke-width': 1.3 * q, 'stroke-linecap': 'round' }, S.mid);
-  for (const P of [P1, P2]) { const Q = p(P); el('circle', { cx: Q[0], cy: Q[1], r: 5 * q, fill: '#d9dde1', stroke: '#3c4147', 'stroke-width': 1.5 }, S.mid); }
-  // 전류 방향 표시(도선 위 작은 화살촉 둘)
-  if (Math.abs(I()) > 1e-9) for (const s of [0.3, 0.7]) {
-    const a = p(pts[Math.round(s * 30)]), b = p(pts[Math.round(s * 30) + (I() > 0 ? 1 : -1)]), dx = b[0] - a[0], dy = b[1] - a[1], Lm = Math.hypot(dx, dy) || 1, ux = dx / Lm, uy = dy / Lm, hl = 9 * q;
-    el('polygon', { points: ptsAttr([[a[0] + ux * hl, a[1] + uy * hl], [a[0] - uy * hl * 0.55, a[1] + ux * hl * 0.55], [a[0] + uy * hl * 0.55, a[1] - ux * hl * 0.55]]), fill: '#1a1a1a' }, S.mid);
-  }
-  poleOf(poles[1].sg);
-  // 벡터. L은 도선 옆(xz 평면에서 도선에 수직으로 0.06 m 비킨 곳), B는 앞쪽 아래, F_B는 도선 가운데.
-  const nrm = [-d[2], 0, d[0]], off = c => c.map((v, j) => v + nrm[j] * 0.07);
-  const lsg = Math.sign(I() || 1), L0 = off(P2.map(c => c * lsg)), L1 = off(P1.map(c => c * lsg));
-  if (Math.abs(I()) < 1e-9) S.La.set(0, 0, 0, 0); else arrow3(cam, S.La, L0, L1);
-  const bs = Math.sign(Bx()), bl = 0.16 * Math.abs(Bx()), B0 = [-bl * bs, -FACE, Z0 + 0.04], B1 = [bl * bs, -FACE, Z0 + 0.04];
-  if (Math.abs(Bx()) < 1e-9) S.Ba.set(0, 0, 0, 0); else arrow3(cam, S.Ba, B0, B1);
-  const mid = pts[15], ft = [mid[0], mid[1] + 0.3 * f.F[1] / FMAX, mid[2]];
-  const [Mp, Ft] = arrow3(cam, S.Fa, mid, ft);
-  const tag = (t, from, tip, dd = 20) => { const dx = tip[0] - from[0], dy = tip[1] - from[1], Lm = Math.hypot(dx, dy); t.style.display = Lm > 10 * q ? '' : 'none'; if (Lm > 0) place(t, tip[0] + dx / Lm * dd * q, tip[1] + dy / Lm * dd * q + 7 * q); };
-  tag(S.lF, Mp, Ft, 24);
-  const Lp0 = p(L0), Lp1 = p(L1); tag(S.lL, Lp0, Lp1); if (Math.abs(I()) < 1e-9) S.lL.style.display = 'none';
-  const Bp0 = p(B0), Bp1 = p(B1); tag(S.lB, Bp0, Bp1); if (Math.abs(Bx()) < 1e-9) S.lB.style.display = 'none';
-  // i 이름은 첫 전류 화살촉 옆(도선에 수직으로 비킨 쪽의 반대)
-  const ii = p(pts[Math.round(0.3 * 30)].map((v, j) => v - nrm[j] * 0.05)); place(S.li, ii[0], ii[1] + 6 * q); S.li.style.display = Math.abs(I()) > 1e-9 ? '' : 'none';
-  // ϕ 호. 도선 가운데에서 B 방향부터 전류 방향까지(xz 평면, 반지름 0.06 m)
-  const a0 = bs >= 0 ? 0 : Math.PI, a1 = Math.atan2(f.cur[2], f.cur[0]);
-  let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-  const ra = 0.055, arc = Array.from({ length: 21 }, (_, j) => p([mid[0] + ra * Math.cos(a0 + da * j / 20), mid[1], mid[2] + ra * Math.sin(a0 + da * j / 20)]));
-  if (Math.abs(da) > 0.05 && Math.abs(Bx()) > 1e-9 && Math.abs(I()) > 1e-9) {
-    el('polyline', { points: ptsAttr(arc), fill: 'none', stroke: INK, 'stroke-width': 1.8 }, S.front);
-    const am = p([mid[0] + (ra + 0.035) * Math.cos(a0 + da / 2), mid[1], mid[2] + (ra + 0.035) * Math.sin(a0 + da / 2)]);
-    place(S.lphi, am[0], am[1] + 6 * q); S.lphi.style.display = '';
-  } else S.lphi.style.display = 'none';
-  const G = p(P1); S.grip.setAttribute('transform', `translate(${G[0].toFixed(1)},${G[1].toFixed(1)})`);
-  for (const e of [S.Fa.g, S.La.g, S.Ba.g, S.labels, S.grip]) e.parentNode.appendChild(e);
-  declutter([S.lF, S.lL, S.lB, S.li, S.lphi, ...S.back.querySelectorAll('text'), ...S.front.querySelectorAll('text')], [readoutRect(), S.grip.lastChild.getBoundingClientRect()]);
+  // 전류와 힘 화살표
+  // 전류 화살표는 가로 도선 아래 왼쪽 절반, 힘 화살표는 오른쪽 절반에서 나온다. i 이름은 전류 화살표 왼쪽 끝 밖.
+  const ic = cx - half * 0.5, al = Math.min(half * 0.7, 50 * q) * Math.sign(c.i);
+  S.I.set(ic - al / 2, yb + 16 * q, ic + al / 2, yb + 16 * q);
+  S.li.setAttribute('x', ic - Math.abs(al) / 2 - 12 * q); S.li.setAttribute('y', yb + 22 * q); S.li.style.display = c.i && c.L ? '' : 'none';
+  if (!c.L) S.I.g.style.display = 'none';
+  const F = Fof(c), fl = Math.max(-100 * q, Math.min(100 * q, F * 140 * q));
+  S.F.set(cx + half * 0.5, yb, cx + half * 0.5, yb + fl);
+  S.lF.setAttribute('x', cx + Math.max(half * 0.5 + 12 * q, 18 * q)); S.lF.setAttribute('y', yb + fl / 2 + 6 * q); S.lF.style.display = Math.abs(fl) > 12 * q ? '' : 'none';
+  S.lL.textContent = 'L'; S.lL.setAttribute('x', cx - half * 0.5); S.lL.setAttribute('y', yb - 8 * q); S.lL.style.display = c.L >= 3 ? '' : 'none';
+  // 위에서 본 모습: B는 도선(가로)과 ϕ를 이룬다
+  const T = S.top, bl = T.r0 * 0.85 * (c.B > 0 ? 1 : 0), pr = rad(c.phi);
+  T.B.set(T.ix, T.iy, T.ix + bl * Math.cos(pr), T.iy + bl * Math.sin(pr));
+  const ra = T.r0 * 0.35, ap = [];
+  for (let j = 0; j <= 20; j++) ap.push(`${(T.ix + ra * Math.cos(pr * j / 20)).toFixed(1)},${(T.iy + ra * Math.sin(pr * j / 20)).toFixed(1)}`);
+  T.arc.setAttribute('d', 'M' + ap.join(' L')); T.arc.style.display = c.phi > 3 && c.B > 0 ? '' : 'none';
+  T.phi.setAttribute('x', T.ix + (ra + 11 * q) * Math.cos(pr / 2)); T.phi.setAttribute('y', T.iy + (ra + 11 * q) * Math.sin(pr / 2) + 5 * q);
+  T.phi.style.display = T.arc.style.display;
 }
+// 용수철 운동. 아래 + 방향 m y'' = F − k y − c y'. 화면 시간 그대로 진행한다(작은 걸음).
+function tick(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  const F = Fof(now()), w0 = Math.sqrt(KSP / MASS), c = 2 * ZETA * w0 * MASS;
+  const before = [y, vy];
+  for (let j = 0; j < 10; j++) { const a = (F - KSP * y - c * vy) / MASS; vy += a * dt / 10; y += vy * dt / 10; }
+  if (Math.abs(F - KSP * y) < 1e-6 && Math.abs(vy) < 1e-6) { y = F / KSP; vy = 0; }
+  if (before[0] !== y || before[1] !== vy) draw();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(t => { last = t; tick(t); });
 
-$('reset').addEventListener('click', () => {
-  for (const id of ['i', 'B', 'phi', 'L']) $(id).value = START[id];
-  cam.yaw = START.yaw; cam.pitch = START.pitch; draw();
-});
-for (const id of ['i', 'B', 'phi', 'L']) $(id).addEventListener('input', draw);
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; y = Fof(now()) / KSP; vy = 0; draw(); });
+for (const id of ['i', 'L', 'B', 'phi']) $(id).addEventListener('input', draw);
+$('axis').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => { recs.push({ ...now(), F: reading() }); drawGraph(); });

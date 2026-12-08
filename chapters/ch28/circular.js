@@ -1,147 +1,157 @@
-// 28장 "자기장 속 원운동" 시뮬레이션(공용 틀 core/simshell.js, 장면 도우미 view.js, 계산 magnet.js).
-// 균일한 자기장 B는 −z 방향이고 처음 시점은 +z 쪽에서 내려다본 것이라 B가 종이 안쪽(분홍 ×)이다(교재 그림 28.4.1을 종이 안쪽 B로 바꾼 이론 쪽 그림과 같다).
-// 입자(양성자 또는 전자)는 원의 맨 아래에서 출발하고 속도와 B 사이 각이 ϕ다. v⊥ = v sin ϕ로 반지름 r = mv⊥/(|q|B) (28.4.3, 28.4.7)의 원을 돌고
-// v∥ = v cos ϕ로 B 방향을 따라 나아가 나선(교재 그림 28.4.2)을 그린다. 회전 방향은 ω = −(q/m)B로 양성자는 시계 반대 방향, 전자는 시계 방향이다(B 방향을 바라볼 때).
-// ϕ가 90°가 아니면 시점을 비스듬히(내려다보는 각 25°, z축 둘레 −30°) 내려 나선이 보이게 한다. 빈 곳을 끌면 시점이 돈다. 나선은 B 방향 길이 2(장면 단위)를 지나면 처음 높이로 돌아와 계속된다.
-// 장면 단위 1은 지금 입자와 B에서 v = 10⁷ m/s일 때 반지름의 1/1.2이다. 그래서 v를 바꾸면 원 크기가 바뀌고 입자나 B를 바꾸면 축척 막대의 길이 값이 바뀐다.
-// 실제 주기는 10⁻¹⁰–10⁻⁵ s라 화면에서는 한 바퀴를 3 s(1× 배속)로 늦춰 보인다. 읽기 칸은 r(빨간 식), T와 f (28.4.4, 28.4.5), 나선 간격 p = v∥T다.
-import { circulate, M_P, M_E, E_CHARGE, sigTex } from './magnet.js';
+// 28장 "자기장 속 원운동" 시뮬레이션(측정 도우미 lab.js, 계산 magnet.js, 2026-12-08 고침).
+// 학생이 알아내는 것: 속력을 키우면 원의 반지름 r은 v에 비례해 커지지만(28.4.3) 한 바퀴 시간 T는 그대로다(28.4.4).
+// 장면: 위에서 내려다본 자석 극면(정사각형 자기장 영역, B는 종이 안쪽, 분홍 ×). 입자(양성자, 전자)가 영역 아래 가운데
+// (전자는 위 가운데)에서 +x 방향으로 들어와 자기력 qv × B만 받으며 움직인다(보리스 걸음, magnet.js). 영역 밖에서는 곧게 간다.
+// 영역 한 변은 양성자 50.0 cm, 전자 0.300 mm다(전자는 같은 v, B에서 반지름이 1/1830이라 확대해 보인다). 화면 시간은 실제 시간에
+// 비례하고 B = 0.5 T일 때 한 바퀴가 1× 배속에서 3 s다(B를 바꾸면 화면에서도 빨라지거나 느려진다).
+// 초시계(읽기 칸)는 입자가 들어온 뒤의 실제 시간 t와, 입자가 출발점을 다시 지날 때마다 잰 한 바퀴 시간 T를 보인다.
+// 끌 수 있는 자로 궤적의 지름을 잴 수 있다. "기록"은 한 바퀴를 마친 뒤에만 되고, 그 바퀴의 궤적 가로 폭의 절반(잰 r)과 잰 T를
+// (v, r), (v, T) 두 그래프에 찍는다. 기준선은 r = mv/|q|B (28.4.3)와 T = 2πm/|q|B (28.4.4)다. 같은 입자와 B인 점은 채운다.
+// v, B, 입자를 바꾸면 입자를 다시 들여보낸다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { PARTICLES, borisStep, circulate } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { camera, orbit, scaleOf, sym, place, particle, arrow3, ptsAttr, halo, rad, declutter, readoutRect, BFLD, VEL, FORCE, INK } from './view.js';
-const narrowRead = () => innerWidth < 700;   // 좁은 화면에서는 읽기 칸 식을 줄인다
+import { scaleOf, particle, BFLD, VEL, INK } from './view.js';
+import { num, numTxt, numShort, upTo, italic, grip, recPlot, legend, readoutBox, GREEN, MONO } from './lab.js';
 
-const LAP = 3, ZH = 1.0, VMAX = 1e7;
+const START = { kind: 'p', v: 6, B: 0.5 }, LAP = 3, SIDE = { p: 0.5, e: 3e-4 };
 const $ = id => document.getElementById(id);
-const kind = () => $('kind').value, v = () => Number($('v').value) * 1e6, B = () => Number($('B').value), phi = () => Number($('phi').value);
-const mq = () => (kind() === 'p' ? [M_P, E_CHARGE] : [M_E, -E_CHARGE]);
-const cam = camera({ yaw: 0, pitch: 90 });
-let S = null, rev = 0, z0 = 0, trail = [];   // rev: 지금까지 돈 바퀴 수, z0: 이번 나선의 시작 높이
+const kind = () => $('kind').value, P = () => PARTICLES[kind()], v = () => Number($('v').value) * 1e6, B = () => Number($('B').value);
+let S = null, G = null, run = null, recs = [], ruler = null;   // run: 지금 들어간 입자의 상태, ruler: 자 자리(영역 한 변에 대한 비율)
 
-const state = () => { const [m, q] = mq(); return { ...circulate(m, q, v(), B(), phi()), unit: circulate(m, q, VMAX, B(), 90).r / 1.2, q }; };
-// 지금 바퀴 수 n에서의 입자 위치(장면 단위). 원 중심은 z축 위, 맨 아래(−y)에서 출발.
-function posAt(n, st = state()) {
-  const sg = st.q > 0 ? 1 : -1, a = -Math.PI / 2 + sg * 2 * Math.PI * n, r = st.r / st.unit;
-  return [r * Math.cos(a), r * Math.sin(a), z0 - (st.p / st.unit) * n];
+// 입자를 다시 들여보낸다. 물리 좌표(m)는 영역 가운데가 원점이고 y가 위다.
+function launch() {
+  const Lr = SIDE[kind()], sg = Math.sign(P().q), y0 = -sg * 0.47 * Lr;
+  run = { x: [0, y0, 0], v: [v(), 0, 0], y0, t: 0, trail: [[0, y0]], lastCross: 0, T: null, r: null, xmin: 0, xmax: 0, laps: 0, out: false };
+}
+const Tref = () => 2 * Math.PI * P().m / (Math.abs(P().q) * 0.5);   // B = 0.5 T일 때 한 바퀴(화면 3 s)
+
+function advance(dtScreen) {
+  const { m, q } = P(), Lr = SIDE[kind()], h = Lr / 2, Bv = [0, 0, -B()];
+  const Treal = B() > 0 ? 2 * Math.PI * m / (Math.abs(q) * B()) : Infinity;
+  let left = dtScreen * Tref() / LAP;
+  const step = Math.min(Treal / 400, Tref() / 400);
+  while (left > 0 && !run.out) {
+    const dt = Math.min(step, left); left -= dt;
+    const inside = Math.abs(run.x[0]) <= h && Math.abs(run.x[1]) <= h;
+    const v1 = inside ? borisStep(run.v, q / m, Bv, dt) : run.v;
+    const x1 = [run.x[0] + (run.v[0] + v1[0]) / 2 * dt, run.x[1] + (run.v[1] + v1[1]) / 2 * dt, 0];
+    // 출발점을 +x 쪽으로 다시 지나면 한 바퀴. 지난 시각은 선형으로 맞춘다.
+    if (run.x[0] < 0 && x1[0] >= 0 && v1[0] > 0 && Math.abs(x1[1] - run.y0) < 0.05 * Lr) {
+      const tc = run.t + dt * (-run.x[0]) / (x1[0] - run.x[0]);
+      run.T = tc - run.lastCross; run.r = (run.xmax - run.xmin) / 2; run.lastCross = tc; run.laps++;
+      run.xmin = run.xmax = 0; run.trail = [[0, run.y0]];
+    }
+    run.x = x1; run.v = v1; run.t += dt;
+    run.xmin = Math.min(run.xmin, x1[0]); run.xmax = Math.max(run.xmax, x1[0]);
+    if (Math.abs(x1[0]) > 1.6 * h || Math.abs(x1[1]) > 1.6 * h) run.out = true;
+    const last = run.trail[run.trail.length - 1];
+    if (Math.hypot(x1[0] - last[0], x1[1] - last[1]) > Lr / 300) run.trail.push([x1[0], x1[1]]);
+  }
 }
 
-fill();
+launch(); fill();
 stage($('scene'), k => {
-  const { el, w, h } = k, K = scaleOf(w, h), q = Math.sqrt(K);
-  el('defs').innerHTML = `<radialGradient id="bg28c" cx="0.5" cy="0.5" r="0.7"><stop offset="0" stop-color="#fbf7fa"/><stop offset="1" stop-color="#eef0f5"/></radialGradient>`;
-  const bg = el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg28c)' });
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const narrow = w < 700, top = narrow ? rb.bottom - box.top + 6 : 0;
-  Object.assign(cam, { s: Math.min(w * 0.3, (h - top - 20) / 2 / 1.62), cx: narrow ? w / 2 : w * 0.58, cy: top + (h - top) * 0.5 });
-  const A = { bw: 6 * q, hl: 15 * q, hw: 18 * q };
-  S = { k, el, K, q, field: el('g'), path: el('polyline', { fill: 'none', stroke: '#000000', 'stroke-width': 2, 'stroke-opacity': 0.55, 'stroke-linejoin': 'round' }),
-    rad: el('g'), F: bigArrow(k, FORCE, A), v: bigArrow(k, VEL, A), dot: particle(el), labels: el('g'), bar: el('g') };
-  S.lv = sym(el, VEL, 'v', '', 21 * q, S.labels); S.lF = sym(el, FORCE, 'F', 'B', 21 * q, S.labels); S.lr = sym(el, INK, 'r', '', 19 * q, S.labels);
-  S.lB = sym(el, BFLD, 'B', '', 21 * q, S.labels);
-  orbit(bg, cam, draw, { pitchMin: 5, pitchMax: 90 });
+  const { el, w, h } = k, K = scaleOf(w, h), q = Math.sqrt(K), rb = readoutBox($('scene'));
+  el('defs').innerHTML = `<radialGradient id="pole28c" cx="0.45" cy="0.4" r="0.8"><stop offset="0" stop-color="#eef0f3"/><stop offset="1" stop-color="#c9ced4"/></radialGradient>
+    <linearGradient id="rule28c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.92"/><stop offset="1" stop-color="#f1dc9a" stop-opacity="0.92"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: w, height: h, fill: '#e9ecf1' });
+  const side = Math.min(h - 90 * q, 0.66 * w), cx = Math.max(rb.x + rb.width + side / 2 + 8, w - side / 2 - 30 * q), cy = 14 + side / 2;
+  // 자석 극면(자기장 영역)과 그림자
+  el('rect', { x: cx - side / 2 + 5, y: cy - side / 2 + 6, width: side, height: side, rx: 6, fill: '#000000', 'fill-opacity': 0.12 });
+  el('rect', { x: cx - side / 2, y: cy - side / 2, width: side, height: side, rx: 6, fill: 'url(#pole28c)', stroke: '#5f6870', 'stroke-width': 1.4 });
+  const n = 7;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = cx - side / 2 + side * (i + 0.5) / n, y = cy - side / 2 + side * (j + 0.5) / n, s = 5 * q;
+    el('path', { d: `M${x - s},${y - s} L${x + s},${y + s} M${x + s},${y - s} L${x - s},${y + s}`, stroke: BFLD, 'stroke-width': 1.8, 'stroke-opacity': 0.7 });
+  }
+  const lb = el('text', { x: cx + side / 2 - 8, y: cy - side / 2 + 22 * q, 'text-anchor': 'end', 'font-size': 20 * q, 'font-weight': 700, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: BFLD });
+  lb.textContent = 'B';
+  const sz = el('text', { x: cx - side / 2 - 10, y: cy + side / 2, 'text-anchor': 'end', 'font-size': 12 * q, fill: '#444444' });
+  S = { k, el, K, q, cx, cy, side, sz, trail: el('polyline', { fill: 'none', stroke: '#000000', 'stroke-width': 2, 'stroke-opacity': 0.6, 'stroke-linejoin': 'round' }), dot: particle(el), vA: bigArrow(k, VEL, { bw: 5 * q, hl: 12 * q, hw: 15 * q }) };
+  // 끌 수 있는 자(가로). 눈금은 cm(양성자)나 0.01 mm(전자)
+  S.rul = el('g');
+  ruler ??= [-0.42, -0.52];
+  S.rg = grip(k, INK, { name: '자, 끌어서 옮김', K: q, ring: false, body: S.rul,
+    move: (x, y) => { ruler = [(x - cx) / side, (cy - y) / side]; drawRuler(); }, key: (dx, dy) => { ruler = [ruler[0] + 0.01 * dx, ruler[1] + 0.01 * dy]; drawRuler(); } });
+  drawRuler();
   draw();
 });
 
-function fill() {
-  const st = state();
-  $('rval').innerHTML = tex(`\\textcolor{#840025}{r = ${sigTex(st.r)}\\ \\mathrm{m}}`);
-  $('Tval').innerHTML = narrowRead() ? `${tex(`T = ${sigTex(st.T)}\\ \\mathrm{s}`)}<br>${tex(`f = ${sigTex(st.f)}\\ \\mathrm{Hz}`)}` : tex(`T = ${sigTex(st.T)}\\ \\mathrm{s},\\ \\ f = ${sigTex(st.f)}\\ \\mathrm{Hz}`);
-  $('pval').innerHTML = `나선 간격 ${tex(`p = ${sigTex(Math.abs(st.p) < 1e-9 * st.unit ? 0 : Math.abs(st.p))}\\ \\mathrm{m}`)}`;
-  $('vv').innerHTML = tex(`${sigTex(v())}\\ \\mathrm{m/s}`);
-  $('Bv').innerHTML = tex(`${sigTex(B())}\\ \\mathrm{T}`);
-  $('phiv').innerHTML = tex(`${phi()}^\\circ`);
+function drawRuler() {
+  if (!S) return;
+  const { el, q, cx, cy, side } = S, g = S.rul, Lr = SIDE[kind()], len = side * 0.84, hgt = 30 * q;
+  ruler = [Math.max((14 - cx) / side, Math.min((S.k.w - 14 - cx) / side - 0.84, ruler[0])), Math.max((cy - S.k.h + hgt + 4) / side, Math.min((cy - 4) / side, ruler[1]))];
+  const x0 = cx + ruler[0] * side, y0 = cy - ruler[1] * side;
+  g.replaceChildren();
+  el('rect', { x: x0, y: y0, width: len, height: hgt, rx: 3, fill: 'url(#rule28c)', stroke: '#7a6a3a', 'stroke-width': 1 }, g);
+  const [unit, f, minor, major] = kind() === 'p' ? ['cm', 100, 1, 5] : ['mm', 1000, 0.01, 0.05];
+  const span = Lr * 0.84 * f;   // 자 길이(단위)
+  for (let i = 0; i * minor <= span + 1e-9; i++) {
+    const X = x0 + len * i * minor / span, big = Math.abs((i * minor / major) - Math.round(i * minor / major)) < 1e-6;
+    el('line', { x1: X, y1: y0, x2: X, y2: y0 + (big ? 11 : 6) * q, stroke: '#3b3220', 'stroke-width': 1 }, g);
+    if (big && i > 0 && i * minor <= span - 0.6 * major) el('text', { x: X, y: y0 + 24 * q, 'text-anchor': 'middle', 'font-size': 10 * q, fill: '#3b3220' }, g).textContent = numShort(+(i * minor).toFixed(3));
+  }
+  el('text', { x: x0 + 3, y: y0 + 24 * q, 'font-size': 10 * q, fill: '#3b3220' }, g).textContent = '0';
+  el('text', { x: x0 + len - 4, y: y0 + 24 * q, 'text-anchor': 'end', 'font-size': 10 * q, fill: '#3b3220' }, g).textContent = unit;
+  S.rg.at(x0 + len / 2, y0 + hgt / 2);
 }
 
-// 축척 막대 길이(m)와 글. 장면 단위 0.6 이하인 1·2·5 값.
-function scaleBar(unit) {
-  const want = 0.6 * unit, e = 10 ** Math.floor(Math.log10(want)), m = [5, 2, 1].map(d => d * e).find(x => x <= want * (1 + 1e-9));
-  const [f, u] = m >= 1 ? [1, 'm'] : m >= 1e-2 ? [1e2, 'cm'] : m >= 1e-3 ? [1e3, 'mm'] : [1e6, 'µm'];
-  return { m, label: `${+(m * f).toPrecision(3)} ${u}` };
+stage($('graphs'), k => {
+  const { el, w, h } = k, mid = h / 2;
+  const xn = `${italic('v')} (10⁶ m/s)`;
+  G = { k,
+    r: recPlot(k, { L: 76, T: 44, R: w - 18, B: mid - 44, xname: xn, yname: `잰 ${italic('r')} (m)`, id: 'clip28r' }),
+    T: recPlot(k, { L: 76, T: mid + 50, R: w - 18, B: h - 46, xname: xn, yname: `잰 ${italic('T')} (s)`, id: 'clip28T' }) };
+  legend(k, w - 18, 20, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: '식 (28.4.3)' }]);
+  legend(k, w - 18, mid + 22, [{ kind: 'line', color: GREEN, text: '식 (28.4.4)' }]);
+  drawGraph();
+});
+
+function drawGraph() {
+  if (!G) return;
+  const { m, q } = P(), same = c => c.kind === kind() && c.B === B(), c0 = circulate(m, q, 1e7, B() || 1e-9, 90);
+  const rTop = upTo(Math.max(Math.min(c0.r, SIDE[kind()] * 0.6), ...recs.filter(same).map(c => c.r)) * 1.1);
+  const T0 = 2 * Math.PI * m / (Math.abs(q) * (B() || 1e-9));
+  const tTop = upTo(Math.max(T0, ...recs.filter(same).map(c => c.T)) * 1.6);
+  const done = run.T !== null;
+  G.r.draw({ xr: [0, 10], yr: [0, rTop], curves: [{ f: x => m * x * 1e6 / (Math.abs(q) * B()), color: GREEN }],
+    pts: recs.map(c => ({ x: c.v / 1e6, y: c.r, on: same(c) })), cur: done ? { x: v() / 1e6, y: run.r } : null });
+  G.T.draw({ xr: [0, 10], yr: [0, tTop], curves: [{ f: () => T0, color: GREEN }],
+    pts: recs.map(c => ({ x: c.v / 1e6, y: c.T, on: same(c) })), cur: done ? { x: v() / 1e6, y: run.T } : null });
+}
+
+function fill() {
+  $('tval').innerHTML = `초시계 ${tex(`t = ${num(run.t)}\\ \\mathrm{s}`)}`;
+  $('Tval').innerHTML = `한 바퀴 ${tex(run.T === null ? 'T = \\text{—}' : `T = ${num(run.T)}\\ \\mathrm{s}`)}`;
+  $('vv').innerHTML = tex(`${num(v())}\\ \\mathrm{m/s}`);
+  $('Bv').innerHTML = tex(`${num(B())}\\ \\mathrm{T}`);
+  $('rec').disabled = run.T === null;
 }
 
 function draw() {
-  fill();
+  fill(); drawGraph();
   if (!S) return;
-  const { el, q } = S, p = cam.p, st = state();
-  // 자기장 선(−z 방향). 거의 시선 방향이면 ×로 그린다.
-  S.field.replaceChildren();
-  const top3 = p([0, 0, ZH]), bot3 = p([0, 0, -ZH]), along = Math.hypot(bot3[0] - top3[0], bot3[1] - top3[1]);
-  const nn = along < 20 ? 3 : 2, sp0 = along < 20 ? 0.4 : 0.55;   // 시선 방향이면 7 × 7 개의 ×, 비스듬하면 5 × 5 개의 선
-  for (let i = -nn; i <= nn; i++) for (let j = -nn; j <= nn; j++) {
-    const x = i * sp0, y = j * sp0;
-    if (along < 20) {
-      const [X, Y] = p([x, y, 0]), c = 6 * q;
-      el('path', { d: `M${X - c},${Y - c} L${X + c},${Y + c} M${X + c},${Y - c} L${X - c},${Y + c}`, stroke: BFLD, 'stroke-width': 2, 'stroke-opacity': 0.75 }, S.field);
-    } else {
-      const a = p([x, y, ZH]), b = p([x, y, -ZH]), m = p([x, y, -0.25]), m0 = p([x, y, -0.1]);
-      el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: BFLD, 'stroke-width': 1.4, 'stroke-opacity': 0.45 }, S.field);
-      const dx = m[0] - m0[0], dy = m[1] - m0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hl = 8 * q;
-      el('polygon', { points: ptsAttr([[m[0], m[1]], [m[0] - ux * hl - uy * hl * 0.5, m[1] - uy * hl + ux * hl * 0.5], [m[0] - ux * hl + uy * hl * 0.5, m[1] - uy * hl - ux * hl * 0.5]]), fill: BFLD, 'fill-opacity': 0.6 }, S.field);
-    }
-  }
-  // B 이름: 시선 방향이면 장면 오른쪽 위 × 옆, 비스듬하면 오른쪽 위 선 끝
-  const bl = along < 20 ? p([1.42, 1.2, 0]) : p([1.2, 1.2, -ZH]);
-  place(S.lB, bl[0] + (along < 20 ? 0 : 16 * q), bl[1] + 7 * q);
-  // 자취와 입자
-  const P = posAt(rev, st);
-  S.path.setAttribute('points', ptsAttr(trail.concat([P]).map(p)));
-  const C = [0, 0, P[2]], Pp = p(P), Cp = p(C);
-  // 반지름(점선)과 중심
-  S.rad.replaceChildren();
-  const rpx = Math.hypot(Pp[0] - Cp[0], Pp[1] - Cp[1]);
-  if (rpx > 4) {
-    el('line', { x1: Cp[0], y1: Cp[1], x2: Pp[0], y2: Pp[1], stroke: INK, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, S.rad);
-    el('circle', { cx: Cp[0], cy: Cp[1], r: 3 * q, fill: INK }, S.rad);
-  }
-  // 속도(접선 v⊥ + B 방향 v∥)와 자기력(중심 쪽). 길이는 v가 10⁷ m/s일 때 0.5, F는 같은 v에서의 최대 힘일 때 0.5.
-  const sg = st.q > 0 ? 1 : -1, a = Math.atan2(P[1], P[0]), tdir = [-Math.sin(a) * sg, Math.cos(a) * sg, 0];
-  const lv = 0.5 * v() / VMAX, sp = Math.sin(rad(phi())), cp = Math.cos(rad(phi()));
-  const vt = [P[0] + lv * (tdir[0] * sp), P[1] + lv * (tdir[1] * sp), P[2] - lv * cp];
-  const lf = 0.5 * v() * sp / VMAX, ft = [P[0] - Math.cos(a) * lf, P[1] - Math.sin(a) * lf, P[2]];
-  const [, Vt] = arrow3(cam, S.v, P, vt), [, Ft] = arrow3(cam, S.F, P, ft);
-  const tag = (t, tip, d = 20) => {
-    const dx = tip[0] - Pp[0], dy = tip[1] - Pp[1], L = Math.hypot(dx, dy);
-    t.style.display = L > 12 * q ? '' : 'none';
-    if (L > 0) place(t, tip[0] + dx / L * d * q, tip[1] + dy / L * d * q + 7 * q);
-  };
-  tag(S.lv, Vt); tag(S.lF, Ft, 22);
-  // r 이름은 반지름 선의 중심 쪽 1/4 지점에서 선에 수직으로 비킨다. 원이 작으면 숨긴다.
-  const ux = (Pp[0] - Cp[0]) / (rpx || 1), uy = (Pp[1] - Cp[1]) / (rpx || 1), Fpx = Math.hypot(Ft[0] - Pp[0], Ft[1] - Pp[1]);
-  place(S.lr, Cp[0] + ux * rpx * 0.25 - uy * 15 * q, Cp[1] + uy * rpx * 0.25 + ux * 15 * q + 6 * q);
-  S.lr.style.display = rpx - Fpx - 22 * q > 0.25 * rpx + 14 * q && rpx > 50 * q ? '' : 'none';
-  S.dot.set(Pp[0], Pp[1], 11 * q, st.q);
-  // 축척 막대(xy 평면, 장면 왼쪽 아래)
-  S.bar.replaceChildren();
-  const sb = scaleBar(st.unit), x0 = -1.2, y0 = -1.45, b0 = p([x0, y0, ZH * (along < 20 ? 0 : 1)]), b1 = p([x0 + sb.m / st.unit, y0, ZH * (along < 20 ? 0 : 1)]);
-  el('line', { x1: b0[0], y1: b0[1], x2: b1[0], y2: b1[1], stroke: INK, 'stroke-width': 3 }, S.bar);
-  for (const e of [b0, b1]) el('line', { x1: e[0], y1: e[1] - 6, x2: e[0], y2: e[1] + 6, stroke: INK, 'stroke-width': 2 }, S.bar);
-  halo(el('text', { x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2 - 10, 'text-anchor': 'middle', 'font-size': 15 * q, fill: INK }, S.bar), 3).textContent = sb.label;
-  for (const e of [S.dot.g, S.labels]) e.parentNode.appendChild(e);
-  declutter([S.lv, S.lF, S.lr, S.lB, ...S.bar.querySelectorAll('text')], [readoutRect(), S.dot.g.getBoundingClientRect()]);
+  const { q, cx, cy, side } = S, Lr = SIDE[kind()], s = side / Lr, P2 = ([x, y]) => [cx + x * s, cy - y * s];
+  S.sz.textContent = `자기장 영역 한 변 ${kind() === 'p' ? '50.0 cm' : '0.300 mm'}`;
+  S.trail.setAttribute('points', [...run.trail, run.x].map(p => P2(p).map(c => c.toFixed(1)).join(',')).join(' '));
+  const [X, Y] = P2(run.x), sp = Math.hypot(run.v[0], run.v[1]) || 1, L = 34 * q;
+  S.dot.set(X, Y, 10 * q, Math.sign(P().q));
+  S.vA.set(X, Y, X + run.v[0] / sp * L, Y - run.v[1] / sp * L);
+  if (!(v() > 0) || run.out) S.vA.g.style.display = 'none';
+  for (const e of [S.trail, S.vA.g, S.dot.g, S.rul, S.rg.g]) e.parentNode.appendChild(e);
 }
 
-// 처음으로. 자취를 지우고 맨 아래에서 다시 출발한다.
-function restart() { rev = 0; z0 = phi() < 90 ? ZH * 0.9 : phi() > 90 ? -ZH * 0.9 : 0; trail = []; draw(); }
 clock({
-  step(dt) {
-    const st = state(), dn = dt / LAP, steps = Math.max(1, Math.ceil(dn * 72));
-    for (let j = 0; j < steps; j++) {
-      rev += dn / steps;
-      const P = posAt(rev, st);
-      if (Math.abs(P[2]) > ZH) { z0 = -Math.sign(P[2]) * ZH * 0.98 + (st.p / st.unit) * rev; trail = []; }
-      trail.push(posAt(rev, st));
-    }
-    const keep = Math.abs(phi() - 90) < 0.5 ? 72 : 72 * 5;   // 원은 한 바퀴, 나선은 다섯 바퀴의 자취
-    if (trail.length > keep) trail = trail.slice(-keep);
-    draw();
-    return true;
-  },
-  reset: restart,
+  step(dt) { if (v() > 0) advance(dt); draw(); return true; },
+  reset() { for (const id in START) $(id).value = START[id]; recs = []; ruler = [-0.42, -0.52]; launch(); drawRuler(); draw(); },
 });
-$('phi').addEventListener('input', () => {
-  if (phi() === 90) { cam.pitch = 90; cam.yaw = 0; } else if (cam.pitch > 80) { cam.pitch = 25; cam.yaw = -30; }
-  restart();
+for (const id of ['v', 'B']) $(id).addEventListener('input', () => { launch(); draw(); });
+$('kind').addEventListener('change', () => { launch(); drawRuler(); draw(); });
+$('rec').addEventListener('click', () => {
+  if (run.T === null) return;
+  const c = { kind: kind(), B: B(), v: v(), r: run.r, T: run.T };
+  const j = recs.findIndex(d => d.kind === c.kind && d.B === c.B && d.v === c.v);
+  if (j >= 0) recs[j] = c; else recs.push(c);
+  drawGraph();
 });
-for (const id of ['v', 'B']) $(id).addEventListener('input', restart);
-$('kind').addEventListener('change', restart);
-restart();

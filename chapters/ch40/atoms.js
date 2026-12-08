@@ -13,11 +13,11 @@ export const sgForce = (muZ, dBdz) => muZ * dBdz;
 
 // 40.6.1 차단 파장 λ_min = hc/K_0. K0는 keV, 결과는 m.
 export const lambdaMin = K0 => H * C / (K0 * 1e3 * EV);
-// 표적 원소의 원자 번호와 K_α, K_β 선의 파장(pm, 측정값).
+// 표적 원소의 원자 번호와 K_α, K_β 선의 파장(pm, 측정값), K 껍질 전자를 떼어 내는 에너지 EK (keV).
 export const TARGETS = {
-  Cu: { name: '구리', sym: 'Cu', Z: 29, Ka: 154.2, Kb: 139.2 },
-  Mo: { name: '몰리브데넘', sym: 'Mo', Z: 42, Ka: 71.1, Kb: 63.2 },
-  Ag: { name: '은', sym: 'Ag', Z: 47, Ka: 56.1, Kb: 49.7 },
+  Cu: { name: '구리', sym: 'Cu', Z: 29, Ka: 154.2, Kb: 139.2, EK: 8.98 },
+  Mo: { name: '몰리브데넘', sym: 'Mo', Z: 42, Ka: 71.1, Kb: 63.2, EK: 20.0 },
+  Ag: { name: '은', sym: 'Ag', Z: 47, Ka: 56.1, Kb: 49.7, EK: 25.5 },
 };
 // 연속 스펙트럼의 모양(상대 세기). 크라머스 꼴 (λ/λ_min − 1)/λ². λ ≤ λ_min이면 0.
 export const continuum = (lam, lmin) => (lam <= lmin ? 0 : (lam / lmin - 1) / (lam * lam));
@@ -26,3 +26,39 @@ export const continuum = (lam, lmin) => (lam <= lmin ? 0 : (lam / lmin - 1) / (l
 export const boltzmann = (dE, T) => Math.exp(-dE / (K_B * T));
 // 원자 N개가 두 준위에 열평형으로 놓일 때 들뜬 원자 수(반올림).
 export const thermalExcited = (N, dE, T) => { const r = boltzmann(dE, T); return Math.round(N * r / (1 + r)); };
+
+// ── X선 스펙트럼 시뮬레이션(2026-12-08 다시 만듦) ──
+// 브래그 결정 분광기. 플루오린화 리튬(LiF) 결정의 면 간격 d = 201.4 pm, 1차 반사 λ = 2d sin θ (pm).
+export const LIF_2D = 402.8;
+export const braggLambda = thDeg => LIF_2D * Math.sin(thDeg * Math.PI / 180);
+export const braggTheta = lamPm => Math.asin(Math.min(1, lamPm / LIF_2D)) * 180 / Math.PI;
+// 전자 하나가 표적에서 내는 X선 광자 하나의 파장(pm). K0는 keV.
+// K0 > EK이면 확률 pK로 K 껍질 전자를 떼어 내고 K_α(83 %) 또는 K_β(17 %) 광자를 낸다. pK는 K0/EK − 1에 따라 0.06까지 는다.
+// 아니면 제동 복사다. 전자가 잃는 에너지 E는 0부터 K0까지 어느 값이든 될 수 있고 광자 수는 (K0 − E)/E에 비례한다(두꺼운 표적의 크라머스 꼴).
+// 가장 긴 파장 lmax(pm)보다 긴 광자는 세지 않으므로 E ≥ hc/lmax에서만 뽑는다. 어떤 광자도 hc/K0보다 짧을 수 없다(40.6.1).
+export function xPhoton(K0, t, rand, lmax = 220) {
+  const hc = H * C / EV * 1e9;   // keV·pm
+  const pK = K0 > t.EK ? 0.06 * Math.min(1, K0 / t.EK - 1) : 0;
+  if (rand() < pK) {
+    const g = Math.sqrt(-2 * Math.log(Math.max(1e-12, rand()))) * Math.cos(2 * Math.PI * rand());
+    return (rand() < 0.83 ? t.Ka : t.Kb) + 0.25 * g;
+  }
+  const Emin = hc / lmax;
+  if (K0 <= Emin) return Infinity;
+  const fmax = (K0 - Emin) / Emin;
+  for (;;) {
+    const E = Emin + (K0 - Emin) * rand();
+    if (rand() * fmax <= (K0 - E) / E) return hc / E;
+  }
+}
+// 씨앗을 주는 난수(mulberry32)
+export function rng(seed = 1) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

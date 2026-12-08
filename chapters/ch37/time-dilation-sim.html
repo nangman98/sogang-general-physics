@@ -8,7 +8,10 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 3.2em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } .page.screen svg.graphs { height: 400px; } }
 </style>
 </head>
 <body>
@@ -22,10 +25,11 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위 칸은 기차 기준틀에서 본 빛 시계, 광원에서 거리 D 위의 거울까지 수직으로 오가는 빛과 시계 하나. 아래 칸은 역 기준틀에서 본 같은 빛 시계, 기차가 속력 v로 가는 동안 빛이 비스듬한 경로 L로 오가고 역의 두 시계 C1, C2가 출발과 도착을 잰다" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="t0val"></div><div class="read" id="tval"></div><div class="read" id="gval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <label for="beta">기차 속력 <span data-tex="\beta = v/c"></span> <input type="range" id="beta" min="0" max="0.99" step="0.01" value="0.6"> <span class="read" id="bval"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 (β, Δt/Δt0) 점과 로런츠 인자 γ 곡선 (37.1.8)"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="lightclock.js"></script>

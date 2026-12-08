@@ -1,21 +1,29 @@
-// 23장 "구 대칭" 시뮬레이션. 반지름 R인 구에 전하 q가 고르게 퍼져 있다(꽉 찬 구) 또는 얇은 구 껍질에만 있다.
-// 중심이 같은 반지름 r인 가우스 구(파란 점선)의 테두리를 끌거나 slider로 r을 바꾼다. 가우스 구 위 여덟 곳에 지름 방향 전기장 화살표.
-// 꽉 찬 구: r ≤ R이면 q_enc = q r³/R³ (23.6.5), E = (q/4πε0R³) r (23.6.6). r ≥ R이면 E = (1/4πε0) q/r² (23.6.1).
-// 얇은 껍질: r < R이면 q_enc = 0, E = 0 (23.6.2).
-// 화살표 길이는 r = max(R, 2.5 cm)인 곳의 |E|가 60 px이고 110 px에서 자른다. 오른쪽 그래프는 r = 0…8 cm의 E–r 곡선과 지금 r의 점이다.
+// 23장 "구 대칭" 시뮬레이션(2026-12-08 고침). 반지름 R인 구에 전하 q가 고르게 퍼져 있다(꽉 찬 구) 또는 얇은 구 껍질에만 있다.
+// 학생이 알아내는 것: 꽉 찬 구 안에서는 E가 r에 비례하고 껍질 안에서는 0이며, 구 밖에서는 둘 다 점전하처럼 1/r²로 준다.
+// 전하는 알갱이로 나눠 둔다(꽉 찬 구 1500개는 공 안에 부피가 고르게, 껍질 400개는 구면 위에 고르게, gausslaw.js grains). 알갱이 하나의 전하는 q/개수다.
+// 장면은 앞에서 비춘 그림이라 알갱이마다 중심까지의 실제(3차원) 거리로 가우스 구 안인지 가린다. 안의 알갱이는 전하 색, 밖은 옅은 회색이다.
+// 가우스 구(파란 점선) 테두리를 끌거나 slider로 r을 바꾼다. 읽기 칸은 안의 알갱이 수로 센 q_enc와 가우스 법칙 ε0E(4πr²) = q_enc로 얻은 E다.
+// "기록"은 (r, E)를 그래프에 찍는다. q, R, 분포가 지금과 같은 기록만 채운 점이다. "식 (23.6.6)"을 켜면 교재 곡선을 겹친다
+// (꽉 찬 구 안 (23.6.6), 껍질 안 0 (23.6.2), 밖 (23.6.1)). 가우스 구 위 여덟 곳의 화살표는 그 E다.
 import { tex } from '../../core/simkit.js';
 import { stage, nice, qty, stepOf, bigArrow } from '../../core/simshell.js';
-import { sphereEnc, sphereField } from './gausslaw.js';
+import { sphereField, grains, countIn, gaussE } from './gausslaw.js';
 import { C, num, paints, sym, draggable } from './scene.js';
 
 const $ = id => document.getElementById(id);
 const RMAX = 8;
 const r = () => Number($('r').value), q = () => Number($('q').value), R = () => Number($('R').value), shell = () => $('kind').value === 'shell';
-// 단위 원판 안 고른 점들(고정 씨앗)
-const DOTS = (() => { let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const out = []; while (out.length < 160) { const x = 2 * rnd() - 1, y = 2 * rnd() - 1; if (x * x + y * y < 0.9) out.push([x, y]); } return out; })();
-let S = null, G = null;
+const BALL = grains(1500), SHELL = grains(400, true);
+const pts = () => (shell() ? SHELL : BALL);
+let S = null, G = null, rec = [];
 
-const Ef = (rr) => sphereField(q() * 1e-9, R() / 100, rr / 100, shell());   // N/C, rr in cm
+const Ef = (rr) => sphereField(q() * 1e-9, R() / 100, rr / 100, shell());   // 교재 식(기준선), N/C, rr in cm
+// 알갱이로 센 값. n: 가우스 구 안 알갱이 수, enc: q_enc (C), E: 가우스 법칙으로 얻은 전기장 (N/C)
+function meas(rr = r()) {
+  const P = pts(), n = countIn(P, R(), rr), enc = q() * 1e-9 * n / P.length;
+  return { n, N: P.length, enc, E: gaussE(enc, rr / 100) };
+}
+const setKey = () => `${q()}|${R()}|${shell()}`;
 // 그래프 세로축: 지수 p를 골라 E/10^p의 끝값이 1…1000 사이
 function yScale() {
   const top = Math.abs(Ef(R())) || 1, p = Math.max(0, 3 * Math.floor(Math.log10(top) / 3 - 1e-9)) , m = nice(top / 10 ** p, 1);
@@ -45,7 +53,7 @@ function buildScene(k) {
 
 function buildGraph(k) {
   const { el, w, h } = k;
-  G = { k, el, set: k.set, w, h, L: 70, Rt: w - 24, T: 34, B: h - 52, g: el('g') };
+  G = { k, el, set: k.set, w, h, L: 70, Rt: w - 24, T: 60, B: h - 52, g: el('g') };
   draw();
 }
 
@@ -55,12 +63,12 @@ function draw() {
   // 대전된 구 단면. 유리 공 위에 전하 점.
   S.body.replaceChildren();
   el('circle', { cx: ox, cy: oy, r: RR * s, fill: shell() ? '#ffffff' : 'url(#glass)', 'fill-opacity': shell() ? 0.3 : 1, stroke: '#000000', 'stroke-width': shell() ? 3 : 1.5 }, S.body);
-  const fill = qq > 0 ? C.pos : C.neg, n = Math.round(Math.abs(qq) * (shell() ? 5 : 10) * Math.min(1, RR / 3 + 0.4));
-  const pts = shell() ? Array.from({ length: n }, (_, i) => [Math.cos(2 * Math.PI * i / n), Math.sin(2 * Math.PI * i / n)]) : DOTS.slice(0, n);
-  for (const [x, y] of pts) {
-    const X = ox + x * RR * s, Y = oy - y * RR * s, d = 3.2;
-    el('circle', { cx: X, cy: Y, r: 3.6, fill, stroke: '#000000', 'stroke-width': 0.8 }, S.body);
-    el('path', { d: `M${X - d * 0.6},${Y} L${X + d * 0.6},${Y}` + (qq > 0 ? ` M${X},${Y - d * 0.6} L${X},${Y + d * 0.6}` : ''), stroke: '#000000', 'stroke-width': 0.9 }, S.body);
+  // 알갱이. 뒤쪽(z < 0)부터 그린다. 가우스 구 안이면 전하 색, 밖이면 옅은 회색
+  const fill = qq > 0 ? C.pos : qq < 0 ? C.neg : '#d6d6d6', gr = Math.max(1.3, Math.min(2.4, RR * s / 44));
+  const order = pts().map((p, i) => i).sort((a, b) => pts()[a][2] - pts()[b][2]);
+  for (const i of order) {
+    const [x, y, z] = pts()[i], X = ox + x * RR * s, Y = oy - y * RR * s, inn = Math.hypot(x, y, z) * RR < rr + 1e-9 * RR;
+    el('circle', { cx: X, cy: Y, r: gr, fill: inn ? fill : '#c4c9cf', 'fill-opacity': inn ? 1 : 0.55, stroke: inn ? '#000000' : 'none', 'stroke-width': 0.5 }, S.body);
   }
   el('circle', { cx: ox, cy: oy, r: 2.5, fill: '#000000' }, S.body);
   // 가우스 구와 손잡이(오른쪽 위 45°)
@@ -68,7 +76,7 @@ function draw() {
   const ga = -Math.PI / 4;
   S.set(S.grip, { cx: ox + rr * s * Math.cos(ga), cy: oy + rr * s * Math.sin(ga) });
   // 전기장 화살표
-  const ref = Math.abs(Ef(Math.max(RR, 2.5))) || 1, E = Ef(rr), len = Math.sign(E) * Math.min(110 * K, 60 * K * Math.abs(E) / ref);
+  const ref = Math.abs(Ef(Math.max(RR, 2.5))) || 1, m = meas(), E = m.E, len = Math.sign(E) * Math.min(110 * K, 60 * K * Math.abs(E) / ref);
   S.AR.forEach((a, i) => {
     const t = (i + 0.5) * Math.PI / 4, c = Math.cos(t), sn = Math.sin(t), x0 = ox + rr * s * c, y0 = oy - rr * s * sn;
     if (rr <= 0 || Math.abs(len) < 2) a.set(0, 0, 0, 0);
@@ -91,8 +99,7 @@ function draw() {
     S.set(le, { x: ox + far * c - 10 * K, y: oy - far * sn + 18 * K });
   }
   graph();
-  const enc = sphereEnc(qq * 1e-9, RR / 100, rr / 100, shell());
-  $('ro').innerHTML = `<div class="read">${tex(`q_{\\mathrm{enc}} = ${num(enc * 1e9)}\\ \\mathrm{nC}`)}</div><div class="read">${tex(`\\textcolor{#840025}{E = ${num(E)}\\ \\mathrm{N/C}}`)}</div>`;
+  $('ro').innerHTML = `<div class="read">안의 알갱이 ${m.n}/${m.N}개</div><div class="read">${tex(`q_{\\mathrm{enc}} = ${num(m.enc * 1e9)}\\ \\mathrm{nC}`)}</div><div class="read">${tex(`\\textcolor{#840025}{E = ${num(E)}\\ \\mathrm{N/C}}`)}</div>`;
   $('rval').innerHTML = tex(`${rr.toFixed(1)}\\ \\mathrm{cm}`);
   $('Rval').innerHTML = tex(`${RR.toFixed(1)}\\ \\mathrm{cm}`);
   $('qval').innerHTML = tex(`${qq > 0 ? '+' : ''}${String(qq).replace('-', '−')}\\ \\mathrm{nC}`);
@@ -121,16 +128,41 @@ function graph() {
   // 구 표면 r = R 점선
   el('line', { x1: gx(R()), y1: T, x2: gx(R()), y2: B, stroke: '#8a8a8a', 'stroke-dasharray': '4 4' }, g);
   const lr = sym(el, '#000000', 'R', '', 17, g); G.set(lr, { x: gx(R()) + 12, y: sg < 0 ? T + 20 : B - 8 });
-  // 곡선. 껍질이면 r = R에서 끊어 오른다.
-  const pts = [], sc = 10 ** p;
-  for (let i = 0; i <= 400; i++) { const x = RMAX * i / 400; pts.push([x, Ef(x) / sc]); }
-  let d = '';
-  pts.forEach(([x, v], i) => { const jump = i > 0 && pts[i - 1][0] < R() && x >= R() && shell(); d += `${i === 0 || jump ? 'M' : 'L'}${gx(x).toFixed(1)},${gy(Math.max(lo - 0.05 * m, Math.min(hi + 0.05 * m, v))).toFixed(1)} `; });
-  el('path', { d, fill: 'none', stroke: C.E, 'stroke-width': 2.8, 'stroke-linejoin': 'round' }, g);
-  el('circle', { cx: gx(r()), cy: gy(Ef(r()) / sc), r: 6, fill: C.red, stroke: '#ffffff', 'stroke-width': 1.5 }, g);
+  // 교재 곡선(켤 때만). 껍질이면 r = R에서 끊어 오른다.
+  const sc = 10 ** p, clampV = v => gy(Math.max(lo - 0.05 * m, Math.min(hi + 0.05 * m, v)));
+  if ($('ref').checked) {
+    const cv = [];
+    for (let i = 0; i <= 400; i++) { const x = RMAX * i / 400; cv.push([x, Ef(x) / sc]); }
+    let d = '';
+    cv.forEach(([x, v], i) => { const jump = i > 0 && cv[i - 1][0] < R() && x >= R() && shell(); d += `${i === 0 || jump ? 'M' : 'L'}${gx(x).toFixed(1)},${clampV(v).toFixed(1)} `; });
+    el('path', { d, fill: 'none', stroke: C.E, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+  }
+  // 기록 점(같은 q, R, 분포만 채움)과 지금 값
+  const kk = setKey();
+  for (const c of rec) el('circle', { cx: gx(c.r), cy: clampV(c.E / sc), r: 5, fill: c.key === kk ? '#1a1a1a' : '#ffffff', stroke: '#1a1a1a', 'stroke-width': 1.4, opacity: c.key === kk ? 1 : 0.55 }, g);
+  el('circle', { cx: gx(r()), cy: clampV(meas().E / sc), r: 7, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 }, g);
+  // 범례(그래프 위)
+  const lx = L + 150, ly = T - 30;
+  el('circle', { cx: lx, cy: ly, r: 5, fill: '#1a1a1a' }, g);
+  el('text', { x: lx + 12, y: ly + 5, 'font-size': 14 }, g).textContent = '기록';
+  el('circle', { cx: lx + 66, cy: ly, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g);
+  el('text', { x: lx + 78, y: ly + 5, 'font-size': 14 }, g).textContent = '지금';
+  if ($('ref').checked) {
+    el('line', { x1: lx + 128, x2: lx + 154, y1: ly, y2: ly, stroke: C.E, 'stroke-width': 2.5 }, g);
+    el('text', { x: lx + 160, y: ly + 5, 'font-size': 14 }, g).textContent = '교재 식';
+  }
 }
 
 for (const id of ['r', 'q', 'R']) $(id).addEventListener('input', draw);
 $('kind').addEventListener('change', draw);
+$('ref').addEventListener('change', draw);
+$('rec').addEventListener('click', () => {
+  const c = { r: r(), E: meas().E, key: setKey() };
+  if (!rec.some(x => x.r === c.r && x.key === c.key)) rec.push(c);
+  draw();
+});
+$('reset').addEventListener('click', () => {
+  $('kind').value = 'solid'; $('r').value = 2; $('q').value = 5; $('R').value = 4; $('ref').checked = false; rec = []; draw();
+});
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

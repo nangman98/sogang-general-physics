@@ -1,28 +1,61 @@
-// 31장 "변압기" 시뮬레이션(공용 틀 core/simshell.js). 이상적인 변압기(교재 그림 31.6.1). 철심 왼쪽 기둥에 N_p바퀴 감은 1차 코일을 60 Hz 교류 발전기에,
-// 오른쪽 기둥에 N_s바퀴 감은 2차 코일을 스위치 S를 거쳐 부하 저항 R에 잇는다. V_p, V_s, I_p, I_s는 진폭이고 v_p = V_p sin ωt, v_s = V_s sin ωt,
-// i_p = I_p sin ωt, i_s = I_s sin ωt로 그린다(이상적인 변압기와 저항 부하, 교재처럼 자화 전류는 무시).
-// 계산은 ac.js의 transformer(31.6.3, 31.6.4, 31.6.6)다. 철심 속 선속 Φ_B는 v_p = N_p dΦ_B/dt에서 −cos ωt에 비례하고 위아래 기둥의 분홍 화살표로 보인다.
-// 코일은 40바퀴를 한 번으로 그리고(높이가 감은 수에 비례) 코일 위끝 손잡이를 위아래로 끌면 감은 수가 바뀐다. 발전기 옆에 R_eq를 적는다. 스위치를 누르면 열리고 닫힌다.
-// 오른쪽은 같은 시간축의 v-t(실선 v_p, 점선 v_s), i-t(실선 i_p, 점선 i_s) 그래프이고 창 폭 50 ms(세 주기)를 다 쓰면 다음 창으로 넘긴다.
+// 31장 "변압기" 시뮬레이션(공용 틀 core/simshell.js, 2026-12-08 고침). 학생이 알아내는 것 하나
+//   "1차 전류는 2차 부하가 정한다. 2차 전류 I_s를 바꾸면 1차 전류가 I_p = I_s N_s/N_p로 따라가고, 스위치를 열면 1차 전류도 0이 된다."
+// 이상적인 변압기(교재 그림 31.6.1). 철심 왼쪽 기둥에 N_p바퀴 감은 1차 코일을 60 Hz 교류 발전기(v_p = V_p sin ωt)에,
+// 오른쪽 기둥에 N_s바퀴 감은 2차 코일을 스위치 S를 거쳐 부하 저항 R에 잇는다. 값은 규칙에서 한 주기의 1/200 간격으로 만든다.
+// 철심 선속은 v_p = N_p dΦ_B/dt를 쌓아서(오래 돌던 상태에서 시작), 2차 기전력은 v_s = N_s ΔΦ_B/Δt, 2차 전류는 i_s = v_s/R(열면 0),
+// 1차 전류는 철심의 자기 퍼텐셜 균형 N_p i_p = N_s i_s에서 만든다(교재처럼 자화 전류는 무시).
+// 두 회로의 아래 도선에 교류 전류계가 있고 지난 한 주기 동안 잰 |i|의 가장 큰 값(진폭)을 보인다. 코일 위끝 손잡이를 위아래로 끌면 감은 수가 바뀐다.
+// 오른쪽 위는 같은 시간축의 v-t(실선 v_p, 점선 v_s), i-t(실선 i_p, 점선 i_s) 그래프, 오른쪽 아래는 기록 그래프다.
+// "기록"은 두 전류계 값 (I_s, I_p)를 찍고 지금 감은 수의 기울기 N_s/N_p 직선을 겹친다. 감은 수가 지금과 같은 점은 채우고 다른 점은 속을 비운다. ↺는 기록도 지운다.
 import { transformer } from './ac.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow, span } from '../../core/simshell.js';
-import { paints, wire, resistor, generator, sym, sub, halo, num, numText, scope, clamp, dragger, setSlider, BFLD, CUR, VOLT, SERIF, it } from './scenery.js';
+import { paints, wire, resistor, generator, sym, sub, halo, num, numText, scope, clamp, dragger, setSlider, ammeter, meterPaint, peakMeter, BFLD, CUR, VOLT, SERIF, it } from './scenery.js';
+import { recPanel, legend } from './recplot.js';
 
 const F = 60, W = 2 * Math.PI * F, WIN = 0.05, PER = 40;
 const $ = id => document.getElementById(id);
 const par = () => ({ Np: +$('Np').value, Ns: +$('Ns').value, Vp: +$('Vp').value, R: +$('R').value, S: $('S').checked });
 const drag = dragger($('scene'));
-let t = 0, S = null, G = null;
+const INK = '#1a1a1a', mP = peakMeter(), mS = peakMeter(), mV = peakMeter();
+let t = 0, S = null, G = null, GK = null, phi = 0, cur = { vs: 0, is: 0, ip: 0 }, hist = [], recs = [];
+// 오래 돌던 상태: Φ_B = −(V_p/N_pω) cos ωt
+function prime(keep = false) {
+  const p = par(); phi = -p.Vp / (p.Np * W) * Math.cos(W * t);
+  const vs = p.Vp * p.Ns / p.Np * Math.sin(W * t), is = p.S ? vs / p.R : 0;
+  cur = { vs, is, ip: is * p.Ns / p.Np };
+  for (const m of [mP, mS, mV]) m.clear(t);
+  if (!keep || t === 0 || !hist.length) hist = [{ t, vp: p.Vp * Math.sin(W * t), ...cur }];
+}
+function advance(dt) {
+  if (!(dt > 0)) return;
+  const p = par(), n = Math.max(1, Math.ceil(dt / (1 / F / 200))), h = dt / n;
+  for (let j = 0; j < n; j++) {
+    const t1 = t + h, dphi = p.Vp / (p.Np * W) * (Math.cos(W * t) - Math.cos(W * t1));   // ∫v_p dt / N_p (정확한 적분)
+    phi += dphi;
+    const vs = p.Ns * dphi / h, is = p.S ? vs / p.R : 0, ip = p.Ns * is / p.Np;
+    cur = { vs, is, ip }; t = t1;
+    hist.push({ t, vp: p.Vp * Math.sin(W * t), ...cur }); mP.push(t, ip); mS.push(t, is); mV.push(t, vs);
+  }
+}
+function at(u, key) {
+  let lo = 0, hi = hist.length - 1;
+  if (u <= hist[0].t) return hist[0][key];
+  if (u >= hist[hi].t) return hist[hi][key];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (hist[m].t <= u) lo = m; else hi = m; }
+  const a = hist[lo], b = hist[hi]; return a[key] + (b[key] - a[key]) * (u - a.t) / (b.t - a.t);
+}
+prime();
+const niceUpT = x => { const e = 10 ** Math.floor(Math.log10(x)); for (const d of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (d * e >= x * (1 - 1e-9)) return +(d * e).toPrecision(6); };
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h / 330, w / 640), 0.85, 1.5), q = Math.sqrt(K);
-  paints(el);
+  paints(el, meterPaint);
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg)' });
   const card = document.querySelector('.readout'), cardR = card.offsetLeft + card.offsetWidth;
   // 왼쪽부터 발전기(카드 오른쪽), 철심, 스위치와 부하 저항. 두 회로의 위아래 도선은 yA, yB 높이로 지난다
-  const tk = 34 * K, gr = 28 * K, gx = Math.max(cardR + 36 * K, 0.06 * w + gr), cx0 = gx + gr + 58 * K;
-  const cx1 = Math.min(cx0 + Math.max(0.32 * w, 220 * K), w - 132 * K), cy0 = 18 * K, cy1 = h - 18 * K;
+  const tk = 34 * K, gr = 28 * K, gx = Math.max(cardR + 36 * K, 0.06 * w + gr), cx0 = gx + gr + 80 * K;
+  const cx1 = Math.min(cx0 + Math.max(0.3 * w, 210 * K), w - 136 * K), cy0 = 18 * K, cy1 = h - 18 * K;
   const top = cy0 + tk + 8 * K, bot = cy1 - tk - 8 * K, mid = (top + bot) / 2, pitch = (bot - top) / (1000 / PER);
   const yA = mid - 0.36 * (bot - top), yB = mid + 0.36 * (bot - top), gy = mid;
   S = { el, set: k.set, K, q, w, h, tk, cx0, cx1, cy0, cy1, top, bot, mid, pitch, yA, yB, g: { gx, gy, gr } };
@@ -52,13 +85,20 @@ stage($('scene'), k => {
   S.Is = bigArrow(k, CUR, { bw: 6 * K, hl: 14 * K, hw: 17 * K });
   S.Ipl = halo(sym(el, sub('i', 'p'), { 'font-size': 18 * q, fill: CUR, 'text-anchor': 'middle' }));
   S.Isl = halo(sym(el, sub('i', 's'), { 'font-size': 18 * q, fill: CUR, 'text-anchor': 'middle' }));
+  S.meters = el('g');
   build(); draw();
 });
 stage($('graphs'), k => {
-  G = scope(k, { x: 0, y: 0, w: k.w, h: k.h, panels: [
+  const h1 = Math.round(0.54 * k.h);
+  G = scope(k, { x: 0, y: 0, w: k.w, h: h1, gap: 30, panels: [
     { key: 'v', series: [{ key: 'vp', color: VOLT, name: `${it('v')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">p</tspan> (V)` }, { key: 'vs', color: VOLT, dash: '7 5', name: `${it('v')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">s</tspan> (V)` }] },
     { key: 'i', series: [{ key: 'ip', color: CUR, name: `${it('i')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">p</tspan> (A)` }, { key: 'is', color: CUR, dash: '7 5', name: `${it('i')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">s</tspan> (A)` }] },
   ] });
+  const T2 = h1 + 30, B2 = k.h - 44, sb = s => `<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">${s}</tspan>`;
+  GK = { k, P: recPanel(k, { L: G.L, T: T2, R: G.R, B: B2, xname: `잰 ${it('I')}${sb('s')} (A)`, yname: `잰 ${it('I')}${sb('p')} (A)`, color: CUR }) };
+  GK.line = k.el('polyline', { fill: 'none', stroke: '#840025', 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
+  GK.now = k.el('circle', { r: 7, fill: 'none', stroke: CUR, 'stroke-width': 2.6 });
+  legend(k, G.L + 10, T2 + 8, [{ color: '#840025', dash: '7 5', text: `${it('I')}${sb('p')} = ${it('I')}${sb('s')}${it('N')}${sb('s')}/${it('N')}${sb('p')} (31.6.4)` }, { dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: CUR, text: '지금' }]);
   G.window(WIN, 0); ranges(); draw();
 });
 
@@ -117,12 +157,19 @@ function build() {
   S.set(S.grips.s, { cx: cx1 - tk / 2, cy: Sx.y0 });
   const r = transformer(p.Vp, p.Np, p.Ns, p.R, p.S);
   S.Req.innerHTML = `<tspan font-family="${SERIF}" font-style="italic" font-size="1.15em">R</tspan><tspan baseline-shift="sub" font-size="0.7em">eq</tspan> = ${numText(r.Req)} Ω`;
+  // 두 회로 아래 도선의 교류 전류계
+  S.meters.replaceChildren();
+  const mw = Math.min(84, (xb - gx - 6 * K) / K);
+  S.amP = ammeter(el, (gx + xb) / 2, yB, K, S.meters, mw);
+  S.amS = ammeter(el, (xc + rx) / 2, yB, K, S.meters, Math.min(96, (rx - xc - 8 * K) / K));
+  for (const [x, nm] of [[(gx + xb) / 2, 'p'], [(xc + rx) / 2, 's']]) halo(el('text', { x, y: yB + S.amP.H / 2 + 18 * K, 'text-anchor': 'middle', 'font-size': 14 * q, fill: INK }, S.meters), 3).innerHTML = `전류계 ${it('I')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">${nm}</tspan>`;
 }
 
 function draw() {
   if (!S || !G) return;
-  const p = par(), r = transformer(p.Vp, p.Np, p.Ns, p.R, p.S), { set, K, tk, cx0, cx1, cy0, cy1 } = S;
-  const sn = Math.sin(W * t), ph = -Math.cos(W * t);
+  const p = par(), r = transformer(p.Vp, p.Np, p.Ns, p.R, p.S), { set, K, tk, cx0, cx1, cy0, cy1 } = S, T = 1 / F;
+  const Ip = mP.read(T), Is = mS.read(T), Vs = mV.read(T);
+  const sn = Math.sin(W * t), ph = phi / (p.Vp / (p.Np * W));
   // 선속 화살표. 위 기둥은 오른쪽, 아래 기둥은 왼쪽이 Φ_B > 0(시계 방향)
   const xm = (cx0 + cx1) / 2, al = 0.5 * (cx1 - cx0 - 2 * tk) * ph;
   S.flux[0].set(xm - al / 2, cy0 + tk / 2, xm + al / 2, cy0 + tk / 2);
@@ -130,18 +177,21 @@ function draw() {
   set(S.fl, { x: xm, y: cy1 - tk - 12 * K });
   // 전류 화살표. 1차는 발전기와 철심 사이 위 도선, 2차는 스위치와 저항 사이 위 도선. 길이는 두 전류 진폭 중 큰 쪽에 맞춘 비율
   const im = Math.max(r.Ip, r.Is, 1e-9), gx = S.g.gx, xb = cx0 + tk / 2 - S.P.r - 16 * K, yA = S.yA;
-  const lp = 0.85 * (xb - gx - 14 * K) * (r.Ip / im) * sn, xp = (gx + xb) / 2;
+  const lp = 0.85 * (xb - gx - 14 * K) * cur.ip / im, xp = (gx + xb) / 2;
   S.Ip.set(xp + lp / 2, yA - 16 * K, xp - lp / 2, yA - 16 * K);   // i_p > 0이면 위 도선에서 발전기 쪽(왼쪽)으로
   set(S.Ipl, { x: xp, y: yA - 31 * K });
   S.Ipl.style.display = Math.abs(lp) < 8 ? 'none' : '';
-  const xs = (S.sw.x2 + S.sw.rx) / 2, ls = 0.85 * (S.sw.rx - S.sw.x2) * (r.Is / im) * sn;
+  const xs = (S.sw.x2 + S.sw.rx) / 2, ls = 0.85 * (S.sw.rx - S.sw.x2) * cur.is / im;
   S.Is.set(xs - ls / 2, yA - 16 * K, xs + ls / 2, yA - 16 * K);
   set(S.Isl, { x: xs, y: yA - 31 * K });
   S.Isl.style.display = Math.abs(ls) < 8 ? 'none' : '';
-  G.draw((key, u) => { const s = Math.sin(W * u); return { vp: p.Vp, vs: r.Vs, ip: r.Ip, is: r.Is }[key] * s; }, t);
-  $('Vsval').innerHTML = tex(`\\textcolor{#840025}{V_s = ${num(r.Vs)}\\ \\mathrm{V}}`);
-  $('Isval').innerHTML = tex(`I_s = ${num(r.Is)}\\ \\mathrm{A}`);
-  $('Ipval').innerHTML = tex(`I_p = ${num(r.Ip)}\\ \\mathrm{A}`);
+  G.draw((key, u) => at(u, key), t);
+  const f = v => (Number.isFinite(v) ? num(v) : '\\text{—}');
+  S.amP.set(Number.isFinite(Ip) ? `${numText(Ip)} A` : '— A'); S.amS.set(Number.isFinite(Is) ? `${numText(Is)} A` : '— A');
+  $('Vsval').innerHTML = tex(`\\textcolor{#840025}{V_s = ${f(Vs)}\\ \\mathrm{V}}`);
+  $('Isval').innerHTML = tex(`N_s/N_p = ${num(p.Ns / p.Np)}`);
+  $('Ipval').innerHTML = tex(`I_p/I_s = ${Number.isFinite(Ip) && Is > 1e-12 ? num(Ip / Is) : '\\text{—}'}`);
+  drawRec();
   $('tval').innerHTML = tex(`t = ${num(t * 1e3)}\\ \\mathrm{ms}`);
   $('Npval').innerHTML = tex(`${p.Np}`);
   $('Nsval').innerHTML = tex(`${p.Ns}`);
@@ -149,7 +199,24 @@ function draw() {
   $('Rval').innerHTML = tex(`${p.R}\\ \\Omega`);
 }
 
-clock({ step(dt) { t += dt; draw(); return true; }, reset() { t = 0; G?.window(WIN, 0); draw(); } });
-for (const id of ['Np', 'Ns', 'Vp', 'R']) $(id).addEventListener('input', () => { ranges(); build(); draw(); });
-$('S').addEventListener('change', () => { ranges(); build(); draw(); });
+function drawRec() {
+  if (!GK) return;
+  const P = GK.P, p = par(), same = r => r.Np === p.Np && r.Ns === p.Ns, T = 1 / F, Ip = mP.read(T), Is = mS.read(T);
+  const xm = Math.max(0.5, ...recs.map(r => r.Is), Number.isFinite(Is) ? Is : 0) * 1.05, ym = Math.max(0.5, ...recs.map(r => r.Ip), Number.isFinite(Ip) ? Ip : 0, xm * p.Ns / p.Np) * 1.05;
+  P.set(niceUpT(xm), niceUpT(ym));
+  P.curve(GK.line, x => x * p.Ns / p.Np, 2);
+  P.dots(recs.map(r => ({ x: r.Is, y: r.Ip, fill: same(r) ? INK : '#ffffff', stroke: INK })));
+  GK.now.style.display = Number.isFinite(Ip) && Number.isFinite(Is) ? '' : 'none';
+  if (Number.isFinite(Ip)) GK.k.set(GK.now, { cx: P.gx(Is), cy: P.gy(Ip) });
+}
+
+clock({ step(dt) { advance(dt); if (G && hist.length > 6000) hist = hist.filter(x => x.t >= G.t0 - G.win / 20); draw(); return true; }, reset() { t = 0; recs = []; prime(); G?.window(WIN, 0); draw(); } });
+for (const id of ['Np', 'Ns', 'Vp', 'R']) $(id).addEventListener('input', () => { prime(true); ranges(); build(); draw(); });
+$('S').addEventListener('change', () => { prime(true); ranges(); build(); draw(); });
+$('rec').addEventListener('click', () => {
+  const p = par(), T = 1 / F, Ip = mP.read(T), Is = mS.read(T); if (!Number.isFinite(Ip) || !Number.isFinite(Is)) return;
+  const last = recs[recs.length - 1];
+  if (last && last.Np === p.Np && last.Ns === p.Ns && Math.abs(last.Is - Is) < 1e-9) return;
+  recs.push({ Np: p.Np, Ns: p.Ns, Ip, Is }); if (recs.length > 40) recs.shift(); drawRec();
+});
 draw();

@@ -10,7 +10,10 @@ export function paints(el) {
     <linearGradient id="metaltop25" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c9d0d7"/><stop offset="1" stop-color="#f4f6f8"/></linearGradient>
     <linearGradient id="cell25" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b2f35"/><stop offset="0.4" stop-color="#5a616b"/><stop offset="1" stop-color="#1f2328"/></linearGradient>
     <linearGradient id="band25" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8860b"/><stop offset="0.4" stop-color="#f3c24f"/><stop offset="1" stop-color="#a87708"/></linearGradient>
-    <linearGradient id="cap25" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b949d"/><stop offset="0.5" stop-color="#e3e7eb"/><stop offset="1" stop-color="#7f8892"/></linearGradient>`;
+    <linearGradient id="cap25" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b949d"/><stop offset="0.5" stop-color="#e3e7eb"/><stop offset="1" stop-color="#7f8892"/></linearGradient>
+    <linearGradient id="dmm25" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c24f"/><stop offset="1" stop-color="#c8951c"/></linearGradient>
+    <linearGradient id="qm25" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b636b"/><stop offset="1" stop-color="#2f343a"/></linearGradient>
+    <linearGradient id="lcd25" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>`;
 }
 
 // 기울인 기호와 아래 첨자(예 C_1, V_2). 흰 테두리를 둘러 그림 위에서도 읽힌다.
@@ -79,4 +82,15 @@ export function chargeDot(el, g, x, y, sign, r = 6) {
 export function headAt(el, g, x, y, ux, uy, color = EFLD, s = 7) {
   const nx = -uy, ny = ux;
   el('path', { d: `M${x + ux * s},${y + uy * s} L${x - ux * s * 0.6 + nx * s * 0.75},${y - uy * s * 0.6 + ny * s * 0.75} L${x - ux * s * 0.6 - nx * s * 0.75},${y - uy * s * 0.6 - ny * s * 0.75} Z`, fill: color }, g);
+}
+
+// 디지털 계기(전압계는 노란 몸통, 전하계는 회색 몸통). 가운데 (cx, cy), 폭 w, 높이 h. 몸통 아래에 이름 글자(V 또는 C).
+// 돌려주는 text의 innerHTML로 화면 값을 바꾼다. 단자는 왼쪽 아래(검정)와 오른쪽 아래(빨강)이다.
+export function digiMeter(el, g, cx, cy, w, h, kind = 'V') {
+  const x = cx - w / 2, y = cy - h / 2, dark = kind !== 'V';
+  el('rect', { x, y, width: w, height: h, rx: 7, fill: dark ? 'url(#qm25)' : 'url(#dmm25)', stroke: dark ? '#111111' : '#5c4510', 'stroke-width': 1.2 }, g);
+  el('rect', { x: x + 6, y: y + 6, width: w - 12, height: h * 0.5, rx: 3, fill: 'url(#lcd25)', stroke: '#1f2327' }, g);
+  const t = el('text', { x: x + w - 11, y: y + 6 + h * 0.36, 'text-anchor': 'end', 'font-size': Math.min(15, h * 0.32), 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: INK }, g);
+  el('text', { x: cx, y: y + h - 6, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: dark ? '#e8eaed' : '#3a2a05' }, g).textContent = kind;
+  return t;
 }

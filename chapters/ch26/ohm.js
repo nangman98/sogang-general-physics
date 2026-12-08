@@ -1,148 +1,162 @@
-// 26장 "옴의 법칙" 시뮬레이션(공용 틀 core/simshell.js). 왼쪽 장면은 구리 원자(금속색 공) 사이를 움직이는 전도 전자들이다(자유 전자 모형).
-// 전자는 일정한 빠르기로 날다가 평균 자유 시간마다 원자와 충돌해 무작위 방향으로 튕긴다. 충돌 사이에는 전기장 때문에 a = eE/m (26.4.1)로
-// −E 방향으로 가속되어 경로가 조금씩 휜다. 그림의 빠르기와 시간은 실제 비율이 아니다(그림에서는 V = 0.1 V일 때 유동 빠르기가 무작위 빠르기의 0.53배).
-// 굵게 그린 전자 하나는 A에서 여섯 번 충돌하는 같은 충돌 순서를 두 번 따라간다. 점선은 전기장이 없을 때의 경로(끝 B), 실선은 지금 전기장에서의 경로(끝 B′)다.
-// 한 번 다 가면 잠깐 멈췄다가 새 충돌 순서로 다시 한다(멈추지 않고 반복).
-// 길이 L = 1.00 m, 단면적 A = 1.00 mm²인 구리 도선 양 끝에 V를 걸면 E = V/L, v_d = eEτ/m (26.4.2), i = (ne v_d) A (26.2.4, 26.2.2)이다.
-// τ는 구리의 표 비저항과 26.4.5로 맞춘 2.48×10⁻¹⁴ s이고 읽기 칸의 ρ = m/(e²nτ)가 빨간 식 값이다.
-// 오른쪽 i–V 그래프에는 지금까지 고른 V마다 점이 남는다. V가 양이면 E는 오른쪽, 음이면 왼쪽이다.
-import { N_CU, driftSpeed, rhoFree, currentDensity, current, sig } from './current.js';
+// 26장 "옴의 법칙" 시뮬레이션(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
+//   "충돌 사이 평균 시간 τ가 짧을수록 비저항 ρ = m/(e²nτ) (26.4.5)가 크고, 그래도 전류 i는 V에 비례한다(옴의 법칙)."
+// 장면: 금속 이온 사이를 움직이는 전도 전자. 전자 300개(그림은 40개)가 충돌 빈도 1/τ(지수 분포의 평균 자유 시간)로 이온과 충돌해
+// 무작위 방향으로 다시 출발하고, 충돌 사이에는 a = eE/m (26.4.1)로 −E 방향으로 가속된다(current.js의 drudeGas, stepDrude).
+// 화면 1초는 실제 1.00×10⁻¹³ s다. 그림의 열운동 빠르기와 떠밀림 빠르기는 보이도록 정한 값이고(실제 비율은 10¹⁰배쯤 다르다),
+// 잰 값은 모형의 충돌 기록에서 낸다. 평균 자유 시간은 (전자 수 × 시간)/(충돌 수), 유동 속력은 충돌 뒤 전기장이 더해 준 속도
+// a·(마지막 충돌 뒤 시간)의 평균이다. 읽기 칸은 잰 τ, 잰 v_d, 잰 τ로 구한 ρ = m/(e²nτ)다. 전류계는 i = neAv_d (26.2.4)를 보인다.
+// "기록"은 (V, i, 1/τ)를 i–V 그래프에 찍는다. 충돌 빈도가 지금과 같은 점은 채우고 기준선은 지금 충돌 빈도의 i = (ne²τA/mL)V다.
+// 충돌 빈도를 바꿔 기록하면 기울기(1/R)가 τ에 비례해 바뀐다. 설정을 바꾸면 측정을 처음부터 다시 한다. ↺는 기록도 지운다.
+import { N_CU, E_CHARGE, M_E, rhoFree, currentDensity, current, drudeGas, stepDrude, resetDrude, tauMeasured, driftMeasured, mulberry, sig, sigText } from './current.js';
 import { tex } from '../../core/simkit.js';
-import { stage, clock, bigArrow, stepOf } from '../../core/simshell.js';
-import { paints, sym, chargeDot, axes, EFLD, INK } from './scenery.js';
+import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
+import { recPanel, legendRow, slopeThroughOrigin, upTo, it, BLUE } from './recplot.js';
 
-const TAU = 2.48e-14, LEN = 1, AREA = 1e-6, V_MAX = 0.1;
-const U = 150, TV = 0.45, DRIFT = 80, HOLD = 1.2, NBG = 18;   // 그림 px/s, s, px/s(V = 0.1 V), s, 배경 전자 수
+const LEN = 1, AREA = 1e-6, V_MAX = 0.1, TS = 1e-13, NV = 40, TAU_REF = 1 / 4e13;   // m, m², V, 실제 s / 화면 s, 그림 전자 수
+const U_VIS = 120, D_VIS = 70, TRAIL = 3;   // px/s 열운동, px/s 떠밀림(V = 0.1 V, 1/τ = 4×10¹³ s⁻¹ 평균), s 자취 길이
+const START = { V: 0.05, rate: 4 };
 const $ = id => document.getElementById(id);
-const V = () => Number($('V').value);
-const phys = () => { const vd = driftSpeed(V() / LEN, TAU); return { vd, i: current(currentDensity(N_CU, vd), AREA), rho: rhoFree(TAU) }; };
-let S = null, G = null, rnd = mulberry(11), bg = [], cyc = null, t = 0, seen = new Map();
-function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
-const accel = () => -DRIFT / TV * V() / V_MAX;   // 그림 가속도(px/s²), 전자는 −E 방향
+const V = () => Number($('V').value), tau = () => 1e-13 / Number($('rate').value);
+const accel = () => E_CHARGE * (V() / LEN) / M_E;   // 크기, 전자는 −E 방향
+let S = null, G = null, gas = drudeGas({ tau: tau() }), vis = [], trail = [], recs = [];
+const ready = () => gas.T >= 2e-13;
+const meas = () => {
+  const tm = tauMeasured(gas), vd = driftMeasured(gas, accel());
+  return tm === null ? null : { tau: tm, vd, rho: rhoFree(tm), i: Math.sign(V()) * current(currentDensity(N_CU, Math.abs(vd)), AREA) };
+};
 
-stage($('scene'), k => {
+function buildScene(k) {
   const { el, w, h } = k;
   paints(el);
-  el('defs').insertAdjacentHTML('beforeend', `<radialGradient id="ion26" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe2c8"/><stop offset="0.55" stop-color="#d08a55"/><stop offset="1" stop-color="#8a4f26"/></radialGradient>`);
-  readout();
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
+  el('defs').insertAdjacentHTML('beforeend', `<radialGradient id="ion26" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe2c8"/><stop offset="0.55" stop-color="#d08a55"/><stop offset="1" stop-color="#8a4f26"/></radialGradient>
+    <linearGradient id="amm26" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c24f"/><stop offset="1" stop-color="#c8951c"/></linearGradient>
+    <linearGradient id="lcd26" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>`);
+  texts();
   el('rect', { x: 0, y: 0, width: w, height: h, fill: '#f6efe8' });
-  const sp = 72;
-  for (let y = sp / 2; y < h; y += sp) for (let x = sp / 2 + ((y / sp | 0) % 2) * sp / 2; x < w; x += sp) el('circle', { cx: x, cy: y, r: 9, fill: 'url(#ion26)', opacity: 0.85 });
-  S = { k, el, w, h, box: { x0: 30, x1: w - 30, y0: rb.bottom - box.top + 34, y1: h - 64 }, bgG: el('g'), pathG: el('g'), fg: el('g') };
-  S.E = bigArrow(k, EFLD, { bw: 7, hl: 16, hw: 20 });
+  const sp = 64;
+  for (let y = sp / 2; y < h; y += sp) for (let x = sp / 2 + ((y / sp | 0) % 2) * sp / 2; x < w; x += sp) el('circle', { cx: x, cy: y, r: 10, fill: 'url(#ion26)', opacity: 0.9 });
+  S = { k, el, w, h, trailG: el('g'), dots: el('g'), fg: el('g') };
+  S.E = bigArrow(k, EFLD, { bw: 8, hl: 18, hw: 22 });
   S.El = sym(el, EFLD, 'E', '', 22); S.El.setAttribute('font-weight', 700);
-  S.mk = { A: lbl('A'), B: lbl('B'), Bp: lbl('B′') };
-  if (!bg.length) seedBg();
-  newCycle(); draw();
-});
-function lbl(s) { const t = S.el('text', { 'font-size': 19, fill: INK, 'text-anchor': 'middle', stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' }); t.textContent = s; return t; }
-stage($('graphs'), k => { G = { k, g: k.el('g') }; graph(); });
-
-function seedBg() {
-  bg = [];
-  for (let i = 0; i < NBG; i++) { const a = rnd() * 2 * Math.PI; bg.push({ x: rnd() * S.w, y: rnd() * S.h, vx: U * Math.cos(a), vy: U * Math.sin(a), t: -Math.log(1 - rnd()) * TV }); }
-}
-// 같은 충돌 순서(방향, 자유 시간 6개)의 두 경로. 둘 다 상자 안에 들어가는 순서를 고른다.
-function newCycle() {
-  const a = accel(), { x0, x1, y0, y1 } = S.box;
-  for (let tries = 0; tries < 60; tries++) {
-    const seg = Array.from({ length: 6 }, () => ({ th: rnd() * 2 * Math.PI, dt: Math.min(0.75, Math.max(0.18, -Math.log(1 - rnd()) * TV)) }));
-    const T = seg.reduce((s, q) => s + q.dt, 0), shift = -0.5 * a * TV * T;   // 떠밀림의 반만큼 반대쪽에서 시작
-    const A0 = { x: (x0 + x1) / 2 + shift * 0.9, y: (y0 + y1) / 2 };
-    const c = { seg, T, A: A0 };
-    const pts = [...sample(c, 0), ...sample(c, a)];
-    if (pts.every(p => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1)) { cyc = c; t = 0; return; }
-  }
-  cyc = { seg: [{ th: 0, dt: 0.5 }], T: 0.5, A: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } }; t = 0;
-}
-// 경로의 점들(충돌 점마다, 그 사이 4칸). 가속도 a(px/s², x 방향).
-function sample(c, a, upto = Infinity) {
-  let p = { ...c.A }, s = 0; const out = [{ ...p }];
-  for (const q of c.seg) {
-    const d = Math.min(q.dt, upto - s); if (d <= 0) break;
-    const vx = U * Math.cos(q.th), vy = U * Math.sin(q.th);
-    for (let j = 1; j <= 4; j++) { const u = d * j / 4; out.push({ x: p.x + vx * u + 0.5 * a * u * u, y: p.y + vy * u }); }
-    p = out[out.length - 1]; s += d;
-  }
-  return out;
+  // 전류계(오른쪽 아래)
+  const mw = 132, mh = 62, mx = w - mw - 12, my = h - mh - 12;
+  el('rect', { x: mx, y: my, width: mw, height: mh, rx: 8, fill: 'url(#amm26)', stroke: '#5c4510', 'stroke-width': 1.2 }, S.fg);
+  el('rect', { x: mx + 8, y: my + 8, width: mw - 16, height: 28, rx: 3, fill: 'url(#lcd26)', stroke: '#1f2327' }, S.fg);
+  S.lcd = el('text', { x: mx + mw - 14, y: my + 28, 'text-anchor': 'end', 'font-size': 15, 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: INK }, S.fg);
+  el('text', { x: mx + mw / 2, y: my + mh - 8, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#3a2a05' }, S.fg).textContent = 'A';
+  S.meter = { x: mx, y: my, w: mw, h: mh };
+  const rnd = mulberry(5);
+  vis = Array.from({ length: NV }, () => ({ x: rnd() * w, y: rnd() * h }));
+  trail = [];
+  draw();
 }
 
-function step(dt) {
-  t += dt;
-  if (t > cyc.T + HOLD) newCycle();
-  const a = accel();
-  for (const e of bg) {
-    e.t -= dt;
-    if (e.t <= 0) { const th = rnd() * 2 * Math.PI; e.vx = U * Math.cos(th); e.vy = U * Math.sin(th); e.t = -Math.log(1 - rnd()) * TV; }
-    e.x += e.vx * dt + 0.5 * a * dt * dt; e.vx += a * dt; e.y += e.vy * dt;
-    e.x = (e.x + S.w) % S.w; e.y = (e.y + S.h) % S.h;
+// 그림 속도(px/s). 전자 j의 열운동 방향과 마지막 충돌 뒤 시간으로 정한다.
+function visVel(p) {
+  const drift = -Math.sign(V()) * D_VIS * (Math.abs(V()) / V_MAX) * (p.age / TAU_REF);
+  return [U_VIS * Math.cos(p.th) + drift, U_VIS * Math.sin(p.th)];
+}
+function advance(dt) {
+  const n = Math.max(1, Math.ceil(dt * TS / (tau() / 6)));
+  for (let j = 0; j < n; j++) {
+    stepDrude(gas, dt * TS / n);
+    for (let i = 0; i < NV; i++) {
+      const p = gas.P[i], v = vis[i], [vx, vy] = visVel(p);
+      v.x += vx * dt / n; v.y += vy * dt / n;
+      if (i === 0) { trail.push([v.x, v.y, gas.T]); }
+      if (v.x < 0 || v.x > S.w || v.y < 0 || v.y > S.h) {
+        v.x = (v.x + S.w) % S.w; v.y = (v.y + S.h) % S.h;
+        if (i === 0) trail.push(null);
+      }
+    }
   }
+  while (trail.length && (trail[0] === null || gas.T - trail[0][2] > TRAIL * TS)) trail.shift();
 }
 
 function draw() {
   if (!S) return;
-  const { el, k } = S, a = accel();
-  S.bgG.replaceChildren(); S.pathG.replaceChildren(); S.fg.replaceChildren();
-  for (const e of bg) chargeDot(el, S.bgG, e.x, e.y, -1, 4.5);
-  const poly = pts => pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-  const full0 = sample(cyc, 0), fullE = sample(cyc, a), now0 = sample(cyc, 0, t), nowE = sample(cyc, a, t);
-  el('polyline', { points: poly(full0), fill: 'none', stroke: '#000000', 'stroke-width': 1.4, 'stroke-dasharray': '5 4', opacity: 0.35 }, S.pathG);
-  el('polyline', { points: poly(nowE), fill: 'none', stroke: '#000000', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, S.pathG);
-  el('polyline', { points: poly(now0), fill: 'none', stroke: '#000000', 'stroke-width': 2, 'stroke-dasharray': '5 4', opacity: 0.7 }, S.pathG);
-  const A0 = cyc.A, B = full0[full0.length - 1], Bp = fullE[fullE.length - 1], pe = nowE[nowE.length - 1], p0 = now0[now0.length - 1];
-  el('circle', { cx: A0.x, cy: A0.y, r: 5, fill: INK }, S.fg);
-  el('circle', { cx: B.x, cy: B.y, r: 4.5, fill: '#ffffff', stroke: '#000000', 'stroke-width': 1.5 }, S.fg);
-  if (t >= cyc.T) el('circle', { cx: Bp.x, cy: Bp.y, r: 5, fill: INK }, S.fg);
-  chargeDot(el, el('g', { opacity: 0.45 }, S.fg), p0.x, p0.y, -1, 6);
-  chargeDot(el, S.fg, pe.x, pe.y, -1, 7);
-  // 끝점 이름. 점 둘레 여덟 자리 가운데 두 경로의 점과 먼저 놓은 이름에서 가장 먼 자리에 둔다.
-  const avoid = [...full0, ...fullE, ...nowE], placed = [];
-  const put = (lb, p, show) => {
-    lb.style.display = show ? '' : 'none';
-    if (!show) return;
-    let best = null, bs = -1;
-    for (let j = 0; j < 8; j++) {
-      const th = j * Math.PI / 4, c = { x: p.x + 20 * Math.cos(th), y: p.y + 20 * Math.sin(th) };
-      const d = Math.min(...avoid.map(q => Math.hypot(q.x - c.x, q.y - c.y)), ...placed.map(q => Math.hypot(q.x - c.x, q.y - c.y) - 8));
-      if (d > bs) { bs = d; best = c; }
-    }
-    placed.push(best);
-    k.set(lb, { x: best.x, y: best.y + 6 });
-  };
-  put(S.mk.A, A0, true);
-  put(S.mk.B, B, true);
-  put(S.mk.Bp, Bp, t >= cyc.T && V() !== 0);
-  // 전기장 화살표(아래 가운데). 길이는 |V|에 비례(0.1 V에서 140 px).
-  const ex = S.w / 2, ey = S.h - 30, len = 140 * V() / V_MAX;
+  const { el, k } = S;
+  S.dots.replaceChildren(); S.trailG.replaceChildren();
+  // 굵게 그린 전자의 자취(꺾인 곳이 충돌)
+  let seg = [];
+  const flush = () => { if (seg.length > 1) el('polyline', { points: seg.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '), fill: 'none', stroke: '#000000', 'stroke-width': 1.8, 'stroke-opacity': 0.75, 'stroke-linejoin': 'round' }, S.trailG); seg = []; };
+  for (const p of trail) { if (p === null) flush(); else seg.push(p); }
+  flush();
+  for (let i = 1; i < NV; i++) chargeDot(el, S.dots, vis[i].x, vis[i].y, -1, 4.5);
+  chargeDot(el, S.dots, vis[0].x, vis[0].y, -1, 7.5);
+  // 전기장 화살표(위 가운데, 읽기 칸 오른쪽). 길이는 |V|에 비례(0.1 V에서 140 px)
+  const rb = document.querySelector('.readout').getBoundingClientRect(), bx = $('scene').getBoundingClientRect();
+  const ex = Math.max(rb.right - bx.left + 110, S.w * 0.62), ey = 34, len = 140 * V() / V_MAX;
   S.E.set(ex - len / 2, ey, ex + len / 2, ey);
   S.El.style.display = Math.abs(len) < 1 ? 'none' : '';
   k.set(S.El, { x: ex + Math.abs(len) / 2 + 22, y: ey + 7 });
-  readout();
+  const m = meas();
+  S.lcd.textContent = m ? `${sigText(m.i)} A` : '— A';
+  texts();
+  drawGraph();
 }
 
-function graph() {
-  if (!G) return;
-  const { k, g } = G, { w, h } = k;
-  g.replaceChildren();
-  const ax = axes(k.el, g, { L: 70, R: w - 24, T: 40, B: h - 60, x0: -0.1, x1: 0.1, y0: -8, y1: 8, stepOf,
-    xname: `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">V</tspan> (V)`,
-    yname: `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">i</tspan> (A)` });
-  for (const [v, i] of seen) k.el('circle', { cx: ax.X(v), cy: ax.Y(i), r: 4.5, fill: '#000000', opacity: 0.6 }, g);
-  const p = phys();
-  k.el('circle', { cx: ax.X(V()), cy: ax.Y(p.i), r: 7.5, fill: INK, stroke: '#ffffff', 'stroke-width': 2 }, g);
-}
-
-function readout() {
-  const p = phys(), R = V() !== 0 ? V() / p.i : p.rho * LEN / AREA;
-  $('rhoval').innerHTML = tex(`\\textcolor{#840025}{\\rho = ${sig(p.rho)}\\ \\Omega{\\cdot}\\mathrm{m}}`);
-  $('vval').innerHTML = tex(`v_d = ${sig(Math.abs(p.vd))}\\ \\mathrm{m/s}`);
-  $('ival').innerHTML = tex(`i = ${sig(p.i)}\\ \\mathrm{A}`);
-  $('Rval').innerHTML = tex(`R = ${sig(R)}\\ \\Omega`);
+function texts() {
+  const m = ready() ? meas() : null;
+  $('tauval').innerHTML = tex(m ? `\\tau = ${sig(m.tau)}\\ \\mathrm{s}` : '\\tau = \\text{—}');
+  $('vval').innerHTML = tex(m ? `v_d = ${sig(Math.abs(m.vd))}\\ \\mathrm{m/s}` : 'v_d = \\text{—}');
+  $('rhoval').innerHTML = tex(m ? `\\textcolor{#840025}{\\rho = ${sig(m.rho)}\\ \\Omega{\\cdot}\\mathrm{m}}` : '\\textcolor{#840025}{\\rho = \\text{—}}');
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
+  $('rateval').innerHTML = tex(`${sig(Number($('rate').value))}\\times10^{13}\\ \\mathrm{s^{-1}}`);
+  $('rec').disabled = !ready();
 }
-function record() { seen.set(V(), phys().i); }
 
-clock({ step(dt) { step(dt); draw(); return true; }, reset() { seen = new Map(); record(); rnd = mulberry(11); if (S) { seedBg(); newCycle(); } draw(); graph(); } });
-$('V').addEventListener('input', () => { record(); if (S) newCycle(); draw(); graph(); });
-record(); graph(); readout();
+// i–V 그래프
+function buildGraph(k) {
+  const { el, w, h } = k;
+  G = recPanel(k, { L: 66, T: 52, R: w - 22, B: h - 56, id: 'clip26o' });
+  G.k = k;
+  G.xname.innerHTML = `${it('V')} (V)`;
+  G.yname.innerHTML = `${it('i')} (A)`;
+  legendRow(k, [
+    ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
+    ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
+    [`${it('i')} = (${it('ne', '1em')}²${it('τA', '1em')}/${it('mL', '1em')})${it('V', '1em')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
+  ], { x: w - 22, y: 30, g: el('g') });
+  drawGraph();
+}
+function drawGraph() {
+  if (!G) return;
+  const rate = Number($('rate').value), slope = N_CU * E_CHARGE ** 2 * tau() * AREA / (M_E * LEN), m = ready() ? meas() : null;
+  const ym = upTo(1.1 * Math.max(1, ...recs.map(r => Math.abs(r.i)), slope * V_MAX));
+  G.set(-V_MAX, V_MAX, -ym, ym);
+  G.curve(G.ref, x => slope * x, -V_MAX, V_MAX, 2);
+  G.pts.replaceChildren();
+  for (const r of recs) { const s = r.rate === rate; G.dot(r.V, r.i, { fill: s ? INK : null, op: s ? 1 : 0.55 }); }
+  G.cur.style.display = m ? '' : 'none';
+  if (m) G.k.set(G.cur, { cx: G.gx(V()), cy: G.gy(m.i) });
+  const same = recs.filter(r => r.rate === rate), a = same.filter(r => r.V !== 0).length >= 2 ? slopeThroughOrigin(same.map(r => [r.V, r.i])) : null;
+  G.slope.style.display = a === null ? 'none' : '';
+  if (a !== null) G.slope.textContent = `기록 점 기울기 ${sigText(a)} A/V`;
+}
+
+clock({
+  step(dt) { if (!S) return true; advance(dt); draw(); return true; },
+  reset() {
+    for (const key in START) $(key).value = START[key];
+    recs = []; gas = drudeGas({ tau: tau() }); trail = [];
+    if (S) { const rnd = mulberry(5); vis = Array.from({ length: NV }, () => ({ x: rnd() * S.w, y: rnd() * S.h })); }
+    draw();
+  },
+});
+$('V').addEventListener('input', () => { resetDrude(gas); draw(); });
+$('rate').addEventListener('input', () => {   // 지수 분포는 기억이 없으므로 다음 충돌까지 시간을 새 τ로 다시 뽑는다
+  gas.tau = tau(); for (const p of gas.P) p.next = -Math.log(1 - gas.rnd()) * gas.tau;
+  resetDrude(gas); draw();
+});
+$('rec').addEventListener('click', () => {
+  const m = meas();
+  if (!ready() || !m) return;
+  recs = recs.filter(r => !(r.V === V() && r.rate === Number($('rate').value)));
+  recs.push({ V: V(), i: m.i, rate: Number($('rate').value) });
+  drawGraph();
+});
+texts();
+stage($('scene'), buildScene);
+stage($('graphs'), buildGraph);

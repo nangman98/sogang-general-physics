@@ -9,8 +9,9 @@
 <style>
 .bar label .read { display: inline-block; min-width: 4.8em; }
 #i, #n, #len { width: 120px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { white-space: normal; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } #i, #n, #len { width: 90px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -18,15 +19,18 @@
 <div class="sim-head">
 <a class="back" href="solenoid.html">← 솔레노이드</a>
 <h1>솔레노이드 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{B = \mu_0 i n}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{B = \mu_0 i n}"></div><span class="eq-no"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span>, <span data-tex="D = 4.00\ \mathrm{cm}"></span> (29.4.3)</span></div>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="지름 4 cm인 솔레노이드 단면의 위 줄 나오는 전류와 아래 줄 들어가는 전류, 안팎의 자기장선, 안쪽 자기장 B 화살표, 끌어 옮기고 꼭짓점 c를 끌어 크기를 바꾸는 직사각형 앙페르 고리 abcda" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Bval"></div><div class="read" id="nhval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="지름 4 cm인 솔레노이드 단면의 위 줄 나오는 전류와 아래 줄 들어가는 전류, 안팎의 자기장선, 끌어 옮기는 자기장 측정기와 그 점의 자기장 방향 화살표" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Pval"></div><div class="read" id="Bval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="x" selected>자리 x</option><option value="n">n</option></select></label>
 <label for="i">전류 <span data-tex="i"></span> <input type="range" id="i" min="-5" max="5" step="0.1" value="2"> <span class="read" id="ival"></span></label>
-<label for="n">단위 길이당 감은 수 <span data-tex="n"></span> <input type="range" id="n" min="1" max="10" step="1" value="5"> <span class="read" id="nval"></span></label>
-<label for="len">솔레노이드 길이 <input type="range" id="len" min="4" max="24" step="1" value="20"> <span class="read" id="lenval"></span></label>
+<label for="n">감은 수 밀도 <span data-tex="n"></span> <input type="range" id="n" min="1" max="10" step="1" value="5"> <span class="read" id="nval"></span></label>
+<label for="len">길이 <input type="range" id="len" min="4" max="24" step="1" value="20"> <span class="read" id="lenval"></span></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 측정기 자리 x(또는 단위 길이당 감은 수 n)와 잰 자기장 B 점, 기준선 B = μ0 i n (29.4.3), 솔레노이드 양 끝 점선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="solenoid.js"></script>

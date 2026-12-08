@@ -112,3 +112,26 @@ test('slope through the origin gives k|q1||q2| on the 1/r² axis', () => {
   near(slopeThroughOrigin([[1, 2], [2, 3]]), 8 / 5);
   assert.equal(slopeThroughOrigin([]), null);
 });
+
+test('net force along a line and the zero between two charges (21.1.7)', async () => {
+  const { netOnLine, lineMin } = await import('./coulomblaw.js');
+  const uC = 1e-6, cm = 1e-2;
+  // 기본 배치: q1 = +2 μC, q2 = +2 μC at (−10, 0) cm, q3 = +8 μC at (10, 0) cm, q4 = 0.
+  const o = [{ p: [-10 * cm, 0], q: 2 * uC }, { p: [10 * cm, 0], q: 8 * uC }, { p: [-8 * cm, -8 * cm], q: 0 }];
+  // 원점: F12 = 8.99e9·4e-12/0.01 = 3.596 N (+x), F13 = 8.99e9·16e-12/0.01 = 14.384 N (−x), 합 10.788 N
+  assert.ok(Math.abs(netOnLine(0, 0, 2 * uC, o) - 10.788) < 2e-3);
+  // x = −3.5 cm: F12 = 8.99e9·4e-12/0.065² = 8.5112 N, F13 = 8.99e9·16e-12/0.135² = 7.8924 N, 합 0.6188 N
+  assert.ok(Math.abs(netOnLine(-3.5 * cm, 0, 2 * uC, o) - 0.6188) < 2e-3);
+  // 0인 자리: 2/(x+10)² = 8/(10−x)² 에서 x = −10/3 cm = −3.333 cm
+  const m = lineMin(0, 2 * uC, o, -0.2, 0.2);
+  assert.ok(Math.abs(m.x / cm + 10 / 3) < 1e-3, `${m.x}`);
+  assert.ok(m.F < 1e-4);
+  // 끝값: q2 = −10 μC at (−10, 0), q3 = +10 μC at (10, 0)이면 두 전하 사이에는 0인 자리가 없고(두 힘이 같은 쪽),
+  // 원점에서 2·8.99e9·2e-6·1e-5/0.01 = 35.96 N
+  const o2 = [{ p: [-10 * cm, 0], q: -10 * uC }, { p: [10 * cm, 0], q: 10 * uC }, { p: [0, 0.15], q: 0 }];
+  assert.ok(Math.abs(netOnLine(0, 0, 2 * uC, o2) - 35.96) < 0.01);
+  // 중간값: y = 5 cm 줄 위 x = 0, 기본 배치. r = √(0.01 + 0.0025) = 0.1118 m.
+  // F12 = 8.99e9·4e-12/0.0125 = 2.8768 N, 방향 (0.1, 0.05)/0.1118. F13 = 11.507 N, 방향 (−0.1, 0.05)/0.1118.
+  // Fx = (2.8768 − 11.507)·0.8944 = −7.719, Fy = (2.8768 + 11.507)·0.4472 = 6.432, 크기 10.048 N
+  assert.ok(Math.abs(netOnLine(0, 5 * cm, 2 * uC, o) - 10.048) < 5e-3);
+});

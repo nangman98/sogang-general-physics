@@ -8,8 +8,11 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 4.6em; }
-#A, #d, #V { width: 130px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 520px; } #A, #d, #V { width: 110px; } }
+#A, #d, #V { width: 100px; }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 380px; } #A, #d, #V { width: 100px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
 </style>
 </head>
@@ -21,14 +24,18 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C = \dfrac{\varepsilon_0 A}{d}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{F/m}"></span></span></div>
 <p class="next"><a href="combination.html">다음 → 축전기의 병렬연결과 직렬연결</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 칼날 스위치에 이은 평행판 축전기를 비스듬히 본 그림, 극판의 전하, 극판 사이 전기력선과 전기장이 차지하는 부피, 위 극판을 위아래로 끌면 간격 d, 오른쪽 손잡이를 끌면 넓이 A가 바뀜" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Cval"></div><div class="read" id="qval"></div><div class="read" id="Eval"></div><div class="read" id="Uval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 전하계, 전압계에 이은 평행판 축전기를 비스듬히 본 그림, 극판의 전하, 극판 사이 전기력선, 위 극판을 위아래로 끌면 간격 d, 오른쪽 손잡이를 끌면 넓이 A가 바뀜" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Cval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
 <label for="A">넓이 <span data-tex="A"></span> <input type="range" id="A" min="50" max="400" step="10" value="200"> <span class="read" id="Aval"></span></label>
 <label for="d">간격 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
 <label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
-<label for="on"><input type="checkbox" id="on" checked> 전지 연결</label>
+<button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="A" selected>A</option><option value="invd">1/d</option><option value="Ad">A/d</option></select></label>
+<label for="ref"><input type="checkbox" id="ref" checked> 식 (25.2.7)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 전기용량 C = q/V 그래프. 가로축은 넓이 A, 1/d, A/d 가운데 고르고 식 (25.2.7) 기준선을 겹친다"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="capacitor.js"></script>

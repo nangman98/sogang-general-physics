@@ -1,7 +1,8 @@
 // 36장 계산 모듈 시험. 기대값은 교재 식에 수를 넣어 따로 계산한 값이다(베셀 함수 값은 수표 값).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slitMin, alpha, singleI, circleMin, rayleigh, J1, airy, airyI, doubleI, brightInEnvelope, lineAngle, halfWidth, gratingI } from './diffraction.js';
+import { slitMin, alpha, singleI, circleMin, rayleigh, J1, airy, airyI, doubleI, brightInEnvelope, lineAngle, halfWidth, gratingI,
+  slitSources, doubleSources, gratingSources, phasorSum, phasorChain, peaks, dip, pairDip, SOURCES, needN, spectrumLines } from './diffraction.js';
 
 const near = (x, y, e = 1e-4) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
 const deg = r => r * 180 / Math.PI, rad = g => g * Math.PI / 180;
@@ -56,4 +57,55 @@ test('회절 격자 설정 (36.5.1, 36.5.4)', () => {
   near(gratingI(5, 1.7, 0.55, rad(5)), 0.0560728);
   // N = 2이면 이중 슬릿 간섭 인자 cos²β와 같다
   near(gratingI(2, 1.7, 0.55, rad(5)), Math.cos(Math.PI * 1.7 / 0.55 * Math.sin(rad(5))) ** 2, 1e-12);
+});
+
+// ── 위상자 합(2026-12-08). 시뮬레이션이 그리는 세기는 점 파원 위상자를 더한 값이고 교재 식과 맞아야 한다.
+test('단일 슬릿 위상자 합 = 식 (36.2.2), 극소 (36.1.3)', () => {
+  // 기본값 a = 2.00 µm, λ = 550 nm, θ = 10°: 식 (sin α/α)² = 0.213186. 점 파원 60개의 합은 0.2132
+  near(phasorSum(slitSources(2, 60), 0.55, rad(10)).I, 0.213186, 2e-4);
+  // 첫 어두운 곳 sin θ = λ/a = 0.275에서 사슬이 닫혀 합이 0. 끝값 a = 10.0 µm, λ = 430 nm(sin θ = 0.043), a = λ(θ = 90°)
+  near(phasorSum(slitSources(2, 60), 0.55, Math.asin(0.275)).I, 0, 1e-20);
+  near(phasorSum(slitSources(10, 60), 0.43, Math.asin(0.043)).I, 0, 1e-20);
+  near(phasorSum(slitSources(0.55, 60), 0.55, rad(90)).I, 0, 1e-20);
+  // m = 2 어두운 곳 sin θ = 2λ/a = 0.55
+  near(phasorSum(slitSources(2, 60), 0.55, Math.asin(0.55)).I, 0, 1e-20);
+  // 사슬 끝점은 합과 같고 θ = 0이면 길이 1인 곧은 사슬
+  const c = phasorChain(slitSources(2, 60), 0.55, 0);
+  near(c[60][0], 1, 1e-12); near(c[60][1], 0, 1e-12);
+});
+
+test('이중 슬릿 위상자 합과 무늬 수 (36.4.1)', () => {
+  // d = 19.44 µm, a = 4.05 µm, λ = 405 nm, θ = 1°: 식 0.688483
+  near(phasorSum(doubleSources(19.44, 4.05, 24), 0.405, rad(1)).I, 0.688483, 2e-3);
+  // 중앙 포락선(sin θ < λ/a) 안 극대를 센다. d/a = 4.8 → 9개, d/a = 5 → 9개(m = ±5가 회절 극소와 겹침), d/a = 2.5 → 5개
+  const count = (dd, aa, l) => {
+    const env = Math.asin(l / aa) * 180 / Math.PI, f = v => phasorSum(doubleSources(dd, aa, 24), l, rad(v)).I;
+    return peaks(f, -env, env, 4000, 2e-3).length;
+  };
+  assert.equal(count(19.44, 4.05, 0.55), 9); assert.equal(count(20, 4, 0.55), 9); assert.equal(count(10, 4, 0.55), 5);
+});
+
+test('레일리 기준의 골 깊이 (36.3.3)', () => {
+  // θ = θ_R이면 두 에어리 봉우리 사이 골 깊이는 약 26.5 %(골 바닥 0.735). 두 배 떨어지면 거의 100 %, 절반이면 골이 없다
+  const R = rayleigh(550e-9, 5e-3);
+  near(pairDip(R, 5e-3, 550e-9), 0.265, 0.01);
+  assert.ok(pairDip(2 * R, 5e-3, 550e-9) > 0.95);
+  near(pairDip(0.5 * R, 5e-3, 550e-9), 0, 1e-9);
+  // 끝값 d = 2.00 mm, λ = 690 nm에서도 같은 비율
+  near(pairDip(rayleigh(690e-9, 2e-3), 2e-3, 690e-9), 0.265, 0.01);
+});
+
+test('격자 분광기 선 자리와 가르는 N (36.5.1, 36.5.4)', () => {
+  // 600 줄/mm(d = 1666.7 nm), 나트륨 589.0 nm: sin θ = 0.35339 → 20.694°, 2차 sin θ = 0.70679 → 44.974°
+  const L = spectrumLines(1666.7, SOURCES.Na.lams);
+  assert.deepEqual(L.map(x => x.m), [-2, -1, 1, 2]);
+  near(L[2].deg[0], 20.694, 2e-3); near(L[3].deg[0], 44.974, 2e-3);
+  // 가르는 N = λ̄/(mΔλ). 나트륨 1차 589.3/0.6 = 982.2, 수은 2차 578.05/(2 × 2.1) = 137.6, 수소·중수소 1차 656.2/0.2 = 3281
+  near(needN(SOURCES.Na.lams, 1), 982.17, 0.01); near(needN(SOURCES.Hg.lams, 2), 137.63, 0.01); near(needN(SOURCES.HD.lams, 1), 3281, 0.01);
+  // N = 1000이면 나트륨 1차 두 선 사이 골이 보이고 N = 700이면 하나로 보인다
+  const f = N => v => gratingI(N, 1666.7, 589.0, rad(v)) + gratingI(N, 1666.7, 589.6, rad(v));
+  assert.ok(dip(f(1000), 20.68, 20.73, 2000) > 0.15);
+  assert.ok(dip(f(700), 20.68, 20.73, 2000) < 0.01);
+  // 위상자 합으로 구한 N = 5 격자 세기와 닫힌 식이 같다(θ = 5°에서 0.0560728)
+  near(phasorSum(gratingSources(5, 1.7), 0.55, rad(5)).I, 0.0560728);
 });

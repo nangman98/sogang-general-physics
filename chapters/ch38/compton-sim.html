@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-.bar label .read { display: inline-block; min-width: 4.2em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 360px; } }
-@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
+.bar label .read { display: inline-block; min-width: 3.4em; }
+.bar input[type=range] { width: 120px; }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 620px; } }
+@media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; white-space: normal; } }
 </style>
 </head>
 <body>
@@ -17,19 +19,18 @@
 <div class="sim-head">
 <a class="back" href="compton.html">← 콤프턴 산란</a>
 <h1>콤프턴 산란 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta\lambda = \dfrac{h}{mc}(1 - \cos\phi)}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s},\ c = 3.00\times10^{8}\ \mathrm{m/s}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\Delta\lambda = \dfrac{h}{mc}(1 - \cos\phi)}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s}"></span>, <span data-tex="c = 3.00\times10^{8}\ \mathrm{m/s}"></span>, <span data-tex="m = 9.11\times10^{-31}\ \mathrm{kg}"></span></span></div>
 <p class="next"><a href="matter-wave.html">다음 → 물질파</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="x축을 따라 정지한 전자로 날아오는 파장 λ의 X선 광자, x축과 각 ϕ로 산란된 파장 λ′의 광자, x축 아래로 각 θ로 튕겨 나가는 전자, 아래에 λ와 λ′을 찍은 파장 축" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="lpval"></div><div class="read" id="dlval"></div><div class="read" id="Kval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="X선관에서 나온 파장 λ의 X선이 흑연 표적에 닿고, 표적 둘레를 도는 팔 끝의 결정 분광기가 각 ϕ로 산란된 광자의 파장을 잰다. 팔을 끌어 ϕ를 바꾼다" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="phval2"></div><div class="read" id="dlval"></div><div class="read" id="nval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<label for="target">표적 <select id="target"><option value="e" selected>느슨한 전자 (m = 9.11×10⁻³¹ kg)</option><option value="C">탄소 원자 (m = 1.99×10⁻²⁶ kg)</option></select></label>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label for="line">X선 <select id="line"><option value="71.1" selected>몰리브데넘 Kα (λ = 71.1 pm)</option><option value="56.1">은 Kα (λ = 56.1 pm)</option><option value="154.1">구리 Kα (λ = 154.1 pm)</option></select></label>
 <label for="phi">산란 각 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="180" step="1" value="90"> <span class="read" id="phival"></span></label>
-<label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="1" max="100" step="0.1" value="71.1"> <span class="read" id="lamval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="가로축 산란 각 ϕ, 세로축 콤프턴 이동 Δλ. 0°에서 0이고 180°에서 2h/mc인 곡선과 지금 각의 점" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="위는 분광기가 센 산란 광자 수를 파장 칸마다 쌓은 스펙트럼과 끌어 옮기는 두 표시선 λ, λ′. 아래는 기록한 (1 − cos ϕ, Δλ) 점과 식 (38.3.5)의 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="comptonsim.js"></script>

@@ -55,3 +55,38 @@ test('uniformly charged sphere and shell (23.6.1, 23.6.2, 23.6.5, 23.6.6)', () =
   near(sphereEnc(q, R, 0.03, true), 0);
   near(sphereField(q, R, 0.1, true), 8991.80);        // 껍질 밖
 });
+
+test('field lines piercing a plate are counted in proportion to A cos θ (23.1.3)', async () => {
+  const { PER_LINE, fieldLines, countPierce } = await import('./gausslaw.js');
+  // 선 밀도 E/PER_LINE: 500 N/C이면 50가닥/m², 1.24 m × 1.24 m 칸에 약 76.9가닥
+  const n = fieldLines(500, 0.62).length;
+  assert.ok(Math.abs(n - 500 * 1.24 * 1.24 / PER_LINE) < 8, `${n}`);
+  // 기본값 E = 500, A = 0.5, θ = 60°: Φ/10 = 500·0.5·0.5/10 = 12.5가닥 안팎
+  for (const [E, A, th, want] of [[500, 0.5, 60, 12.5], [1000, 1, 0, 100], [1000, 1, 45, 70.71], [500, 0.5, 120, -12.5], [200, 0.8, 30, 13.86], [1000, 1, 180, -100]]) {
+    const c = countPierce(E, A, th);
+    assert.ok(Math.abs(c - want) <= 0.15 * Math.abs(want) + 2, `${E} ${A} ${th}: ${c} vs ${want}`);
+  }
+  assert.equal(countPierce(800, 0.6, 90), 0);
+  assert.equal(countPierce(800, 0.6, 30), -countPierce(800, 0.6, 150));
+});
+
+test('charge grains inside a Gaussian sphere give q_enc and E (23.6.1, 23.6.2, 23.6.5)', async () => {
+  const { grains, countIn, gaussE } = await import('./gausslaw.js');
+  const ball = grains(1500), shell = grains(400, true);
+  assert.equal(ball.length, 1500);
+  assert.ok(ball.every(p => Math.hypot(...p) < 1));
+  // 꽉 찬 구: 안의 개수가 1500 r³/R³ 에 1개 안으로 맞는다. r/R = 0.5이면 187.5개, 0.75이면 632.8개, 0.125이면 2.93개
+  for (const [r, want] of [[2, 187.5], [3, 632.8], [0.5, 2.93], [3.9, 1390.6]]) assert.ok(Math.abs(countIn(ball, 4, r) - want) <= 1, `${r}: ${countIn(ball, 4, r)}`);
+  assert.equal(countIn(ball, 4, 4), 1500);
+  // 고르게 흩어졌는지 반쪽(z > 0)과 x > 0 반쪽이 거의 절반
+  assert.ok(Math.abs(ball.filter(p => p[2] > 0).length - 750) < 30 && Math.abs(ball.filter(p => p[0] > 0).length - 750) < 30);
+  // 껍질: 안에는 0개, 표면부터 전부
+  assert.equal(countIn(shell, 4, 3.9), 0);
+  assert.equal(countIn(shell, 4, 4), 400);
+  // ε0 E 4πr² = q_enc. q_enc = 5 nC, r = 2 cm: E = 8.9918e9·5e-9/4e-4 = 1.12398e5 N/C
+  near(gaussE(5e-9, 0.02), 1.12398e5);
+  // q_enc = −10 nC, r = 8 cm: −8.9918e9·1e-8/6.4e-3 = −14049.7 N/C
+  near(gaussE(-1e-8, 0.08), -14049.7);
+  // q_enc = 0이면 0 (껍질 안)
+  near(gaussE(0, 0.03), 0);
+});

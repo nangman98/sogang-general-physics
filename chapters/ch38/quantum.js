@@ -63,3 +63,25 @@ export function barrier(Ub, En, L, m = ME) {
   };
   return { psi2, t2: abs2(t), r2: abs2(r), k, b };
 }
+
+// ── 콤프턴 산란을 보존 법칙으로 풀기(2026-12-08). 식 (38.3.5)를 쓰지 않고 에너지 보존 (38.3.2)과 운동량 보존 (38.3.3, 38.3.4)만으로
+// 각 phi로 나간 광자의 파장 λ′을 이분법으로 찾는다. 튕긴 표적의 운동 에너지는 K = (pc)²/(√((pc)² + (mc²)²) + mc²)로 써서
+// 무거운 표적(탄소 원자)에서도 뺄셈 오차가 없다. lam(m), phi(rad), m(kg). 돌려주는 값 λ′(m).
+export function scatterLambda(lam, phi, m) {
+  const mc2 = m * C * C, hc = H * C;
+  const f = lp => {
+    const px = H / lam - H / lp * Math.cos(phi), py = H / lp * Math.sin(phi), pc2 = (px * px + py * py) * C * C;
+    return hc / lam - hc / lp - pc2 / (Math.sqrt(pc2 + mc2 * mc2) + mc2);
+  };
+  let a = lam, b = lam + 3 * H / (m * C) + 1e-15;   // f(a) ≤ 0(광자가 에너지를 잃지 않으면 표적이 받을 에너지가 없다), f(b) > 0
+  for (let i = 0; i < 200; i++) { const c = (a + b) / 2; if (f(c) < 0) a = c; else b = c; }
+  return (a + b) / 2;
+}
+// 흑연 표적에서 산란된 광자 하나의 파장(m). 느슨한 전자와 부딪치면(확률 pFree) 보존 법칙으로 푼 λ′에 전자 운동에 따른 퍼짐 sFree를 더하고,
+// 원자에 단단히 묶인 전자와 부딪치면 탄소 원자 전체가 튕긴다고 본다. 두 경우 모두 분광기 분해능 sInst만큼 퍼진다. rand는 0–1 난수 함수.
+export const CARBON = 1.99e-26;   // kg
+export function graphitePhoton(lam, phi, rand, { pFree = 0.65, sFree = 0.45e-12, sInst = 0.2e-12 } = {}) {
+  const g = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+  const free = rand() < pFree, lp = scatterLambda(lam, phi, free ? ME : CARBON);
+  return lp + (free ? sFree * g() : 0) + sInst * g();
+}

@@ -33,3 +33,16 @@ export function brightWavelengths(L, n2, lo, hi) {
   for (let m = 0; m < 200; m++) { const l = 4 * L * n2 / (2 * m + 1); if (l < lo) break; if (l <= hi) out.push(l); }
   return out;
 }
+
+// 두 빛이 만나는 점의 밝기(2026-12-08). 같은 세기의 두 사인파가 위상차 dphi(rad)로 만날 때 한 주기 동안 (E1 + E2)²의 평균을
+// n개 표본으로 더해 구하고, 같은 위상일 때 값으로 나눈다(0–1). 표본으로 구한 값은 cos²(dphi/2)와 같아진다.
+export function meetBrightness(dphi, n = 64) {
+  let s = 0;
+  for (let j = 0; j < n; j++) { const th = 2 * Math.PI * j / n, e = Math.sin(th) + Math.sin(th - dphi); s += e * e; }
+  return s / n / 2;
+}
+// 스크린 한 점 (D, y)에 두 슬릿 (0, ±d/2)에서 온 파동의 경로 길이 r1, r2와 그 차. 같은 단위로 넣는다.
+export function slitPaths(d, D, y) {
+  const r1 = Math.hypot(D, y + d / 2), r2 = Math.hypot(D, y - d / 2);
+  return { r1, r2, dr: r1 - r2 };
+}

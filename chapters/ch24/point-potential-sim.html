@@ -8,7 +8,10 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .qv { display: inline-block; min-width: 58px; }
-.bar input[type=range] { width: 110px; }
+.bar input[type=range] { width: 96px; }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -16,17 +19,21 @@
 <div class="sim-head">
 <a class="back" href="point-potential.html">← 점전하의 퍼텐셜</a>
 <h1>점전하의 퍼텐셜 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q}{r}}"></div><span class="eq-no"><span data-tex="\dfrac{1}{4\pi\varepsilon_0} = 8.99\times10^{9}\ \mathrm{N\cdot m^2/C^2}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q}{r}}"></div><span class="eq-no"><span data-tex="\dfrac{1}{4\pi\varepsilon_0} = 8.99\times10^{9}\ \mathrm{N\cdot m^2/C^2}"></span> (24.3.5)</span></div>
 <p class="next"><a href="potential-energy.html">다음 → 전하 계의 퍼텐셜 에너지</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="평면 위 점전하들이 만드는 퍼텐셜의 색 지도와 등퍼텐셜선, 끌어 옮기는 탐침과 탐침에서 각 전하까지의 거리 r_i, 탐침을 지나는 가로선" style="touch-action:none"></svg>
-<div class="readout" id="ro"></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="모눈 평면 위 끌어 옮기는 점전하 q_1, q_2, q_3, 끌어 옮기는 전압계 탐침, q_1에서 탐침까지 펼친 줄자, 켜면 보이는 퍼텐셜 색 지도와 등퍼텐셜선" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Vread"></div><div class="read" id="rread"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
 <label for="q1"><span data-tex="q_1"></span> <input type="range" id="q1" min="-10" max="10" step="1" value="5"> <span class="read qv" id="q1val"></span></label>
-<label for="q2"><span data-tex="q_2"></span> <input type="range" id="q2" min="-10" max="10" step="1" value="-3"> <span class="read qv" id="q2val"></span></label>
+<label for="q2"><span data-tex="q_2"></span> <input type="range" id="q2" min="-10" max="10" step="1" value="0"> <span class="read qv" id="q2val"></span></label>
 <label for="q3"><span data-tex="q_3"></span> <input type="range" id="q3" min="-10" max="10" step="1" value="0"> <span class="read qv" id="q3val"></span></label>
+<button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="r" selected>r</option><option value="inv">1/r</option><option value="inv2">1/r²</option></select></label>
+<label for="map"><input type="checkbox" id="map"> 등퍼텐셜선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="탐침을 지나는 가로선을 따라 자른 퍼텐셜 V(x) 곡선과 탐침 자리의 점"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 퍼텐셜 V 그래프. 가로축은 q_1에서 탐침까지 거리 r, 1/r, 1/r² 가운데 고르고 q_1만 있을 때의 식 (24.3.5) 기준선을 겹친다"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="point-potential.js"></script>

@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 4.4em; }
-#L, #A, #T, #V { width: 100px; }
+#L, #A, #T { width: 92px; }
+.bar { gap: 6px 12px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 380px; } }
 @media (max-width: 500px) { .bar label .read { min-width: 0; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
@@ -22,16 +24,18 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{R = \rho\dfrac{L}{A}}"></div><span class="eq-no"><span id="rconst"></span><br><span data-tex="T_0 = 293\ \mathrm{K}"></span></span></div>
 <p class="next"><a href="ohm.html">다음 → 옴의 법칙</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전원 장치에 이은 원기둥 도선, 도선의 길이 L과 단면적 A, 전류 i 화살표, 온도에 따라 달아오르는 도선 색, 도선 오른쪽 끝을 끌면 길이가 바뀜" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Rval"></div><div class="read" id="ival"></div><div class="read" id="rhoval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="나무 자 위에 놓인 원기둥 도선, 왼쪽 끝에 고정한 집게와 끌어 옮기는 집게, 두 집게에 이은 저항계, 두 집게 사이 길이 L과 단면적 A, 온도에 따라 달아오르는 도선 색" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="Rval"></div><div class="read" id="Lread"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
 <label for="mat">물질 <select id="mat"></select></label>
-<label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0.5" max="5" step="0.1" value="2"> <span class="read" id="Lval"></span></label>
+<label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0.1" max="5" step="0.1" value="2"> <span class="read" id="Lval"></span></label>
 <label for="A">단면적 <span data-tex="A"></span> <input type="range" id="A" min="0.05" max="2" step="0.05" value="0.5"> <span class="read" id="Aval"></span></label>
 <label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="200" max="800" step="1" value="293"> <span class="read" id="Tval"></span></label>
-<label for="V">전위차 <span data-tex="V"></span> <input type="range" id="V" min="0" max="1.5" step="0.05" value="0.5"> <span class="read" id="Vval"></span></label>
+<button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="L" selected>L</option><option value="invA">1/A</option></select></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="고른 물질의 비저항 ρ가 온도 T에 따라 직선으로 늘어나는 그래프, 기준점 (T_0, ρ_0)과 지금 온도의 점, 점을 끌면 온도가 바뀜" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 저항 R 그래프. 가로축은 집게 사이 길이 L이나 1/A, 식 (26.3.9) 기준선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="resistance.js"></script>

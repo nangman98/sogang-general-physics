@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
-/* 값 글자 폭이 바뀌어도 조작 막대 줄바꿈이 그대로이게 한다 */
-.bar input[type=range] { width: 90px; }
-#tval { display: inline-block; min-width: 84px; }
-#lamval, #Lval { display: inline-block; min-width: 70px; }
-#n1val, #n2val { display: inline-block; min-width: 40px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } }
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 110px; }
+#lamval, #nval, #Lval { display: inline-block; min-width: 64px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 400px; } .readout { font-size: 15px; padding: 4px 10px; } }
 </style>
 </head>
 <body>
@@ -20,20 +20,21 @@
 <div class="sim-head">
 <a class="back" href="wavelength.html">← 파장과 굴절률</a>
 <h1>파장과 굴절률 시뮬레이션</h1>
-<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda_n = \dfrac{\lambda}{n}}"></div><span class="eq-no"><span data-tex="c = 3.0\times10^{8}\ \mathrm{m/s}"></span></span></div>
+<div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\lambda_n = \dfrac{\lambda}{n}}"></div><span class="eq-no"><span data-tex="c = 3.0\times10^{8}\ \mathrm{m/s}"></span> (35.1.6)</span></div>
 <p class="next"><a href="double-slit.html">다음 → 영의 간섭 실험</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="같은 위상으로 나온 두 빛이 길이 L이 같고 굴절률이 n_2, n_1인 두 매질 막대를 지나며 파장이 줄었다가 나와서 원래 파장으로 돌아오고, 렌즈로 모여 스크린의 점 P에서 만나 밝기를 만드는 모습" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="l1val"></div><div class="read" id="l2val"></div><div class="read" id="dNval"></div></div></div>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="레이저에서 같은 위상으로 나온 두 빛 가운데 위 빛은 굴절률 n, 길이 L인 매질 막대를 지나고 아래 빛은 진공을 지난 뒤 렌즈로 모여 광도계가 놓인 점 P에서 만난다. 위 빛 아래에 끌어 옮기는 두 표시가 달린 nm 눈금 자" style="touch-action:none"></svg>
+<div class="readout"><div class="read" id="lnval"></div><div class="read" id="Pval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<span class="read" id="tval"></span>
+<button id="rec">기록</button>
 <label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
-<label for="n1"><span data-tex="n_1"></span> <input type="range" id="n1" min="1" max="2.42" step="0.01" value="1.5"> <span class="read" id="n1val"></span></label>
-<label for="n2"><span data-tex="n_2"></span> <input type="range" id="n2" min="1" max="2.42" step="0.01" value="1.6"> <span class="read" id="n2val"></span></label>
-<label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0.5" max="6" step="0.05" value="2.6"> <span class="read" id="Lval"></span></label>
+<label for="n">굴절률 <span data-tex="n"></span> <input type="range" id="n" min="1" max="2.42" step="0.01" value="1.5"> <span class="read" id="nval"></span></label>
+<label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0.2" max="4" step="0.02" value="2"> <span class="read" id="Lval"></span></label>
+<label for="N">마루 간격 수 <select id="N"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="위 칸은 기록한 굴절률 n과 자로 잰 매질 속 파장의 점과 식 λ/n 곡선, 아래 칸은 기록한 막대 길이 L과 점 P 밝기의 점과 두 빛의 위상차로 구한 밝기 곡선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="wavelength.js"></script>

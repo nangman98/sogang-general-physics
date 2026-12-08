@@ -67,3 +67,43 @@ export function sig(x, n = 3) {
   if (a >= 1e4 || a < 1e-2) return `${(x / 10 ** e).toFixed(n - 1)}\\times10^{${e}}`.replace(/-/g, '−');
   return x.toFixed(Math.max(0, n - 1 - e)).replace('-', '−');
 }
+
+// ── 기록 그래프 틀(2026-12-08). 4변 테두리, 옅은 격자, 바깥 눈금과 숫자, 축 이름. xr, yr = [lo, hi], 로그 축이면 log: true(10의 거듭제곱 눈금).
+// 반환 { gx, gy, g(칸 안을 자른 묶음), L, R, T, B }
+let clipN = 0;
+export function plotPanel(k, { L, T, R, B, xr, yr, xticks, yticks, xname, yname, xlog = false, ylog = false, fmt = v => String(+v.toPrecision(6)).replace('-', '−') }) {
+  const { el } = k, small = { 'font-size': 13, fill: '#555555' };
+  const tx = (v, r, lg) => (lg ? (Math.log10(v) - Math.log10(r[0])) / (Math.log10(r[1]) - Math.log10(r[0])) : (v - r[0]) / (r[1] - r[0]));
+  const gx = v => L + (R - L) * tx(v, xr, xlog), gy = v => B - (B - T) * tx(v, yr, ylog);
+  el('rect', { x: L, y: T, width: R - L, height: B - T, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': 1.2 });
+  const pow = v => { const e = Math.round(Math.log10(v)); return `10<tspan dy="-6" font-size="10">${String(e).replace('-', '−')}</tspan>`; };
+  for (const v of xticks) {
+    const X = gx(v);
+    el('line', { x1: X, y1: T, x2: X, y2: B, stroke: '#ececec' });
+    el('line', { x1: X, y1: B, x2: X, y2: B + 5, stroke: '#1a1a1a' });
+    el('text', { x: X, y: B + 19, 'text-anchor': 'middle', ...small }).innerHTML = xlog ? pow(v) : fmt(v);
+  }
+  for (const v of yticks) {
+    const Y = gy(v);
+    el('line', { x1: L, y1: Y, x2: R, y2: Y, stroke: '#ececec' });
+    el('line', { x1: L - 5, y1: Y, x2: L, y2: Y, stroke: '#1a1a1a' });
+    el('text', { x: L - 8, y: Y + 4, 'text-anchor': 'end', ...small }).innerHTML = ylog ? pow(v) : fmt(v);
+  }
+  el('rect', { x: L, y: T, width: R - L, height: B - T, fill: 'none', stroke: '#1a1a1a', 'stroke-width': 1.2 });
+  if (xname) el('text', { x: R, y: B + 40, 'text-anchor': 'end', 'font-size': 15, fill: '#1a1a1a' }).innerHTML = xname;
+  if (yname) el('text', { x: L - 4, y: T - 9, 'font-size': 15, fill: '#1a1a1a' }).innerHTML = yname;
+  const id = `pp36_${++clipN}`;
+  el('rect', { x: L, y: T, width: R - L, height: B - T }, el('clipPath', { id }));
+  const g = el('g', { 'clip-path': `url(#${id})` });
+  return { gx, gy, g, L, R, T, B };
+}
+export const it = s => `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.12em">${s}</tspan>`;
+// 범례 한 줄. items = [[모양 그리기(x, y, g), 글]], 오른쪽 끝 x, 높이 y에서 왼쪽으로 쌓는다.
+export function legend(k, items, x, y) {
+  const g = k.el('g');
+  for (const [mark, txt] of items) {
+    const t = k.el('text', { x, y: y + 5, 'text-anchor': 'end', 'font-size': 13.5, fill: '#1a1a1a' }, g); t.innerHTML = txt;
+    x -= t.getBBox().width + 8; mark(x - 10, y, g); x -= 34;
+  }
+  return g;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mirrorFocal, lensFocal, imageDistance, magnification, image, sig } from './optics.js';
+import { mirrorFocal, lensFocal, imageDistance, magnification, image, sig, mirrorRays, lensRays, bestFocus, spreadAt, heightsAt } from './optics.js';
 
 const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
 
@@ -65,4 +65,32 @@ test('three significant figures', () => {
   assert.equal(sig(0.00123), '1.23\\times10^{-3}');
   assert.equal(sig(-23456), '-2.35\\times10^{4}');
   assert.equal(sig(0), '0');
+});
+
+// 2026-12-08 광선 추적. 광선 7개가 가장 잘 모이는 면(bestFocus)이 상 자리다. 거울은 그 면이 x = −i, 렌즈는 x = +i.
+// 손계산은 1/i = 1/f − 1/p로 따로 했다.
+test('mirror sim: reflected rays meet where the mirror equation puts the image (34.2.2)', () => {
+  const at = (p, r, kind) => { const R = mirrorRays(p, 10, r, kind, 16, 7), X = bestFocus(R); return { i: -X, w: spreadAt(R, X) }; };
+  let q = at(60, 40, 'concave'); near(q.i, 30, 1e-9); near(q.w, 0, 1e-9);         // 기본값 1/i = 1/20 − 1/60 → 30 cm
+  q = at(100, 40, 'concave'); near(q.i, 25, 1e-9);                                  // 끝값 p = 100 cm → 25 cm
+  q = at(10, 40, 'concave'); near(q.i, -20, 1e-9);                                  // F 안쪽 1/i = 1/20 − 1/10 → −20 cm (허상)
+  q = at(60, 40, 'convex'); near(q.i, -15, 1e-9);                                   // 1/i = −1/20 − 1/60 → −15 cm
+  q = at(30, 40, 'plane'); near(q.i, -30, 1e-9);                                    // 평면 거울 i = −p (34.1.2)
+  q = at(2, 10, 'concave'); near(q.i, -3.333333333, 1e-8);                           // 끝값 p = 2 cm, f = 5 cm → 1/i = 1/5 − 1/2 = −0.3 → −3.33 cm
+  // 흐림 폭: 상 자리에서 15 cm 벗어난 스크린에서는 점들이 퍼진다
+  const R = mirrorRays(60, 10, 40, 'concave', 16, 7);
+  assert.ok(spreadAt(R, -45) > 5);
+});
+
+test('thin lens sim: refracted rays meet where the lens equation puts the image (34.4.1)', () => {
+  const at = (p, f, block = false) => { const R = lensRays(p, 10, f, 14, 7, block), X = bestFocus(R); return { i: X, w: spreadAt(R, X), n: heightsAt(R, X).length }; };
+  let q = at(45, 20); near(q.i, 36, 1e-9); near(q.w, 0, 1e-9);                     // 기본값 1/i = 1/20 − 1/45 → 36 cm
+  q = at(45, -20); near(q.i, -13.846153846, 1e-8);                                  // 발산 렌즈 1/i = −1/20 − 1/45
+  q = at(10, 20); near(q.i, -20, 1e-9);                                             // F 안쪽 허상
+  q = at(30, 16); near(q.i, 34.285714286, 1e-8);                                    // 미지 렌즈 f = 16 cm, p = 30 cm
+  q = at(100, 50); near(q.i, 100, 1e-9);                                            // 끝값 p = 100, f = 50 → 100 cm
+  q = at(45, 20, true); near(q.i, 36, 1e-9); assert.equal(q.n, 4);                  // 위쪽 절반 가림: 광선 4개만 남아도 상 자리는 같다
+  // 기록 점에 맞춘 절편: (1/p + 1/i)의 평균 = 1/f
+  const pts = [30, 50, 80].map(p => 1 / p + 1 / at(p, 16).i);
+  near(pts.reduce((a, b) => a + b) / 3, 0.0625, 1e-12);
 });

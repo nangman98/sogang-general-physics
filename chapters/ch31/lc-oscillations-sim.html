@@ -11,7 +11,8 @@
 #Lval, #Cval, #Rval { display: inline-block; min-width: 66px; }
 #tval { display: inline-block; min-width: 110px; }
 .readout { font-size: 18px; }
-@media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 380px; } .readout { font-size: 15px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen svg.graphs { height: 600px; } .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 380px; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -23,16 +24,17 @@
 <p class="next"><a href="forced-oscillations.html">다음 → 강제 진동</a></p>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="인덕터 L, 축전기 C, 저항 R을 이은 회로. 축전기 판의 전하와 판 사이 전기장선, 인덕터 속 자기장, 도선의 전류 i 화살표, 전기 에너지 U_E와 자기 에너지 U_B 막대와 값" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="wval"></div><div class="read" id="Tval"></div></div></div>
+<div class="readout"><div class="read" id="sqval"></div><div class="read" id="Tval"></div><div class="read" id="wval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="speed">배속 <select id="speed"><option value="0.0001">1/10000×</option><option value="0.0003">1/3000×</option><option value="0.001" selected>1/1000×</option><option value="0.003">1/300×</option></select></label>
 <span class="read" id="tval"></span>
+<button id="rec">기록</button>
 <label for="L">인덕턴스 <span data-tex="L"></span> <input type="range" id="L" min="10" max="100" step="1" value="10"> <span class="read" id="Lval"></span></label>
 <label for="C">전기 용량 <span data-tex="C"></span> <input type="range" id="C" min="1" max="20" step="0.5" value="10"> <span class="read" id="Cval"></span></label>
 <label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="0" max="40" step="1" value="0"> <span class="read" id="Rval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 축전기 전하 q와 전류 i 그래프"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="축전기 전하 q의 시간 그래프와 끌어 옮기는 측정 커서 둘, 두 커서 사이 Δt, 아래에 기록한 √(LC)와 잰 Δt의 점과 T = 2π√(LC) 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="lc-oscillations.js"></script>

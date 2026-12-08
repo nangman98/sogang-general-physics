@@ -57,3 +57,35 @@ test('hydrogen levels and lines (39.5.12, 39.5.15)', () => {
   near(rydbergLambda(2, 20), 368.2e-9);
   near(rydbergLambda(1, Infinity), 91.13e-9);    // 라이먼 계열 한계
 });
+
+// ── 2026-12-08 다시 만든 수소 방전관과 우물 훑기 ──
+import { excite, cascade } from './quantum.js';
+
+test('discharge cascades end in the ground state and each photon obeys 39.5.15', () => {
+  const r = rng(3);
+  const seen = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const n0 = excite(r, 6);
+    assert.ok(n0 >= 2 && n0 <= 6);
+    const c = cascade(n0, r);
+    assert.equal(c[c.length - 1][1], 1);
+    for (const [h, l] of c) { assert.ok(h > l); seen.add(`${l}-${h}`); }
+  }
+  assert.equal(seen.size, 15);                    // n ≤ 6 사이 전이 15개가 모두 나온다
+  // 광자 에너지 hc/λ = E_high − E_low. 손계산 E_3 − E_2 = −1.512 + 3.403 = 1.891 eV ↔ 1239.8/1.891 = 655.6 nm
+  near(photonEV(rydbergLambda(2, 3)), hydrogenEV(3) - hydrogenEV(2), 3e-3);
+  near(photonEV(rydbergLambda(1, 2)), 10.21, 3e-3);   // 13.61 × 3/4
+  near(rydbergLambda(5, 6), 7458e-9, 2e-3);           // 1/(1.097373e7 × (1/25 − 1/36)) = 7.458 μm
+});
+
+test('infinite well absorption lines from the ground state, L = 300 pm', () => {
+  // 손계산 E_1 = h²/8mL² = 4.179 eV. 흡수선 hf = (n² − 1)E_1 = 12.54, 33.43, 62.69, 100.3 eV
+  for (const [m, v] of [[2, 12.54], [3, 33.43], [4, 62.69], [5, 100.3]]) {
+    near(wellEnergyEV(m, 300e-12) - wellEnergyEV(1, 300e-12), v);
+    assert.equal(absorbTo(v * 1.008, 1, 300e-12, 5), m);   // 1 % 안이면 흡수
+    assert.equal(absorbTo(v * 1.015, 1, 300e-12, 5), 0);
+  }
+  // L = 1000 pm이면 E_2 − E_1 = 3 × 0.3761 = 1.128 eV, L = 100 pm이면 112.8 eV (1/L²)
+  near(wellEnergyEV(2, 1000e-12) - wellEnergyEV(1, 1000e-12), 1.128);
+  near(wellEnergyEV(2, 100e-12) - wellEnergyEV(1, 100e-12), 112.8);
+});

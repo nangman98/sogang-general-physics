@@ -11,6 +11,7 @@
 #ival, #Rval, #rval { display: inline-block; min-width: 72px; }
 #tval { display: inline-block; min-width: 92px; }
 .readout { font-size: 18px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .eq-no.stack { display: flex; flex-direction: column; line-height: 1.35; font-size: 14px; }
 @media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 400px; } .page.screen svg.graphs { height: 360px; } .readout { font-size: 15px; } .sim-head .eq { flex-wrap: wrap; } .eq-no.stack { flex-basis: 100%; } }
 </style>
@@ -23,16 +24,17 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{\oint\vec B\cdot d\vec s = \mu_0\varepsilon_0\dfrac{d\Phi_E}{dt}}"></div><span class="eq-no stack"><span data-tex="\mu_0 = 4\pi\times10^{-7}\ \mathrm{T\cdot m/A}"></span><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{C^2/N\cdot m^2}"></span></span></div>
 <p class="next"><a href="paramagnetism.html">다음 → 상자성</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전류 i로 충전 중인 원형 평행판 축전기의 옆모습과 판 사이에서 본 모습, 판 사이 전기장 E, 중심축을 둘러싼 반지름 r인 고리와 고리 위 유도 자기장 B 화살표. 고리를 끌면 반지름이 바뀐다" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전류 i로 충전 중인 원형 평행판 축전기의 옆모습과 판 사이에서 본 모습, 판 사이 전기장 E, 끌어 옮기는 자기장 측정기와 그 자리를 지나는 반지름 r인 고리, 고리 위 잰 유도 자기장 B 화살표" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="idval"></div><div class="read" id="ienval"></div><div class="read" id="Bval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <span class="read" id="tval"></span>
+<button id="rec">기록</button>
 <label for="i">충전 전류 <span data-tex="i"></span> <input type="range" id="i" min="0.5" max="5" step="0.1" value="2"> <span class="read" id="ival"></span></label>
 <label for="R">판 반지름 <span data-tex="R"></span> <input type="range" id="R" min="20" max="100" step="1" value="60"> <span class="read" id="Rval"></span></label>
-<label for="r">고리 반지름 <span data-tex="r"></span> <input type="range" id="r" min="0" max="150" step="1" value="40"> <span class="read" id="rval"></span></label>
+<label for="r">측정기 거리 <span data-tex="r"></span> <input type="range" id="r" min="0" max="150" step="1" value="40"> <span class="read" id="rval"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="고리 반지름 r에 따른 유도 자기장 B 그래프, 판 반지름 R 점선, 지금 고리의 점. 점을 끌면 r이 바뀐다" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 거리 r와 잰 유도 자기장 B의 점, 식 32.3.7과 32.3.8 곡선 점선, 판 반지름 R 점선, 지금 측정값"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="induced-magnetic-field.js"></script>

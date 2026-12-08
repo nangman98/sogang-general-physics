@@ -76,3 +76,38 @@ export function dipoleAt([x, y], q, d) {
 export const axisZ = ([x, y], d) => (Math.abs(y) < 1e-12 && Math.abs(x) > d / 2 + 1e-12 ? Math.abs(x) : null);
 // 로그-로그 그래프에서 두 점 (z1, E1), (z2, E2)를 잇는 선의 기울기 ln(E2/E1)/ln(z2/z1). E ∝ zⁿ이면 n
 export const logSlope = ([z1, E1], [z2, E2]) => Math.log(E2 / E1) / Math.log(z2 / z1);
+
+// 잉크젯 방울 한 개를 F = qE (22.6.1)로 한 걸음씩 날린다(2026-12-08). 판 앞(x = 0)에서 속도 (vx, 0)로 들어가고
+// 판 사이(0 ≤ x ≤ L)에서는 a_y = −qE/m(전기장은 −y 방향), 판 밖에서는 힘이 없다. 걸음 dt 안에서는 가속도가 일정해서
+// y += vy dt + a dt²/2, vy += a dt가 그 걸음에서 정확하다. 판 끝 x = L과 종이 x = D에서는 걸음을 잘라 맞춘다.
+// |y|가 판 간격 gap에 이르면 그 걸음 안에서 닿은 시각을 다시 풀어 멈춘다.
+// { pts: [[t, x, y]], end: 'paper' | 'plate', x, y, t } (s, m)
+export function flyDrop(q, E, m, vx, L, D, gap, dt = 2e-7) {
+  const a = -q * E / m, tL = L / vx, tD = D / vx, pts = [[0, 0, 0]];
+  let t = 0, y = 0, vy = 0;
+  while (t < tD - 1e-15) {
+    const inside = t < tL - 1e-15, acc = inside ? a : 0, h = Math.min(dt, (inside ? tL : tD) - t);
+    const y1 = y + vy * h + acc * h * h / 2;
+    if (inside && Math.abs(y1) >= gap) {   // 이 걸음 안에서 |y| = gap 이 되는 시각 s (0 < s ≤ h)
+      const g = Math.sign(y1) * gap, A = acc / 2, B = vy, C = y - g;
+      const s = Math.abs(A) > 1e-30 ? (-B + Math.sign(A * Math.sign(y1)) * Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A) : -C / B;
+      const ss = Number.isFinite(s) && s > 0 && s <= h * (1 + 1e-9) ? s : h;
+      t += ss; y = g;
+      pts.push([t, vx * t, y]);
+      return { pts, end: 'plate', x: vx * t, y, t };
+    }
+    y = y1; vy += acc * h; t += h;
+    pts.push([t, vx * t, y]);
+  }
+  return { pts, end: 'paper', x: D, y, t };
+}
+// 교재 식으로 쓴 종이 위 휨(기준선). 판 끝 휨 a t_L²/2와 판을 나온 뒤 곧게 간 거리를 더하면 y_P = (−qE/m)(L/vx²)(D − L/2)
+export const paperY = (qm, E, L, D, vx) => -qm * E * L * (D - L / 2) / (vx * vx);
+
+// 강체 쌍극자(전하 ±q = ±p/d, 간격 d, p가 +x축에서 반시계로 φ)가 +x 방향 균일한 전기장 E에서 받는 토크의 z 성분(반시계 +).
+// 두 전하가 받는 힘 F = ±qE (22.6.1)에 회전축(중심)에서 전하까지의 위치 벡터를 외적해 더한다. 결과는 −pE sin φ와 같다.
+export function dipoleTorque(p, E, phi, d) {
+  const q = p / d, rx = d / 2 * Math.cos(phi), ry = d / 2 * Math.sin(phi);
+  const cross = (ax, ay, bx, by) => ax * by - ay * bx;
+  return cross(rx, ry, q * E, 0) + cross(-rx, -ry, -q * E, 0);
+}

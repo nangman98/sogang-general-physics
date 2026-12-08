@@ -5,10 +5,15 @@
 // 도착 자리의 역 시계 C2가 Δt = 2L/c (37.1.4) = γΔt0 (37.1.9)를 잰다. 역 기준틀의 기차는 운동 방향으로 1/γ만큼 짧게 그린다 (37.2.1).
 // 두 칸은 같은 배율이라 빛은 두 칸에서 같은 화면 속력으로 움직인다. 화면 배율은 역 기준틀의 경로 전체가 칸에 들어가도록 β에 따라 정한다.
 // 한 번 오가기가 끝나면 0.8 s 쉬고 되풀이한다. 아래 칸 v 화살표 끝 손잡이를 끌거나 slider로 β를 바꾸면 처음으로 돌아간다.
-import { lightClock, C } from './relativity.js';
+// (2026-12-08 다시 만듦) 학생이 알아내는 것 하나
+//   "움직이는 시계가 한 번 똑딱하는 동안 역의 두 시계는 γ배 긴 시간을 잰다."
+// 두 칸의 빛은 식으로 놓지 않고 runClock(relativity.js)으로 실제로 움직인다. 빛은 어느 기준틀에서나 속력 c로 간다는 것만 쓰고
+// 거울에 닿고 광원으로 돌아오는 순간을 찾아 역 시계 C1(출발)과 C2(도착)가 찍는다. 시계 값은 빛이 도착한 뒤에 읽기 칸에 나온다.
+// 반쪽 경로에 자를 댄 길이 L을 함께 적는다. "기록"은 지금 (β, Δt/Δt0)를 오른쪽 그래프에 찍고 γ = 1/√(1 − β²) (37.1.8) 곡선을 기준선으로 겹친다.
+import { runClock, gamma, C } from './relativity.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { clamp, halo, it, text, dragger, setSlider, cardBox, texNum, svgNum, SERIF } from './scenery.js';
+import { clamp, halo, it, text, dragger, setSlider, cardBox, texNum, svgNum, plotFrame, qname, SERIF } from './scenery.js';
 
 const D = 1, CAR = 2.2, WALL = 1.3 / 6.6713, HOLD = 0.8;   // m, 기차 길이(D 단위), 화면 시간(s)/ns(1배속), 끝난 뒤 쉬는 시간(s)
 const LIGHT = '#D55E00';
@@ -16,14 +21,23 @@ const $ = id => document.getElementById(id);
 const beta = () => Number($('beta').value);
 const ns = s => s * 1e9;
 const clk = t => (t < 0.01 ? '0.00' : svgNum(t));   // 시계 글(유효숫자 셋)
-let tau = 0, rest = 0, S = null;   // tau 지금 시각(ns, 두 칸의 각 기준틀 시각), rest 끝난 뒤 쉰 시간(s)
+let tau = 0, rest = 0, S = null, G = null, recs = [], done = false;
+const cache = new Map();
+// 빛 시계를 돌려 잰 값(β마다 한 번). dt0은 기차 안, dt는 역 시계 C1, C2로 잰 값
+function lightClock(Dm, b) {
+  if (!cache.has(b)) { const r = runClock(Dm, b), r0 = runClock(Dm, 0); cache.set(b, { dt0: r0.dt, dt: r.dt, shift: r.shift, L: r.L }); }
+  return cache.get(b);
+}   // tau 지금 시각(ns, 두 칸의 각 기준틀 시각), rest 끝난 뒤 쉰 시간(s)
 const drag = dragger($('scene'));
 
 function reads() {
   const lc = lightClock(D, beta()), b = beta(), dt0 = ns(lc.dt0), dt = ns(lc.dt);
-  $('t0val').innerHTML = tex(`\\Delta t_0 = ${texNum(dt0)}\\ \\mathrm{ns}`);
-  $('tval').innerHTML = tex(`\\textcolor{#840025}{\\Delta t = ${texNum(dt)}\\ \\mathrm{ns}}`);
-  $('gval').innerHTML = tex(`\\gamma = ${texNum(lc.dt / lc.dt0)}`);
+  const a = done || tau >= dt0, c = done || tau >= dt;
+  $('t0val').innerHTML = `기차 시계 ${tex(`\\Delta t_0 = ${a ? texNum(dt0) : '\\ldots'}\\ \\mathrm{ns}`)}`;
+  $('tval').innerHTML = `역 시계 ${tex(`\\textcolor{#840025}{\\Delta t = ${c ? texNum(dt) : '\\ldots'}\\ \\mathrm{ns}}`)}`;
+  $('gval').innerHTML = tex(`\\Delta t/\\Delta t_0 = ${c ? texNum(lc.dt / lc.dt0) : '\\ldots'}`);
+  if (c) done = true;
+  $('rec').disabled = !done;
   $('bval').innerHTML = tex(fmt(b, 2));
 }
 reads();
@@ -96,7 +110,7 @@ function build() {
   const hs = (pb.x1 - pb.x0) / 2, hl = Math.hypot(hs, D * u);
   for (const s of [-1, 1]) {   // 오르는 반쪽은 왼쪽 위, 내리는 반쪽은 오른쪽 위로 비켜 단다
     const cx = (pb.x0 + mx) / 2 + (s > 0 ? hs : 0), cy = (pb.yB + pb.yM) / 2, nx = s * D * u / hl, ny = -hs / hl, off = 16 * q;
-    halo(text(el, it('L'), { x: cx + nx * off, y: cy + ny * off + 6 * q, 'text-anchor': 'middle', 'font-size': 20 * q, 'font-weight': 700, fill: LIGHT }, pb.trail));
+    halo(text(el, s < 0 && b > 0.05 ? `${it('L')} = ${fmt(lc.L, 2)} m` : it('L'), { x: cx + nx * off, y: cy + ny * off + 6 * q, 'text-anchor': s < 0 && b > 0.05 ? 'end' : 'middle', 'font-size': 18 * q, 'font-weight': 700, fill: LIGHT }, pb.trail));
   }
   // 역 시계 C1, C2. 둘 사이가 시계 폭보다 좁으면 양옆으로 벌리고 가는 선으로 자리를 잇는다.
   const cw = 92 * q, ch = 24 * q, cy = pb.yR + 8 * q;
@@ -166,9 +180,35 @@ function draw() {
   set(S.vLab, { x: xs + al + 16 * q, y: ay + 7 * q });
   set(S.grip, { cx: xs + al, cy: ay });
   reads();
+  drawGraph();
 }
 
-function reset() { tau = 0; rest = 0; draw(); }
+// 기록 그래프. 가로 β, 세로 Δt/Δt0, γ 곡선(37.1.8)
+stage($('graphs'), k => {
+  const { el, w, h } = k;
+  const P = plotFrame(k, { x: 0, y: 30, w, h: h - 30, xr: [0, 1], yr: [0, 8], xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    xname: qname('β'), yname: `${qname('Δt')}/${qname('Δt')}<tspan baseline-shift="sub" font-size="0.7em">0</tspan>` });
+  const pts = [];
+  for (let i = 0; i <= 400; i++) { const b = 0.995 * i / 400; pts.push(`${P.gx(b).toFixed(1)},${P.gy(Math.min(9, gamma(b))).toFixed(1)}`); }
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, P.g);
+  G = { k, P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: LIGHT, 'stroke-width': 2.5 }, P.g) };
+  P.frame();
+  const lg = (x, y, mark, txt) => { mark(x, y); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
+  lg(P.L + 18, P.T + 20, (x, y) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }), `${it('γ')} = 1/√(1 − ${it('β')}²) (37.1.8)`);
+  lg(P.L + 18, P.T + 44, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
+  lg(P.L + 18, P.T + 68, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: LIGHT, 'stroke-width': 2.5 }), '지금 잰 값');
+  drawGraph();
+});
+function drawGraph() {
+  if (!G) return;
+  const { k, P } = G, lc = S?.lc;
+  G.dots.replaceChildren();
+  for (const r of recs) k.el('circle', { cx: P.gx(r.b), cy: P.gy(r.r), r: 5, fill: COLOR.ink, stroke: '#ffffff', 'stroke-width': 1 }, G.dots);
+  G.now.style.display = done && lc ? '' : 'none';
+  if (done && lc) k.set(G.now, { cx: P.gx(beta()), cy: P.gy(lc.dt / lc.dt0) });
+}
+
+function reset() { tau = 0; rest = 0; done = false; draw(); }
 const ck = clock({
   step(dt) {
     const end = ns(S?.lc.dt ?? 0);
@@ -176,7 +216,12 @@ const ck = clock({
     else tau = Math.min(end, tau + dt / WALL);
     draw();
   },
-  reset,
+  reset() { recs = []; reset(); },
 });
-$('beta').addEventListener('input', () => { tau = 0; rest = 0; build(); });
+$('beta').addEventListener('input', () => { tau = 0; rest = 0; done = false; build(); });
+$('rec').addEventListener('click', () => {
+  const lc = S?.lc; if (!done || !lc) return;
+  const b = beta(); if (recs.some(r => r.b === b)) return;
+  recs.push({ b, r: lc.dt / lc.dt0 }); drawGraph();
+});
 reset();

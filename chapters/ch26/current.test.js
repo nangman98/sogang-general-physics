@@ -48,3 +48,36 @@ test('three significant figures', () => {
   assert.equal(sig(27.168), '27.2');
   assert.equal(sigText(-4.35565e-4), '−4.36×10⁻⁴');
 });
+
+import { DOT_N, DOT_Q, carrierBox, stepCarriers, drudeGas, stepDrude, resetDrude, tauMeasured, driftMeasured } from './current.js';
+
+test('26-1 counting dots through the middle section gives i = neAv_d (26.1.1, 26.2.4)', () => {
+  near(DOT_N, 2.1225e19); near(DOT_Q, 3.396);
+  // 무작위 운동 없이(u = 0) 세면 Δq/Δt가 neAv_d에 맞는다. 기본값 A = 4 mm², v_d = 4×10⁻⁵ m/s: 2.17 A
+  const run = (A, vd, u, T, seed = 7) => { const b = carrierBox({ A, L: 6e-3, u, tau: 6, seed }); let N = 0; for (let t = 0; t < T; t += 0.5) N += stepCarriers(b, 0.5, vd); return N * DOT_Q / T; };
+  near(run(4e-6, 4e-5, 0, 3000), 2.17344, 0.01);
+  // 끝값 A = 1 mm², v_d = 2×10⁻⁴ m/s: 2.72 A
+  near(run(1e-6, 2e-4, 0, 3000), 2.7168, 0.01);
+  // A = 10 mm², v_d = 5×10⁻⁶ m/s: 0.679 A
+  near(run(10e-6, 5e-6, 0, 6000), 0.6792, 0.02);
+  // 무작위 운동이 있어도 오래 세면 같은 값(평균 0)
+  near(run(4e-6, 4e-5, 3e-4, 8000), 2.17344, 0.05);
+  // 유동이 없으면 0 근처
+  assert.ok(Math.abs(run(4e-6, 0, 3e-4, 4000)) < 0.15);
+});
+
+test('26-3 free-electron collisions give τ, v_d = eEτ/m, ρ = m/(e²nτ) (26.4.2, 26.4.5)', () => {
+  // 1/τ = 4×10¹³ s⁻¹(τ = 2.5×10⁻¹⁴ s), V = 0.05 V, L = 1 m: v_d = 2.20×10⁻⁴ m/s, ρ = 1.68×10⁻⁸ Ω·m
+  const g = drudeGas({ tau: 2.5e-14 });
+  for (let i = 0; i < 400; i++) stepDrude(g, 2.5e-15);
+  resetDrude(g);
+  for (let i = 0; i < 4000; i++) stepDrude(g, 2.5e-15);
+  const a = 1.6e-19 * 0.05 / 9.11e-31;
+  near(tauMeasured(g), 2.5e-14, 0.03);
+  near(driftMeasured(g, a), 2.19539e-4, 0.03);
+  near(rhoFree(tauMeasured(g)), 1.67660e-8, 0.03);
+  // 끝값 1/τ = 10×10¹³과 1×10¹³ s⁻¹: ρ = 4.19×10⁻⁸, 4.19×10⁻⁹ Ω·m
+  near(rhoFree(1e-14), 4.19151e-8, 1e-4); near(rhoFree(1e-13), 4.19151e-9, 1e-4);
+  // i–V 기울기 ne²τA/(mL) = 59.6 A/V (τ = 2.5×10⁻¹⁴ s, A = 1 mm²)
+  near(current(currentDensity(N_CU, driftSpeed(1, 2.5e-14)), 1e-6), 59.6443, 1e-4);
+});

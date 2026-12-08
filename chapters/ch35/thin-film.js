@@ -1,23 +1,30 @@
-// 35장 "얇은 막의 간섭" 시뮬레이션. 공기(n1 = n3 = 1.00) 속 두께 L, 굴절률 n2인 막에 빛이 거의 수직으로 들어온다.
+// 35장 "얇은 막의 간섭" 시뮬레이션(2026-12-08 고침, 계산 light.js, 기록 그래프 recplot.js).
+// 학생이 알아내는 것 하나: 쐐기 막의 이웃한 어두운 줄은 두께가 λ/2n2만큼 다르고 가장 얇은 곳(두께 0)은 늘 어둡다.
+// 공기(n1 = n3 = 1.00) 속 두께 L, 굴절률 n2인 막에 빛이 거의 수직으로 들어온다.
 // 왼쪽 옆모습은 광선을 비스듬히 벌려 그렸지만 위상은 수직 입사로 센다. 막 속 길(a → b → c)은 경로차 2L로 세고 파장은 λ/n2 (35.4.5)다.
 // r1은 앞면 a에서 굴절률이 더 큰 막에 반사되어 위상이 반 파장 바뀌고(마루가 골로), r2는 뒷면 b에서 공기에 반사되어 바뀌지 않는다.
 // 두 반사광은 같은 높이에서 같은 거리를 왔으므로 그 높이의 변위 화살표 두 개를 견주면 위상차를 본다(같은 쪽이면 보강, 반대쪽이면 상쇄).
-// 오른쪽 정면 모습은 반사광 세기 cos²(π·2L/λ_n2 + π/2)를 빛의 색으로 칠한다. 흰빛은 380–780 nm를 이 세기로 걸러 더한 색이다.
-// 쐐기 모양이면 정면 모습이 위 0 nm부터 아래 1000 nm까지 두께가 늘고 손잡이를 끌어 옆모습의 두께 L을 고른다.
-import { mediumWavelength, filmRatio, filmReflect, brightWavelengths } from './light.js';
+// 오른쪽 정면 모습은 두 반사광을 더한 세기 cos²(π·2L/λ_n2 + π/2) (위상차 2π·2L/λ_n2 + π)를 빛의 색으로 칠한다. 흰빛은 380–780 nm를 이 세기로 걸러 더한 색이다.
+// 쐐기 모양이면 정면 모습이 위 0 nm부터 아래 1000 nm까지 두께가 늘고 탐침(흰 점선과 손잡이)을 끌어 옆모습의 두께 L을 고른다.
+// 측정: 탐침을 어두운 줄에 맞추고 "기록"하면 그 두께가 오른쪽 그래프에 찍힌다. 같은 n2, λ의 기록을 얇은 것부터 세어 줄 번호 m = 0, 1, 2, …를 붙이고
+// 어두운 두께 2L = mλ/n2 (35.4.7)의 직선 L = mλ/2n2를 겹친다. 흰빛이면 기록하지 않는다. ↺는 시간과 기록을 지운다.
+import { mediumWavelength, filmRatio, filmReflect, brightWavelengths, darkThickness, meetBrightness } from './light.js';
 import { spectral, rgb255, whiteThrough, raster, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { panel, legend, dot, it, sb, INK } from './recplot.js';
 
 const $ = id => document.getElementById(id);
 const L = () => +$('L').value, n2 = () => +$('n2').value, lamN = () => +$('lam').value, white = () => $('light').value === 'white', wedge = () => $('shape').value === 'wedge';
 const L_MAX = 1000, TH = 28 * Math.PI / 180, CNM = 300;   // 두께 최대 (nm), 그림의 입사각, 빛의 속력 (nm/fs)
-let t = 0, S = null;
+let t = 0, S = null, G = null, recs = [];
 
 stage($('scene'), k => {
   const { el, w, h } = k;
   const K = Math.max(1, Math.min(1.5, h / 380)), nar = w < 700;
-  const xw = Math.round((nar ? 0.6 : 0.68) * w), top = nar ? 140 : 26, yT = Math.round(top + (h - top) * 0.52), sc = Math.min(0.16, (h - yT - 46 * K) / L_MAX);   // px/nm
+  readout();
+  const card = $('scene').parentNode.querySelector('.readout').getBoundingClientRect(), sv = $('scene').getBoundingClientRect();
+  const xw = Math.round((nar ? 0.6 : 0.66) * w), top = (card.height ? card.bottom - sv.top : 100) + 14 * K, yT = Math.round(top + (h - top) * 0.52), sc = Math.min(0.16, (h - yT - 46 * K) / L_MAX);   // px/nm
   const fx0 = xw + (nar ? 16 : 40) * K, fx1 = w - (nar ? 46 : 70) * K, fy0 = 34 * K, fy1 = h - 30 * K;
   el('defs').innerHTML = `
     <linearGradient id="f35-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3eef9"/><stop offset="1" stop-color="#f7fafd"/></linearGradient>
@@ -51,7 +58,7 @@ stage($('scene'), k => {
     i: sym(el, COLOR.ink, 'i', '', 19 * K), r1: sym(el, COLOR.a, 'r', '1', 19 * K), r2: sym(el, COLOR.b, 'r', '2', 19 * K),
     a: sym(el, COLOR.ink, 'a', '', 17 * K), b: sym(el, COLOR.ink, 'b', '', 17 * K), c: sym(el, COLOR.ink, 'c', '', 17 * K), L: sym(el, COLOR.ink, 'L', '', 18 * K) };
   for (const key of ['n1', 'n2', 'n3']) lab[key].setAttribute('text-anchor', 'start');
-  lab.r1.setAttribute('text-anchor', 'end'); lab.r2.setAttribute('text-anchor', 'start'); lab.L.setAttribute('text-anchor', 'end');
+  lab.r1.setAttribute('text-anchor', 'end'); lab.i.setAttribute('text-anchor', 'end'); lab.a.setAttribute('text-anchor', 'end'); lab.r2.setAttribute('text-anchor', 'start'); lab.L.setAttribute('text-anchor', 'end');
   const brk = el('path', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 1.4 });
   S = { k, el, K, w, h, xw, top, yT, sc, fx0, fx1, fy0, fy1, Yf, g, wv, cmp, ar, face, axis, mark, grip, lab, brk, A: 13 * K };
   update();
@@ -92,9 +99,9 @@ function sideStatic() {
   lab.n2.lastChild.textContent = ` = ${n2().toFixed(2)}`;
   set(lab.n1, 12, yT - 10 * K); set(lab.n3, 12, G.yB + 24 * K);
   if (G.Lp >= 26 * K) set(lab.n2, 12, yT + G.Lp / 2 + 6 * K); else set(lab.n2, 12 + 92 * K, yT - 10 * K);
-  set(lab.i, G.x0 + 14 * K, S.top + 4 * K);
-  set(lab.r1, tip[0] - 12 * K, S.top + 4 * K); set(lab.r2, tip2[0] + 12 * K, S.top + 4 * K);
-  set(lab.a, G.xa, yT - 12 * K); set(lab.c, G.xc + 4 * K, yT - 12 * K); set(lab.b, G.xb, G.yB + 20 * K);
+  set(lab.i, G.x0 - 20 * K, S.top + 6 * K);
+  set(lab.r1, tip[0] - 22 * K, S.top + 6 * K); set(lab.r2, tip2[0] + 22 * K, S.top + 6 * K);
+  set(lab.a, G.xa - 16 * K, yT - 8 * K); set(lab.c, G.xc + 4 * K, yT - 12 * K); set(lab.b, G.xb, G.yB + 20 * K);
   lab.c.style.display = lab.b.style.display = G.xc - G.xa > 22 * K ? '' : 'none';
   const xL = xw - 26 * K;
   brk.setAttribute('d', `M${xL - 5},${yT}h10M${xL},${yT}V${G.yB}M${xL - 5},${G.yB}h10`);
@@ -123,7 +130,6 @@ function face() {
 // 파동. 위상은 sin(kp − ωt)이고 p는 광선을 따라 잰 공기 속 길이(막 속은 n2배)다
 function draw() {
   if (!S) return;
-  $('tval').innerHTML = tex(`t = ${t.toFixed(2)}\\ \\mathrm{fs}`);
   if (white()) return;
   const { K, yT, top, sc, wv, A } = S, G = geo(), lam = lamN(), wt = 2 * Math.PI * CNM * t / lam, kpx = 2 * Math.PI / (lam * sc);
   const film = 2 * Math.PI * filmRatio(L(), n2(), lam);   // 막 속 2L에서 쌓인 위상
@@ -143,15 +149,14 @@ function draw() {
   S.ar.r1.set(x1, zc, x1 - nx * e1, zc - ny * e1); S.ar.r2.set(x2, zc, x2 - nx * e2, zc - ny * e2);
 }
 
-function update() {
-  if (!S) return;
+function readout() {
+  const lam = lamN(), r = filmRatio(L(), n2(), lam);
   $('lam').disabled = white();
-  sideStatic(); face();
-  const lam = lamN(), r = filmRatio(L(), n2(), lam), f = r - Math.floor(r);
+  $('rec').disabled = white();
   $('Lval').innerHTML = tex(`${L()}\\ \\mathrm{nm}`);
   $('nval').textContent = n2().toFixed(2);
   $('lamval').innerHTML = tex(`${lam}\\ \\mathrm{nm}`);
-  $('r1').innerHTML = tex(`2L = ${sig(2 * L())}\\ \\mathrm{nm}`);
+  $('r1').innerHTML = `${wedge() ? '탐침 ' : ''}${tex(`L = ${L()}\\ \\mathrm{nm}`)}`;
   if (white()) {
     const ls = brightWavelengths(L(), n2(), 380, 780).filter(l => l >= 430 && l <= 690);
     $('r2').innerHTML = `밝은 파장 ${tex(`\\textcolor{#840025}{\\lambda = ${ls.length ? ls.map(l => `${sig(l)}`).join(',\\ ') + '\\ \\mathrm{nm}' : '\\text{없음}'}}`)}`;
@@ -159,13 +164,56 @@ function update() {
     $('r3').style.display = 'none';
   } else {
     $('r3').style.display = '';
-    $('r2').innerHTML = tex(`\\lambda_{n2} = ${sig(mediumWavelength(lam, n2()))}\\ \\mathrm{nm}`);
-    const kind = Math.abs(f - 0.5) < 0.1 ? '밝음' : (f < 0.1 || f > 0.9) ? '어두움' : '중간';
-    $('r3').innerHTML = `${tex(`\\textcolor{#840025}{2L/\\lambda_{n2} = ${sig(r)}}`)} ${kind}`;
+    $('r2').innerHTML = tex(`\\textcolor{#840025}{2L/\\lambda_{n2} = ${sig(r)}}`);
+    $('r3').innerHTML = `반사 세기 ${tex(sig(meetBrightness(2 * Math.PI * r + Math.PI)))}`;
   }
-  draw();
 }
 
-clock({ step(dt) { t += dt; draw(); return true; }, reset() { t = 0; draw(); } });
+function update() {
+  readout();
+  if (!S) return;
+  sideStatic(); face();
+  draw();
+  drawGraph();
+}
+
+// 기록 그래프. 가로 줄 번호 m, 세로 두께 L (nm)
+stage($('graphs'), k => {
+  const { el, w, h } = k, L0 = 62, R = w - 18, T = 70, B = h - 56;
+  const P = panel(k, { L: L0, T, R, B, id: 'clip35f', xname: `어두운 줄 번호 ${it('m')}`, yname: `${it('L')} (nm)` });
+  P.set(0, 12, 0, 1000, 2, 200);
+  legend(k, R, T - 44, [{ mark: 'ring', color: COLOR.b, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
+  legend(k, R, T - 20, [{ mark: 'line', color: COLOR.a, text: `${it('L')} = ${it('m')}${it('λ')}/2${sb('n', '2')} (35.4.7)` }]);
+  G = { k, P };
+  G.ref = el('path', { fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, P.layer);
+  G.pts = el('g', {}, P.layer);
+  G.cur = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, P.layer);
+  drawGraph();
+});
+function keyNow() { return `${n2()}|${lamN()}`; }
+function ranked() { return recs.filter(r => r.key === keyNow()).sort((a, b) => a.L - b.L); }
+function drawGraph() {
+  if (!G) return;
+  const { k, P } = G, lam = lamN(), nn = n2(), mine = ranked();
+  G.ref.setAttribute('d', P.path(m => darkThickness(m, nn, lam), 0, 12, 24));
+  G.pts.replaceChildren();
+  mine.forEach((r, m) => dot(k, P, m, r.L, true, INK, G.pts));
+  const m = mine.filter(r => r.L < L() - 2.5).length;
+  G.cur.style.display = white() ? 'none' : '';
+  k.set(G.cur, { cx: P.gx(m), cy: P.gy(L()) });
+}
+
+clock({ step(dt) { t += dt; draw(); return true; }, reset() {
+  for (const [id, v] of [['L', 300], ['n2', 1.33], ['light', 'mono'], ['lam', 550], ['shape', 'wedge']]) $(id).value = v;
+  t = 0; recs = []; update();
+} });
 for (const id of ['L', 'n2', 'lam']) $(id).addEventListener('input', update);
 for (const id of ['light', 'shape']) $(id).addEventListener('change', update);
+$('rec').addEventListener('click', () => {
+  if (white()) return;
+  const key = keyNow();
+  if (recs.some(r => r.key === key && Math.abs(r.L - L()) < 2.5)) return;
+  recs.push({ L: L(), key });
+  if (recs.length > 60) recs.shift();
+  drawGraph();
+});

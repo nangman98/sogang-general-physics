@@ -1,20 +1,25 @@
-// 27장 "RC 회로" 시뮬레이션(공용 틀 core/simshell.js, 장면 그림 scenery.js, 계산 circuit.js).
+// 27장 "RC 회로" 시뮬레이션(공용 틀 core/simshell.js, 장면 그림 scenery.js, 측정 도우미 lab.js, 계산 circuit.js, 2026-12-08 고침).
+// 학생이 알아내는 것: 충전에서 q가 Cℰ의 63 %(1 − 1/e)에 이르는 시각, 곧 시간 상수 τ는 R과 C의 곱이다(27.4.7).
 // 왼쪽 장면은 기전력 ℰ인 이상적인 전지, 칼 스위치 S, 저항 R, 축전기 C의 회로다(교재 그림 27.4.1). 스위치를 a에 닫으면 전지, R, C가 한 고리가 되어 충전되고
 // b에 닫으면 전지가 빠지고 R과 C만의 고리가 되어 방전된다. 스위치 날을 누르거나 아래 선택으로 바꾸며 재생 중에도 바꿀 수 있다.
 // 전하는 정확한 해로 진행한다. 충전 q = Cℰ + (q₀ − Cℰ)e^{−t/RC} (q₀ = 0이면 27.4.4), 방전 q = q₀e^{−t/RC} (27.4.10). 전류 i = dq/dt는 방전 때 음수다.
 // 축전기 위 판의 + 표시(주황 채움)와 아래 판의 − 표시(하늘색 채움) 개수는 q/(C × 24 V)에 비례한다(가장 많을 때 12개).
 // 전하 운반자(노란 점)는 전류가 흐르는 고리에서 전류 방향으로 움직이고 속력은 R 양끝 전위차 |i|R에 비례한다(1 V에 초당 12 px).
-// 오른쪽은 같은 시간축의 q-t, i-t 그래프이고 τ = RC마다 점선을 긋는다. 시간축 끝은 4τ 이상인 가장 작은 1·2·5 값이고 1× 배속에서 화면 10 s에 지나간다.
-// R은 10 Ω–1 MΩ, C는 1 nF–1 mF이고 slider는 로그 눈금이다. ℰ, R, C를 바꾸면 처음으로 돌아간다. 읽기 칸은 q(빨간 식), i, τ다.
+// 오른쪽 위는 q-t 그래프다. 시간축 끝은 4RC 이상인 가장 작은 1·2·5 값이고 1× 배속에서 화면 10 s에 지나간다. τ 점선은 긋지 않는다.
+// 그래프를 누르거나 끌면 검정 커서가 그 시각으로 가고 커서 시각의 q/Cℰ (%)를 적는다. 학생이 커서를 63 %에 맞추고 "기록"을 누르면
+// 오른쪽 아래 로그 그래프에 (RC, 커서 시각)을 찍는다. 기준선은 τ = RC (27.4.7) 직선이다. 점이 둘 이상이면 잰 τ/RC의 평균을 적는다.
+// R은 10 Ω–1 MΩ, C는 1 nF–1 mF이고 slider는 로그 눈금이다. ℰ, R, C를 바꾸면 충전을 처음부터 다시 하고(기록은 남는다) ↺는 기록도 지운다.
+// 읽기 칸은 q(빨간 식), i, 커서 시각과 그때의 q/Cℰ다.
 import { rcAdvance, rcCurrent, tau, sigTex, sigTxt } from './circuit.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow, nice, stepOf, minus } from '../../core/simshell.js';
 import { paints, scaleOf, sym, txt, wire, joint, battery, resistor, carriers, halo, INK } from './scenery.js';
+import { num, numTxt, italic, recPlot, legend, GREEN, BLACK } from './lab.js';
 
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), R = () => 10 ** Number($('R').value), C = () => 10 ** Number($('C').value);
 const sw = () => $('sw').value, SCREEN = 10, CUR = COLOR.vel, QC = COLOR.b, IC = COLOR.vel;
-let S = null, G = null, t = 0, q = 0, hist = [{ t: 0, q: 0, i: 0 }], tEnd = 5;
+let S = null, G = null, t = 0, q = 0, hist = [{ t: 0, q: 0, i: 0 }], tEnd = 5, cur = 0.5, recs = [];   // cur: 커서 시각(tEnd에 대한 비율), recs: 기록
 
 // 단위 앞붙이. 값 x(기본 단위)를 1 이상 1000 미만이 되게 나눈 [배수, 앞붙이 TeX, 앞붙이 글자].
 const PRE = [[1e6, '\\mathrm{M}', 'M'], [1e3, '\\mathrm{k}', 'k'], [1, '', ''], [1e-3, '\\mathrm{m}', 'm'], [1e-6, '\\mu', 'µ'], [1e-9, '\\mathrm{n}', 'n'], [1e-12, '\\mathrm{p}', 'p']];
@@ -75,60 +80,82 @@ stage($('scene'), k => {
   draw();
 });
 
-stage($('graphs'), k => { G = { k }; buildGraphs(); draw(); });
+stage($('graphs'), k => {
+  G = { k };
+  const svg = $('graphs');
+  // q 칸 위를 누르거나 끌면 커서가 그 시각으로 간다. 커서 손잡이는 방향키로도 옮긴다(가로 1/200씩).
+  let down = false;
+  const at = ev => { if (!G.panel) return; const p = k.toSvg(ev); cur = Math.max(0, Math.min(1, (p.x - G.L) / (G.Rt - G.L))); draw(); };
+  svg.addEventListener('pointerdown', ev => { const p = k.toSvg(ev); if (!G.panel || p.y < G.panel.T - 10 || p.y > G.panel.B + 24) return; down = true; svg.setPointerCapture(ev.pointerId); at(ev); });
+  svg.addEventListener('pointermove', ev => { if (down) at(ev); });
+  for (const e of ['pointerup', 'pointercancel']) svg.addEventListener(e, () => { down = false; });
+  buildGraphs(); draw();
+});
 
-// 그래프 두 칸(q, i). 시간축 끝 tEnd, τ마다 점선. 단위 앞붙이는 칸의 최댓값으로 고른다.
+// 위 칸은 q-t 그래프와 끄는 커서, 아래 칸은 기록한 (RC, 잰 τ) 점의 로그 그래프. 단위 앞붙이는 칸의 최댓값으로 고른다.
 function buildGraphs() {
   if (!G) return;
   const { k } = G, { w, h } = k, layer = G.layer ?? (G.layer = k.el('g'));
   layer.replaceChildren();
-  const el = (n, a = {}, p = layer) => k.el(n, a, p);
-  const L = 66, Rt = w - 24, top = 30, bot = h - 46, gap = 40, ph = (bot - top - gap) / 2, fs = 13;
-  const gx = u => L + (Rt - L) * u / tEnd, T0 = tau(R(), C()), qf = C() * E(), i0 = E() / R();
-  const [fq, pq, sq] = pre(qf), [fi, pi, si] = pre(i0);
-  const panels = [
-    { key: 'q', T: top, lo: 0, hi: qf / fq, f: fq, name: `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">q</tspan> (${sq}C)`, color: QC },
-    { key: 'i', T: top + ph + gap, lo: -i0 / fi, hi: i0 / fi, f: fi, name: `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">i</tspan> (${si}A)`, color: IC },
-  ];
-  for (const p of panels) {
-    p.B = p.T + ph;
-    const pad = 0.08 * (p.hi - p.lo);
-    p.gy = v => p.B - (p.B - p.T) * (v / p.f - p.lo + pad) / (p.hi - p.lo + 2 * pad);
-    el('rect', { x: L, y: p.T, width: Rt - L, height: ph, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 });
-    const st = stepOf(p.lo, p.hi);
-    for (let v = Math.ceil(p.lo / st - 1e-9) * st; v <= p.hi + 1e-9; v += st) {
-      const Y = p.gy(v * p.f);
-      el('line', { x1: L - 5, y1: Y, x2: L, y2: Y, stroke: INK });
-      el('text', { x: L - 9, y: Y + 4, 'text-anchor': 'end', 'font-size': fs, fill: '#555555' }).textContent = minus(+v.toPrecision(6));
-    }
-    if (p.lo < 0) el('line', { x1: L, x2: Rt, y1: p.gy(0), y2: p.gy(0), stroke: '#d0d0d0' });
-    el('text', { x: L, y: p.T - 9, 'font-size': 16, fill: p.color }).innerHTML = p.name;
-    for (let m = 1; m * T0 <= tEnd * (1 + 1e-9); m++) {
-      el('line', { x1: gx(m * T0), x2: gx(m * T0), y1: p.T, y2: p.B, stroke: '#9a9a9a', 'stroke-dasharray': '2 4' });
-      if (p.key === 'q') halo(el('text', { x: gx(m * T0), y: p.B - 7, 'text-anchor': 'middle', 'font-size': 14, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: '#555555' }), 3).textContent = m === 1 ? 'τ' : `${m}τ`;
-    }
-    p.trail = el('polyline', { fill: 'none', stroke: p.color, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
-    p.dot = el('circle', { r: 4.5, fill: p.color });
+  const el = (n, a = {}, p = layer) => k.el(n, a, p), kk = { ...k, el };
+  const L = 66, Rt = w - 22, T = 30, B = T + Math.min(220, 0.4 * h), fs = 13;
+  const gx = u => L + (Rt - L) * u / tEnd, qf = C() * E(), [fq, , sq] = pre(qf);
+  const P = { T, B, f: fq, hi: qf / fq };
+  P.gy = v => B - (B - T) * (v / fq / P.hi * 0.88 + 0.04);
+  el('rect', { x: L, y: T, width: Rt - L, height: B - T, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 });
+  const st = stepOf(0, P.hi);
+  for (let v = 0; v <= P.hi + 1e-9; v += st) {
+    const Y = P.gy(v * fq);
+    el('line', { x1: L - 5, y1: Y, x2: L, y2: Y, stroke: INK });
+    el('text', { x: L - 9, y: Y + 4, 'text-anchor': 'end', 'font-size': fs, fill: '#555555' }).textContent = minus(+v.toPrecision(6));
   }
-  // q 칸의 Cℰ 선
-  const P0 = panels[0];
-  el('line', { x1: L, x2: Rt, y1: P0.gy(qf), y2: P0.gy(qf), stroke: QC, 'stroke-width': 1.2, 'stroke-dasharray': '6 4' });
-  halo(el('text', { x: Rt - 6, y: P0.gy(qf) + 20, 'text-anchor': 'end', 'font-size': 16, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: QC }), 3).textContent = 'Cℰ';
-  const B = panels[1].B, st = stepOf(0, tEnd);
-  for (let u = 0; u <= tEnd * (1 + 1e-9); u += st) {
-    el('line', { x1: gx(u), y1: B, x2: gx(u), y2: B + 5, stroke: INK });
-    el('text', { x: gx(u), y: B + 19, 'text-anchor': 'middle', 'font-size': fs, fill: '#555555' }).textContent = minus(+u.toPrecision(6));
+  el('text', { x: L, y: T - 9, 'font-size': 16, fill: QC }).innerHTML = `${italic('q')} (${sq}C)`;
+  const [ft, , stx] = tEnd >= 1 ? [1, '', ''] : pre(tEnd), ts = stepOf(0, tEnd / ft);
+  P.tl = [];   // 가로 눈금 글. 커서 손잡이가 덮으면 숨긴다
+  for (let u = 0; u <= tEnd / ft * (1 + 1e-9); u += ts) {
+    el('line', { x1: gx(u * ft), y1: B, x2: gx(u * ft), y2: B + 5, stroke: INK });
+    const tx = el('text', { x: gx(u * ft), y: B + 19, 'text-anchor': 'middle', 'font-size': fs, fill: '#555555' });
+    tx.textContent = minus(+u.toPrecision(6)); P.tl.push([gx(u * ft), tx]);
   }
-  el('text', { x: Rt, y: B + 38, 'text-anchor': 'end', 'font-size': 16 }).innerHTML = `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">t</tspan> (s)`;
-  G.cursor = panels.map(p => el('line', { y1: p.T, y2: p.B, stroke: '#8a8a8a', 'stroke-dasharray': '4 4' }));
-  Object.assign(G, { gx, panels });
+  el('text', { x: Rt, y: B + 38, 'text-anchor': 'end', 'font-size': 16 }).innerHTML = `${italic('t')} (${stx}s)`;
+  el('line', { x1: L, x2: Rt, y1: P.gy(qf), y2: P.gy(qf), stroke: QC, 'stroke-width': 1.2, 'stroke-dasharray': '6 4' });
+  halo(el('text', { x: Rt - 6, y: P.gy(qf) + 20, 'text-anchor': 'end', 'font-size': 16, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: QC }), 3).textContent = 'Cℰ';
+  P.trail = el('polyline', { fill: 'none', stroke: QC, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  P.dot = el('circle', { r: 4.5, fill: QC });
+  P.now = el('line', { y1: T, y2: B, stroke: '#b5b5b5', 'stroke-dasharray': '4 4' });
+  // 커서. 세로선과 q 높이의 가로 점선, 아래 손잡이, 위 글
+  P.cx = el('line', { y1: T, y2: B, stroke: BLACK, 'stroke-width': 1.6 });
+  P.cy = el('line', { x1: L, stroke: BLACK, 'stroke-width': 1, 'stroke-dasharray': '3 3' });
+  P.handle = el('path', { fill: BLACK, style: 'cursor: ew-resize', tabindex: 0, role: 'slider', 'aria-label': '커서 시각, 방향키로 옮김' });
+  P.handle.addEventListener('keydown', ev => { const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (!d) return; ev.preventDefault(); cur = Math.max(0, Math.min(1, cur + d / 200)); draw(); });
+  P.ct = halo(el('text', { y: T + 18, 'font-size': 14, fill: INK }), 3);
+  // 기록 그래프
+  const T2 = B + 92;
+  G.rp = recPlot(kk, { L, T: T2, R: Rt, B: h - 48, xname: `${italic('R')}${italic('C')} (s)`, yname: `잰 시간 상수 ${italic('τ')} (s)`, id: 'clip27c', log: [true, true] });
+  legend(kk, Rt, T2 - 30, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('τ')} = ${italic('R')}${italic('C')} (27.4.7)` }]);
+  G.fitTxt = halo(el('text', { x: L + 10, y: T2 + 22, 'font-size': 14, fill: INK }), 3);
+  Object.assign(G, { gx, panel: P, L, Rt });
+}
+
+// 기록 그래프의 로그 축 끝(10의 거듭제곱). 지금 RC와 기록을 모두 담고 적어도 두 자릿수를 보인다.
+function decades(vals) {
+  let lo = Math.floor(Math.log10(Math.min(...vals)) - 0.3), hi = Math.ceil(Math.log10(Math.max(...vals)) + 0.3);
+  if (hi - lo < 2) { lo -= 1; hi += 1; }
+  return [10 ** lo, 10 ** hi];
+}
+// 커서 시각의 전하(기록한 점 사이를 잇는다). 아직 지나지 않은 시각이면 null
+function qAt(u) {
+  if (u > t + 1e-15) return null;
+  for (let j = 1; j < hist.length; j++) if (hist[j].t >= u) { const a = hist[j - 1], b = hist[j], f = b.t > a.t ? (u - a.t) / (b.t - a.t) : 1; return a.q + (b.q - a.q) * f; }
+  return hist[hist.length - 1].q;
 }
 
 function fill() {
   const i = rcCurrent(q, sw(), E(), R(), C());
   $('qval').innerHTML = `전하 ${tex(`\\textcolor{#840025}{q = ${siTex(q, '\\mathrm{C}')}}`)}`;
   $('ival').innerHTML = `전류 ${tex(`i = ${siTex(i, '\\mathrm{A}')}`)}`;
-  $('tauval').innerHTML = `시간 상수 ${tex(`\\tau = RC = ${siTex(tau(R(), C()), '\\mathrm{s}')}`)}`;
+  const tc = cur * tEnd, qc = qAt(tc);
+  $('tauval').innerHTML = `커서 ${tex(`t = ${siTex(tc, '\\mathrm{s}')}`)}${qc === null ? '' : `, ${tex(`q/C\\mathscr{E} = ${num(100 * qc / (C() * E()))}\\ \\%`)}`}`;
   $('tval').innerHTML = tex(`t = ${siTex(t, '\\mathrm{s}')}`);
   $('Eval').innerHTML = tex(`${sigTex(E())}\\ \\mathrm{V}`);
   $('Rval').innerHTML = tex(siTex(R(), '\\Omega'));
@@ -162,14 +189,27 @@ function draw() {
     const dis = [[[X1, cap - gap - 4], [X1, Py], [Rx[1], Py]], [[Rx[0], Py], [Px, Py], [Xa, Yb], [Xa, Y1], [X1, Y1], [X1, cap + gap + 4]]];
     S.flow.set((sw() === 'a' ? charge : dis).map(pts => ({ pts, off: S.ph })), 0, 30 * K);
   }
-  if (G?.panels) {
-    const [P, Q] = G.panels;
-    P.trail.setAttribute('points', hist.map(p => `${G.gx(p.t).toFixed(1)},${P.gy(p.q).toFixed(1)}`).join(' '));
-    Q.trail.setAttribute('points', hist.map(p => `${G.gx(p.t).toFixed(1)},${Q.gy(p.i).toFixed(1)}`).join(' '));
+  if (G?.panel) {
+    const P = G.panel, gx = G.gx;
+    P.trail.setAttribute('points', hist.map(p => `${gx(p.t).toFixed(1)},${P.gy(p.q).toFixed(1)}`).join(' '));
     const last = hist[hist.length - 1];
-    P.dot.setAttribute('cx', G.gx(last.t)); P.dot.setAttribute('cy', P.gy(last.q));
-    Q.dot.setAttribute('cx', G.gx(last.t)); Q.dot.setAttribute('cy', Q.gy(last.i));
-    for (const c of G.cursor) { c.setAttribute('x1', G.gx(t)); c.setAttribute('x2', G.gx(t)); }
+    P.dot.setAttribute('cx', gx(last.t)); P.dot.setAttribute('cy', P.gy(last.q));
+    P.now.setAttribute('x1', gx(t)); P.now.setAttribute('x2', gx(t));
+    const tc = cur * tEnd, X = gx(tc), qc = qAt(tc);
+    for (const [a, v] of [['x1', X], ['x2', X]]) P.cx.setAttribute(a, v);
+    P.cy.style.display = qc === null ? 'none' : '';
+    if (qc !== null) { P.cy.setAttribute('x2', X); P.cy.setAttribute('y1', P.gy(qc)); P.cy.setAttribute('y2', P.gy(qc)); }
+    P.handle.setAttribute('d', `M${X},${P.B + 2} l-8,14 h16 z`);
+    for (const [x0, tx] of P.tl) tx.style.visibility = Math.abs(x0 - X) < 16 ? 'hidden' : '';
+    P.ct.textContent = `${sigTxt(tc)} s` + (qc === null ? '' : `, ${sigTxt(100 * qc / (C() * E()))} %`);
+    const right = X > (G.L + G.Rt) / 2;
+    P.ct.setAttribute('x', X + (right ? -8 : 8)); P.ct.setAttribute('text-anchor', right ? 'end' : 'start');
+    const RC = tau(R(), C()), xr = decades([RC, ...recs.map(c => c.RC)]), yr = decades([RC, ...recs.map(c => c.tau)]);
+    const lo = Math.min(xr[0], yr[0]), hi = Math.max(xr[1], yr[1]);
+    G.rp.draw({ xr: [lo, hi], yr: [lo, hi], curves: [{ f: x => x, color: GREEN }], pts: recs.map(c => ({ x: c.RC, y: c.tau })), cur: { x: RC, y: tc > 0 ? tc : lo } });
+    const ok = recs.length >= 2;
+    G.fitTxt.style.display = ok ? '' : 'none';
+    if (ok) G.fitTxt.textContent = `기록 점의 잰 τ/RC 평균 ${numTxt(recs.reduce((s, c) => s + c.tau / c.RC, 0) / recs.length)}`;
   }
 }
 
@@ -183,10 +223,18 @@ clock({
     draw();
     return t < tEnd;
   },
-  reset: restart,
+  reset() { recs = []; cur = 0.5; restart(); },
   ended: () => t >= tEnd,
 });
 // 스위치를 바꾸면 그 순간의 전하에서 이어 간다. 기록에 같은 시각의 점을 더해 i 그래프가 세로로 뛴다.
 $('sw').addEventListener('change', () => { hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
 for (const id of ['E', 'R', 'C']) $(id).addEventListener('input', restart);
+// 기록. 지금 RC와 커서 시각(학생이 잰 τ)을 찍는다. 같은 RC를 다시 누르면 앞의 값을 바꾼다.
+$('rec').addEventListener('click', () => {
+  const c = { RC: tau(R(), C()), tau: cur * tEnd };
+  if (!(c.tau > 0)) return;
+  const j = recs.findIndex(d => Math.abs(d.RC / c.RC - 1) < 1e-9);
+  if (j >= 0) recs[j] = c; else recs.push(c);
+  draw();
+});
 restart();

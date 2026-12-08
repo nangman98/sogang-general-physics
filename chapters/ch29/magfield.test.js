@@ -88,3 +88,18 @@ test('three significant figures', () => {
   assert.equal(sigText(0.0040), '4.00×10⁻³');
   assert.equal(sig(0), '0');
 });
+
+// 2026-12-08 솔레노이드 측정기. 고리 합으로 잰 B를 교재 식 (29.4.3) B = μ0 i n과 손계산으로 견준다.
+import { loopField, coilField } from './magfield.js';
+test('single loop on the axis: B = μ0 I a²/2(a² + z²)^{3/2}', () => {
+  rel(loopField(0.02, 2, 0, 0)[0], 6.2832e-5, 1e-4);           // μ0·2/(2·0.02) = 6.28×10⁻⁵ T
+  rel(loopField(0.02, 2, 0.02, 0)[0], 2.2214e-5, 1e-3);        // 중심에서 a만큼 떨어진 축 위
+  const off = loopField(0.02, 2, 0, 1e-6); rel(off[0], 6.2832e-5, 1e-3);
+});
+test('long solenoid: B inside ≈ μ0 i n, about half at the end (29.4.3)', () => {
+  rel(coilField(2, 500, 0.2, 0.04, 0, 0)[0], 1.2566e-3, 2e-2);   // i = 2 A, n = 5 cm⁻¹, 20 cm: μ0in = 1.26 mT
+  rel(coilField(2, 500, 0.2, 0.04, 0, 0.01)[0], 1.2566e-3, 3e-2);
+  rel(coilField(5, 1000, 0.24, 0.04, 0, 0)[0], 6.2832e-3, 2e-2);  // 5 A, 10 cm⁻¹, 24 cm: 6.28 mT
+  rel(coilField(2, 500, 0.2, 0.04, 0.1, 0)[0], 6.2832e-4, 4e-2);  // 끝에서 절반
+  assert.ok(Math.abs(coilField(2, 500, 0.2, 0.04, 0, 0.05)[0]) < 2e-5);   // 바깥은 거의 0
+});

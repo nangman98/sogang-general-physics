@@ -1,20 +1,23 @@
-// 34장 "얇은 렌즈" 시뮬레이션(공용 틀 core/simshell.js). 광학대 위에 얇은 렌즈를 세우고 중심축 위 거리 p에 촛불(물체 O)을 둔다(교재 그림 34.4.3).
-// 불꽃 끝에서 특별한 광선 세 개를 그린다. 1 축에 나란히 들어와 F_2를 지남, 2 F_1을 지나(향해) 들어와 축에 나란히 나감, 3 렌즈 중심을 지나 꺾이지 않음.
-// 초점은 F_1이 x = −f, F_2가 x = +f다. 수렴 렌즈(f > 0)는 F_1이 물체 쪽, 발산 렌즈(f < 0)는 F_2가 물체 쪽이다.
-// 상 거리는 1/f = 1/p + 1/i (34.4.1), 배율은 m = −i/p (34.2.4)다. 실상(i > 0)은 렌즈 반대쪽, 허상(i < 0)은 물체 쪽에 생긴다.
-// 상 I는 촛불을 그 자리에 가로 |m|배, 세로 m배로 다시 그린 것이다. 허상은 흐리게 그리고 나간 광선의 연장선을 점선으로 잇는다.
-// 얇은 렌즈라 광선은 렌즈 가운데 평면에서 한 번 꺾는다. 렌즈 두께는 |f|가 작을수록 두껍게 그린다.
-// 촛불을 끌면 p가, 초점(F_1이나 F_2)을 끌면 |f|가 바뀐다. 장면 축척은 가로세로가 같다.
-import { lensFocal, image, sig } from './optics.js';
+// 34장 "얇은 렌즈" 시뮬레이션(2026-12-08 고침, 계산 optics.js, 그림 scenery.js, 기록 그래프 recplot.js).
+// 학생이 알아내는 것 하나: 초점 거리를 모르는 렌즈도 물체 거리 p와 상 거리 i를 몇 쌍 재면 f를 구한다. 1/p + 1/i가 늘 같은 값 1/f라서
+// (1/p, 1/i) 점들이 기울기 −1 직선 위에 놓이고 그 절편이 1/f다(34.4.1). 렌즈 위쪽 절반을 가려도 상은 어두워질 뿐 그대로 남는다.
+// 장면: 광학대 위 얇은 렌즈와 촛불(물체 O). 불꽃 끝에서 렌즈의 여러 높이로 광선 7개가 가고 렌즈 면에서 한 번 꺾인다(optics.js lensRays).
+// 상은 그려 주지 않는다. 꺾인 광선이 렌즈 뒤에서 모이면 실상, 물체 쪽으로 이은 연장선(점선)만 모이면 허상이다.
+// 측정: 상 찾는 도구를 광학대 따라 끈다. 렌즈 뒤에서는 스크린(광선이 닿은 점), 물체 쪽에서는 핀(연장선이 지나는 점)이다.
+// 점이 한 점으로 모이는 자리(흐림 폭이 가장 작은 자리)에서 i를 읽고(렌즈 뒤 +, 물체 쪽 −) "기록"으로 (1/p, 1/i)를 찍는다.
+// 같은 렌즈의 기록이 둘 이상이면 기울기 −1 직선을 맞춰 절편 1/f와 f를 적는다. 미지 렌즈는 f를 숨기고 식 직선도 숨긴다.
+// 촛불을 끌면 p, 초점을 끌면 |f|가 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { lensFocal, lensRays, heightsAt, spreadAt, bestFocus, sig } from './optics.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
-import { paints, candle, bench, ray, toEdge, sym, place, cardBox, benchBoxes, dragHub } from './scenery.js';
+import { paints, candle, bench, ray, toEdge, sym, place, cardBox, benchBoxes, dragHub, finder } from './scenery.js';
+import { panel, legend, dot, it, INK } from './recplot.js';
 
-const HO = 10, PMAX = 100, RIGHT = 90, RAYC = ['#D55E00', '#0072B2', '#009E73'];   // 촛불 높이(cm), 렌즈 오른쪽 장면 폭(cm), 광선 1–3 색
+const HO = 10, PMAX = 100, RIGHT = 90, NR = 7, F_UNKNOWN = 16, RAYC = '#D55E00', START = { kind: 'converging', p: 45, fa: 20, xt: 50 };
 const $ = id => document.getElementById(id);
-const kind = () => $('kind').value, p = () => +$('p').value, fa = () => +$('fa').value;
-const f = () => lensFocal(fa(), kind());
-let S = null;
+const kind = () => $('kind').value, p = () => +$('p').value, fa = () => +$('fa').value, unknown = () => kind() === 'unknown';
+const f = () => (unknown() ? F_UNKNOWN : lensFocal(fa(), kind()));
+let S = null, G = null, xt = START.xt, recs = [];   // xt: 도구 자리(cm, 렌즈 0, 물체 쪽 −)
 
 stage($('scene'), k => {
   const { el, w, h } = k;
@@ -28,83 +31,66 @@ stage($('scene'), k => {
 
 function draw() {
   if (!S) return;
-  const { el, w, h, K, fs } = S, conv = kind() === 'converging';
+  const { el, w, h, K, fs } = S, fo = f(), conv = fo > 0, block = $('block').checked;
   S.layer.replaceChildren();
   const g = el('g', {}, S.layer);
   const railY = h - 22 - 1.2 * fs;
+  document.getElementById('cliprect34').setAttribute('height', Math.max(0, railY));   // 광선은 광학대 위에서 끝난다
   const s = Math.min((w - 24) / (PMAX + 6 + RIGHT), (railY - 30) / (2 * (HO + 8)) * 2.2);
-  const X0 = 12 + (PMAX + 6) * s, AY = Math.max(0.5 * railY, railY - 24 * s), A = Math.min(22, (AY - 14) / s, (railY - AY - 6) / s);
+  const X0 = 12 + (PMAX + 6) * s, AY = Math.max(0.52 * railY, railY - 26 * s), A = Math.min(14, (AY - 14) / s, (railY - AY - 6) / s);
   const X = x => X0 + x * s, Y = y => AY - y * s, P = (x, y) => [X(x), Y(y)];
   S.X0 = X0; S.s = s;
   bench(el, g, { X, s, y: railY, x0: -(PMAX + 5), x1: (w - X0) / s - 2, fs, both: true });
   el('line', { x1: 0, y1: AY, x2: w, y2: AY, stroke: '#8a8a8a', 'stroke-width': 1.2 }, g);
-  // 렌즈. 가운데(수렴)나 가장자리(발산) 두께 tc는 |f|가 작을수록 두껍다. 받침 기둥과 고리.
-  const tc = Math.max(1.2, Math.min(5, 60 / fa())), te = 0.5, half = conv ? [tc / 2, te / 2] : [te / 2, tc / 2];   // [가운데, 가장자리] 반두께(cm)
+  // 렌즈(|f|가 작을수록 두껍게)
+  const af = Math.abs(fo), tc = Math.max(1.2, Math.min(5, 60 / af)), te = 0.5, half = conv ? [tc / 2, te / 2] : [te / 2, tc / 2];
   el('rect', { x: X0 - 4, y: Y(-A), width: 8, height: Math.max(0, railY - Y(-A)), fill: 'url(#rail34)', stroke: '#6f7881', 'stroke-width': 1 }, g);
-  const hx = y => half[0] + (half[1] - half[0]) * (y / A) ** 2;
-  const ys = Array.from({ length: 41 }, (_, j) => -A + 2 * A * j / 40);
+  const hx = y => half[0] + (half[1] - half[0]) * (y / A) ** 2, ys = Array.from({ length: 41 }, (_, j) => -A + 2 * A * j / 40);
   const pts = [...ys.map(y => P(hx(y), y)), ...ys.slice().reverse().map(y => P(-hx(y), y))];
   el('polygon', { points: pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' '), fill: 'url(#glass34)', stroke: '#3d6f8a', 'stroke-width': 1.5 }, g);
   el('rect', { x: X(-half[1]) - 3, y: Y(A) - 5, width: 2 * half[1] * s + 6, height: 5, rx: 2, fill: '#6f7881' }, g);
   el('rect', { x: X(-half[1]) - 3, y: Y(-A), width: 2 * half[1] * s + 6, height: 5, rx: 2, fill: '#6f7881' }, g);
-  // 물체(촛불)와 받침
-  const po = p(), fo = f(), im = image(po, fo), Hpx = HO * s;
+  // 촛불
+  const po = p(), Hpx = HO * s;
   el('rect', { x: X(-po) - 3, y: AY, width: 6, height: railY - AY, fill: 'url(#rail34)', stroke: '#6f7881', 'stroke-width': 0.8 }, g);
   el('rect', { x: X(-po) - 0.25 * Hpx, y: AY - 1, width: 0.5 * Hpx, height: 4, rx: 1.5, fill: '#7d6a4f' }, g);
   candle(el, g, Hpx).setAttribute('transform', `translate(${X(-po).toFixed(1)},${AY.toFixed(1)})`);
-  const clip = el('g', { 'clip-path': 'url(#clip34)' }, g), finite = Number.isFinite(im.i);
-  if (finite) {
-    const ig = candle(el, clip, Hpx);
-    ig.setAttribute('transform', `translate(${X(im.i).toFixed(1)},${AY.toFixed(1)}) scale(${Math.abs(im.m).toFixed(4)},${im.m.toFixed(4)})`);
-    ig.setAttribute('opacity', im.real ? 0.9 : 0.42);
-  }
-  const F1 = [-fo, 0], F2 = [fo, 0];
-  for (const q of [F1, F2]) el('circle', { cx: X(q[0]), cy: AY, r: 4.5, fill: '#1a1a1a', stroke: '#ffffff', 'stroke-width': 1.5 }, g);
+  // 초점(미지 렌즈는 숨김)
+  const marks = [];
+  if (!unknown()) for (const [x, nm] of [[-fo, '1'], [fo, '2']]) { el('circle', { cx: X(x), cy: AY, r: 4.5, fill: '#1a1a1a', stroke: '#ffffff', 'stroke-width': 1.5 }, g); marks.push([x, nm]); }
   // 광선
-  const rays = el('g', {}, g), O = [-po, HO], I = finite ? [im.i, im.m * HO] : null, Os = P(...O), starts = [];
-  const list = [{ n: 1, yh: HO }, { n: 2, yh: Math.abs(po - fo) < 1e-9 ? NaN : -HO * fo / (po - fo), thru: F1 }, { n: 3, yh: 0 }];
-  for (const R of list) {
-    if (!Number.isFinite(R.yh) || Math.abs(R.yh) > A) continue;
-    const c = RAYC[R.n - 1], Hs = P(0, R.yh);
-    ray(el, rays, Os, Hs, c);
-    if (R.thru) {
-      if (R.thru[0] > 0) ray(el, rays, Hs, P(...R.thru), c, { dash: true });
-      else if (R.thru[0] < -po) ray(el, rays, P(...R.thru), Os, c, { dash: true });
-    }
-    let d;
-    if (!finite) d = [X(po) - X(0), Y(-HO) - Y(0)];
-    else if (im.real) d = [X(I[0]) - Hs[0], Y(I[1]) - Hs[1]];
-    else d = [Hs[0] - X(I[0]), Hs[1] - Y(I[1])];
-    ray(el, rays, Hs, toEdge(Hs, d, w, h), c);
-    if (finite && !im.real) {
-      const far = R.n === 1 && F2[0] < I[0] ? F2 : I;   // 발산 렌즈의 광선 1 연장선은 F_2도 지난다
-      ray(el, rays, Hs, P(...far), c, { dash: true });
-    }
-    starts.push({ n: R.n, c, a: Os, b: Hs });
+  const R = lensRays(po, HO, fo, A, NR, block), screen = xt > 0, halfT = (HO + 4) * s, virt = bestFocus(R) < 0;
+  const rays = el('g', { 'clip-path': 'url(#clip34)' }, g);
+  R.forEach((q, j) => {
+    const hs = P(0, q.hit[1]), head = j % 3 === 1;
+    ray(el, rays, P(-po, HO), hs, RAYC, { w: 1.6, head });
+    if (q.blocked) return;
+    let end = toEdge(hs, [q.dir[0], -q.dir[1]], w, h);
+    if (screen) { const yAt = q.hit[1] + xt * q.dir[1] / q.dir[0]; if (Math.abs(yAt) * s < halfT - 2) end = P(xt, yAt); }
+    ray(el, rays, hs, end, RAYC, { w: 1.6, head });
+    if (!virt && screen) return;
+    const xb = -X0 / s, yb = q.hit[1] + xb * q.dir[1] / q.dir[0];
+    el('line', { x1: hs[0], y1: hs[1], x2: X(xb), y2: Y(yb), stroke: RAYC, 'stroke-width': 1.1, 'stroke-dasharray': '5 5', opacity: 0.75 }, rays);
+  });
+  // 가림판(렌즈 위쪽 절반)
+  if (block) {
+    el('rect', { x: X0 - 5 - tc * s / 2, y: Y(A) - 6, width: 10 + tc * s, height: A * s + 6, rx: 2, fill: '#2b3036', stroke: '#111417' }, g);
   }
+  // 도구
+  finder(el, g, { X: X(xt), AY, half: halfT, railY, screen, ys: heightsAt(R, xt).map(Y), K: Math.sqrt(K) });
   // 끌기 손잡이
   el('rect', { x: X(-po) - Math.max(10, 0.3 * Hpx), y: AY - Hpx - 4, width: 2 * Math.max(10, 0.3 * Hpx), height: Hpx + 8, fill: '#ffffff', 'fill-opacity': 0.01, 'data-drag': 'p', style: 'cursor: ew-resize' }, g);
-  for (const q of [F1, F2]) el('circle', { cx: X(q[0]), cy: AY, r: 12, fill: '#ffffff', 'fill-opacity': 0.01, stroke: '#1a1a1a', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'data-drag': 'f', style: 'cursor: ew-resize' }, g);
-  // 라벨
-  const taken = [...cardBox($('scene')), ...benchBoxes($('scene'))], lab = el('g', { 'pointer-events': 'none' }, g), sz = 19 * Math.sqrt(K);
-  for (const [q, sub] of [[F1, '1'], [F2, '2']]) {
-    if (X(q[0]) < 0 || X(q[0]) > w) continue;
-    place(sym(el, lab, 'F', sub, sz), [[X(q[0]), AY + sz + 6], [X(q[0]), AY - 10], [X(q[0]) - 16, AY + sz + 6], [X(q[0]) + 16, AY + sz + 6]], taken);
-  }
-  place(sym(el, lab, 'O', '', sz), [[X(-po) - 0.22 * Hpx - 10, AY - 0.4 * Hpx], [X(-po) + 0.22 * Hpx + 12, AY - 0.4 * Hpx], [X(-po), AY - Hpx - 10]], taken);
-  if (finite && X(im.i) > 0 && X(im.i) < w) {
-    const ox = 0.22 * Hpx * Math.abs(im.m) + 12, yI = Math.max(sz + 4, Math.min(h - 8, Y(im.m * HO * 0.55) + sz * 0.35));
-    const tip = Y(im.m * HO), cI = [[X(im.i) + ox, yI], [X(im.i) - ox, yI], [X(im.i) + ox, AY + (im.m > 0 ? sz + 6 : -10)], [X(im.i) - ox, AY + (im.m > 0 ? sz + 6 : -10)], [X(im.i), tip + (im.m > 0 ? -10 : sz + 6)], [X(im.i) + ox + 16, yI], [X(im.i) - ox - 16, yI]];
-    place(sym(el, lab, 'I', '', sz), cI, taken);
-  }
-  for (const q of starts) {
-    const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), ux = (q.b[0] - q.a[0]) / L, uy = (q.b[1] - q.a[1]) / L, cands = [];
-    for (const off of [13, 28, 44]) for (const fr of [0.3, 0.45, 0.2, 0.6, 0.75, 0.12]) for (const sd of [1, -1]) cands.push([q.a[0] + ux * L * fr - uy * off * sd, q.a[1] + uy * L * fr + ux * off * sd + 5]);
-    const t = el('text', { 'font-size': 16 * Math.sqrt(K), 'font-weight': 700, fill: q.c, 'text-anchor': 'middle', stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' }, lab);
-    t.textContent = String(q.n);
-    place(t, cands, taken);
-  }
-  readout(im);
+  for (const [x] of marks) el('circle', { cx: X(x), cy: AY, r: 12, fill: '#ffffff', 'fill-opacity': 0.01, stroke: '#1a1a1a', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'data-drag': 'f', style: 'cursor: ew-resize' }, g);
+  // 이름
+  const taken = [...cardBox($('scene')), ...benchBoxes($('scene')), { x: X(xt) - 10, y: AY - halfT - 8, width: 20, height: 2 * halfT + 8 }], lab = el('g', { 'pointer-events': 'none' }, g), sz = 19 * Math.sqrt(K);
+  for (const [x, nm] of marks) if (X(x) > 0 && X(x) < w) place(sym(el, lab, 'F', nm, sz), [[X(x), AY + sz + 8], [X(x), AY - 12], [X(x) - 16, AY + sz + 8], [X(x) + 16, AY + sz + 8]], taken);
+  place(sym(el, lab, 'O', '', sz), [[X(-po) - 0.22 * Hpx - 12, AY - 0.4 * Hpx], [X(-po) + 0.22 * Hpx + 12, AY - 0.4 * Hpx], [X(-po), AY - Hpx - 10]], taken);
+  const tn = el('text', { 'font-size': 14 * Math.sqrt(K), 'text-anchor': 'middle', fill: INK, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke' }, lab);
+  tn.textContent = screen ? '스크린' : '핀';
+  place(tn, [[X(xt), AY - halfT - 14], [X(xt), AY + halfT + 18], [X(xt) + 30, AY - halfT + 4], [X(xt) - 30, AY - halfT + 4]], taken);
+  S.spread = spreadAt(R, xt);
+  readout();
+  drawGraph();
 }
 
 function setVal(id, v) {
@@ -113,24 +99,65 @@ function setVal(id, v) {
   if (v !== +e.value) { e.value = v; draw(); }
 }
 
-function readout(im) {
+function readout() {
   $('pval').innerHTML = tex(`${p()}\\ \\mathrm{cm}`);
-  $('faval').innerHTML = tex(`${fa()}\\ \\mathrm{cm}`);
-  $('fval').innerHTML = tex(`f = ${sig(f())}\\ \\mathrm{cm}`);
-  if (!Number.isFinite(im.i)) {
-    $('ival').innerHTML = tex('\\textcolor{#840025}{i \\to \\pm\\infty}');
-    $('mval').innerHTML = tex('|m| \\to \\infty');
-    $('kindval').textContent = '상이 생기지 않음';
-    return;
+  $('fa').disabled = unknown();
+  $('faval').innerHTML = unknown() ? tex('?') : tex(`${fa()}\\ \\mathrm{cm}`);
+  $('pread').innerHTML = tex(`p = ${p()}\\ \\mathrm{cm}`);
+  $('iread').innerHTML = `${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(xt)}\\ \\mathrm{cm}}`)}`;
+  $('wread').innerHTML = `흐림 폭 ${tex(`${Number.isFinite(S.spread) ? sig(S.spread) : '—'}\\ \\mathrm{cm}`)}`;
+}
+
+// 그래프. 가로 1/p 0–0.2 cm⁻¹, 세로 1/i −0.2…0.2 cm⁻¹
+stage($('graphs'), k => {
+  const { el, w, h } = k, L = 66, R = w - 18, T = 70, B = h - 56;
+  const P = panel(k, { L, T, R, B, id: 'clip34l', xname: `1/${it('p')} (cm⁻¹)`, yname: `1/${it('i')} (cm⁻¹)` });
+  P.set(0, 0.2, -0.2, 0.2, 0.05, 0.05);
+  legend(k, R, T - 44, [{ mark: 'ring', color: RAYC, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
+  G = { k, P };
+  G.refKey = legend(k, R, T - 20, [{ mark: 'line', color: '#0072B2', text: '식 (34.4.1)' }]);
+  G.ref = el('path', { fill: 'none', stroke: '#0072B2', 'stroke-width': 2.2 }, P.layer);
+  G.fit = el('line', { stroke: INK, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, P.layer);
+  G.pts = el('g', {}, P.layer);
+  G.cur = el('circle', { r: 7, fill: 'none', stroke: RAYC, 'stroke-width': 2.5 }, P.layer);
+  const tx = { 'font-size': 15, fill: INK, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke' };
+  G.t1 = el('text', { x: L + 12, y: B - 34, ...tx }); G.t2 = el('text', { x: L + 12, y: B - 12, ...tx });
+  drawGraph();
+});
+
+function drawGraph() {
+  if (!G) return;
+  const { k, P } = G, fo = f(), key = `${kind()}|${unknown() ? '' : fa()}`;
+  $('ref').disabled = unknown();
+  const on = $('ref').checked && !unknown();
+  G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
+  if (on) G.ref.setAttribute('d', P.path(x => 1 / fo - x, 0, 0.2, 40));
+  G.pts.replaceChildren();
+  const same = recs.filter(q => q.key === key);
+  for (const q of recs) dot(k, P, 1 / q.p, 1 / q.i, q.key === key, INK, G.pts);
+  k.set(G.cur, { cx: P.gx(1 / p()), cy: P.gy(1 / xt) });
+  const b = same.length >= 2 ? same.reduce((a, q) => a + 1 / q.p + 1 / q.i, 0) / same.length : null;
+  G.fit.style.display = G.t1.style.display = G.t2.style.display = b === null ? 'none' : '';
+  if (b !== null) {
+    k.set(G.fit, { x1: P.gx(0), y1: P.gy(b), x2: P.gx(0.2), y2: P.gy(b - 0.2) });
+    G.t1.innerHTML = `기록 점 절편 1/${it('f')} = ${sig(b).replace('-', '−')} cm⁻¹`;
+    G.t2.innerHTML = `${it('f')} = ${sig(1 / b).replace('-', '−')} cm`;
   }
-  $('ival').innerHTML = tex(`\\textcolor{#840025}{i = ${sig(im.i)}\\ \\mathrm{cm}}`);
-  $('mval').innerHTML = tex(`m = ${sig(im.m)}`);
-  $('kindval').textContent = im.real ? '실상' : '허상';
 }
 
 dragHub($('scene'), () => S.k.toSvg, {
   p: q => setVal('p', Math.round(-(q.x - S.X0) / S.s)),
   f: q => setVal('fa', Math.round(Math.abs(q.x - S.X0) / S.s)),
+  tool: q => { let v = Math.round((q.x - S.X0) / S.s * 2) / 2; v = Math.max(-(PMAX + 4), Math.min(RIGHT - 3, v)); if (Math.abs(v) < 1) v = v < 0 ? -1 : 1; if (v !== xt) { xt = v; draw(); } },
 });
-for (const id of ['kind', 'p', 'fa']) $(id).addEventListener('input', draw);
-$('kind').addEventListener('change', draw);
+for (const id of ['kind', 'p', 'fa', 'block']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  recs.push({ p: p(), i: xt, key: `${kind()}|${unknown() ? '' : fa()}` });
+  if (recs.length > 40) recs.shift();
+  drawGraph();
+});
+$('reset').addEventListener('click', () => {
+  for (const id of ['kind', 'p', 'fa']) $(id).value = START[id];
+  $('block').checked = false; $('ref').checked = true; xt = START.xt; recs = []; draw();
+});

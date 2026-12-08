@@ -1,71 +1,73 @@
-// 27장 "저항의 병렬연결과 직렬연결" 시뮬레이션(장면 그림 scenery.js, 계산 circuit.js).
-// 기전력 ℰ인 이상적인 전지에 저항 n개(1–3)를 병렬(교재 그림 27.2.2a)이나 직렬(교재 그림 27.1.5a)로 잇는다.
-// 병렬이면 저항마다 세로 가지를 두고 위아래 도선이 접합점에서 갈라지고 합쳐진다. 가지마다 V_j = ℰ, i_j = ℰ/R_j이고 전체 전류는 그 합이다(27.2.7).
-// 직렬이면 저항을 위 도선에 차례로 놓고 모두 같은 전류 i = ℰ/R_eq가 흐르며 V_j = iR_j의 합이 ℰ다(27.1.7).
-// 전류 화살표(파랑)는 전체 전류 i를 70 px(배율 K)로 하고 가지 전류는 그 비율로 그려 접합점에서 길이의 합이 같게 보인다.
-// 재생하면 전류 방향으로 움직이는 전하 운반자(노란 점)의 속력이 그 도선의 전류에 비례한다(1 A에 초당 60 px, 초당 360 px에서 멈춘다).
-// 저항 몸통을 위아래로 끌면 그 저항 값이 바뀐다(위로 끌면 커진다, 1 Ω 단위). 읽기 칸은 R_eq(빨간 식)와 전체 전류 i다. 저항 옆에 R_j, i_j, V_j를 적는다.
-import { network, sigTxt, sigTex } from './circuit.js';
-import { COLOR, tex } from '../../core/simkit.js';
-import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { paints, scaleOf, sym, halo, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
+// 27장 "저항의 병렬연결과 직렬연결" 시뮬레이션(장면 그림 scenery.js, 측정 도우미 lab.js, 계산 circuit.js, 2026-12-08 다시 만듦).
+// 학생이 알아내는 것: 저항을 병렬로 하나 더 이을 때마다 전지 전류가 늘어 등가 저항 R_eq = ℰ/i가 줄고,
+// 가장 작은 저항보다도 작아진다(27.2.7). 이미 있던 가지의 전류는 가지를 더해도 그대로다. 직렬로 바꾸면 반대로 커진다(27.1.7).
+// 장면: 기전력 ℰ = 12.0 V인 이상적인 전지와 저항 n개(1–4). 전지 옆 전류계가 전체 전류 i를, 병렬일 때 가지마다 놓인 작은 전류계가
+// 가지 전류 i_j를 보인다. 저항 몸통을 위아래로 끌거나 slider로 R_j를 바꾼다. "가지 더하기" 단추는 n을 하나 늘린다(4 다음은 1).
+// "기록"은 (n, ℰ/i)를 오른쪽 그래프에 찍는다. 같은 연결, 같은 R_1…R_4의 점은 채우고 나머지는 속 빈 점이다.
+// 기준선은 지금 저항 값으로 계산한 식 (27.2.7)(직렬이면 27.1.7)의 R_eq를 n마다 이은 선이고, 점선은 지금 이은 저항 가운데 가장 작은 값이다.
+// 재생하면 전하 운반자(노란 점)가 그 도선의 전류에 비례하는 빠르기로 움직인다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+import { network } from './circuit.js';
+import { tex } from '../../core/simkit.js';
+import { stage, clock } from '../../core/simshell.js';
+import { paints, scaleOf, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
+import { num, numTxt, upTo, halo, italic, lcd, recPlot, legend, readoutBox, GREEN, BLACK } from './lab.js';
 
-const CUR = COLOR.vel, IDS = ['R1', 'R2', 'R3'];
+const EMF = 12, IDS = ['R1', 'R2', 'R3', 'R4'], START = { R1: 20, R2: 30, R3: 60, R4: 40, mode: 'parallel' };
 const $ = id => document.getElementById(id);
-const E = () => Number($('E').value), n = () => Number($('n').value), mode = () => $('mode').value;
-const Rs = () => IDS.slice(0, n()).map(id => Number($(id).value));
-let S = null, ph = [];
+let nn = 1;
+const n = () => nn, mode = () => $('mode').value;
+const Rall = () => IDS.map(id => Number($(id).value)), Rs = () => Rall().slice(0, n());
+const net = () => network(EMF, Rs(), mode());
+let S = null, G = null, ph = [], recs = [];
 
 fill();
 stage($('scene'), k => { S = { k, w: k.w, h: k.h }; build(); });
+stage($('graphs'), k => {
+  const { el, w, h } = k, T = 52;
+  G = { k, P: recPlot(k, { L: 66, T, R: w - 18, B: h - 50, xname: `이은 저항 개수 ${italic('n')}`, yname: `${italic('R', 'eq')} = ℰ/${italic('i')} (Ω)`, id: 'clip27b' }) };
+  G.lg = () => { G.legend?.remove(); G.legend = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: mode() === 'parallel' ? '식 (27.2.7)' : '식 (27.1.7)' }, { kind: 'line', color: BLACK, dash: '6 5', text: `가장 작은 ${italic('R', 'j')}` }]); G.mode = mode(); };
+  G.lg();
+  drawGraph();
+});
 
 // 장면을 다시 짓는다(크기, 연결, 개수가 바뀔 때).
 function build() {
   if (!S) return;
-  const { k } = S, { w, h } = S;
+  const { k, w, h } = S;
   const layer = S.layer ?? (S.layer = k.el('g'));
   layer.replaceChildren();
-  const el = (name, attrs = {}, parent = layer) => k.el(name, attrs, parent);
-  const K = scaleOf(w * 0.6, h), q = Math.sqrt(K), fs = 15 * q;
+  const el = (nm, a = {}, p = layer) => k.el(nm, a, p), kk = { ...k, el };
+  const K = scaleOf(w, h), q = Math.sqrt(K), fs = 15 * q;
   paints(el);
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg27)' });
-  const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const cr = rb.right - box.left, cb = rb.bottom - box.top, narrow = w < 700;
-  const X0 = narrow ? 50 * K : Math.max(cr + 70 * K, 0.22 * w), X1 = w - (narrow ? 110 : 190) * K;
-  const Y0 = narrow ? cb + 50 * K : Math.max(46 * K, Math.min(cb + 20, 0.18 * h)), Y1 = h - 34 * K, H = Y1 - Y0, N = n(), par = mode() === 'parallel';
-  el('rect', { x: X0 - 50 * K, y: Y0 - 28 * K, width: X1 - X0 + (par ? 175 : 80) * K, height: H + 56 * K, rx: 10, fill: 'url(#board27)', stroke: '#cdbb98', 'stroke-width': 1 });
-  const g = el('g'), bat = [Y0 + 0.62 * H, Y0 + 0.38 * H];
-  battery(el, g, X0, bat[1], bat[0], K);
-  sym(el, INK, 'ℰ', '', 22 * q, g, { x: X0 - 32 * K, y: (bat[0] + bat[1]) / 2 + 8 * K, 'font-family': 'Cambria Math, STIX Two Math, serif' });
-  // 저항 위치와 전하 운반자 구간. cur는 그 구간의 전류(A)를 돌려준다.
-  const xs = Array.from({ length: N }, (_, j) => X0 + (X1 - X0) * (j + 1) / N), pieces = [], spots = [];
-  const net = () => network(E(), Rs(), mode());
+  const rb = readoutBox($('scene')), N = n(), par = mode() === 'parallel';
+  const X0 = Math.max(rb.x + rb.width * 0.25, 70 * K), X1 = w - 70 * K, Y0 = rb.y + rb.height + 40 * K, Y1 = h - 24 * K, H = Y1 - Y0;
+  el('rect', { x: X0 - 58 * K, y: Y0 - 26 * K, width: X1 - X0 + 100 * K, height: H + 48 * K, rx: 10, fill: 'url(#board27)', stroke: '#cdbb98', 'stroke-width': 1 });
+  const g = el('g'), bat = par ? [Y0 + 0.5 * H, Y0 + 0.2 * H] : [Y0 + 0.86 * H, Y0 + 0.56 * H];
+  const xs = Array.from({ length: N }, (_, j) => X0 + (X1 - X0) * (j + 1) / (N + 0.3)), pieces = [], spots = [];
   wire(el, g, [[X0, bat[1]], [X0, Y0]], K);
   if (par) {
     wire(el, g, [[X0, bat[0]], [X0, Y1], [xs[N - 1], Y1]], K);
     wire(el, g, [[X0, Y0], [xs[N - 1], Y0]], K);
-    const rl = Math.min(0.5 * H, 150 * K);
+    const rl = Math.min(0.42 * H, 140 * K), a = Y0 + 0.5 * H - rl / 2 + 18 * K, b = a + rl;
     xs.forEach((x, j) => {
-      const a = (Y0 + Y1) / 2 - rl / 2, b = (Y0 + Y1) / 2 + rl / 2;
       wire(el, g, [[x, Y0], [x, a]], K); wire(el, g, [[x, b], [x, Y1]], K);
       resistor(el, g, x, a, x, b, K, 0.8);
       if (j < N - 1) { joint(el, g, x, Y0, K); joint(el, g, x, Y1, K); }
-      spots.push({ x, y0: a, y1: b, vertical: true, lx: x + 26 * K, ly: (a + b) / 2 - 1.3 * fs });
+      spots.push({ x, y0: a, y1: b, vertical: true, ax: x, ay: (Y0 + a) / 2 + 4 * K });
       pieces.push({ pts: [[x, Y0], [x, a]], cur: () => net().parts[j].i }, { pts: [[x, b], [x, Y1]], cur: () => net().parts[j].i });
-      const left = j === 0 ? X0 : xs[j - 1];
-      pieces.push({ pts: [[left, Y0], [x, Y0]], cur: () => net().parts.slice(j).reduce((s, p) => s + p.i, 0) });
-      pieces.push({ pts: [[x, Y1], [left, Y1]], cur: () => net().parts.slice(j).reduce((s, p) => s + p.i, 0) });
+      const left = j === 0 ? X0 : xs[j - 1], rest = () => net().parts.slice(j).reduce((s, p) => s + p.i, 0);
+      pieces.push({ pts: [[left, Y0], [x, Y0]], cur: rest }, { pts: [[x, Y1], [left, Y1]], cur: rest });
     });
   } else {
-    // 직렬: 위 도선에 저항을 차례로 놓는다. 가장 오른쪽에서 내려와 아래 도선으로 전지에 돌아온다.
-    const d = (X1 - X0) / N, rl = Math.min(0.62 * d, 170 * K);
+    const d = (X1 - X0) / N, rl = Math.min(0.62 * d, 150 * K);
     let last = X0;
-    xs.forEach((x, j) => {
-      const c = x - d / 2, a = c - rl / 2, b = c + rl / 2;
+    xs.forEach((_, j) => {
+      const c = X0 + d * (j + 0.5), a = c - rl / 2, b = c + rl / 2;
       wire(el, g, [[last, Y0], [a, Y0]], K);
       resistor(el, g, a, Y0, b, Y0, K, 0.8);
       pieces.push({ pts: [[last, Y0], [a, Y0]], cur: () => net().i });
-      spots.push({ x: c, y0: Y0, x0: a, x1: b, vertical: false, lx: c, ly: Y0 + 34 * K });
+      spots.push({ x: c, y0: Y0, x0: a, x1: b, vertical: false });
       last = b;
     });
     wire(el, g, [[last, Y0], [X1, Y0], [X1, Y1], [X0, Y1], [X0, bat[0]]], K);
@@ -73,15 +75,17 @@ function build() {
   }
   pieces.push({ pts: [[X0, bat[1]], [X0, Y0]], cur: () => net().i });
   if (par) pieces.push({ pts: [[X0, Y1], [X0, bat[0]]], cur: () => net().i });
+  battery(el, g, X0, bat[1], bat[0], K);
+  el('text', { x: X0 - 30 * K, y: (bat[0] + bat[1]) / 2 + 8 * K, 'text-anchor': 'middle', 'font-size': 22 * q, 'font-style': 'italic', 'font-family': 'Cambria Math, STIX Two Math, serif', fill: INK }, g).textContent = 'ℰ';
   ph = pieces.map(() => 0);
-  // 전류 화살표와 이름
-  const A = { bw: 5 * K, hl: 13 * K, hw: 16 * K }, flow = carriers(el, g, K);
-  const main = { ar: bigArrow({ el }, CUR, A), lb: sym(el, CUR, 'i', '', 20 * q) };
-  const br = spots.map((_, j) => ({ ar: bigArrow({ el }, CUR, A), lb: sym(el, CUR, 'i', String(j + 1), 20 * q) }));
-  // 저항 이름과 값(세 줄). 저항 몸통은 끌기 손잡이를 겸한다.
+  const flow = carriers(el, g, K);
+  // 전류계. 전지 위 도선에 전체 전류, 병렬이면 가지마다 가지 전류
+  const mw = 86 * K, mh = 40 * K, main = lcd(kk, par ? { x: X0 - mw / 2, y: Y0 + 0.72 * H - mh / 2, w: mw, h: mh, size: 13 * q, title: '전류계' } : { x: (X0 + X1) / 2 - mw / 2, y: Y1 - mh / 2, w: mw, h: mh, size: 13 * q, title: '전류계' }, g);
+  const bw = Math.min(64 * K, 0.8 * (X1 - X0) / (N + 0.3)), bh = 30 * K;
+  const branch = par ? spots.map(p => lcd(kk, { x: p.ax - bw / 2, y: p.ay - bh / 2, w: bw, h: bh, size: 12 * q }, g)) : [];
+  // 저항 이름과 값. 몸통을 위아래로 끌면 값이 바뀐다(1 Ω 단위).
   const labels = spots.map((p, j) => {
-    const t = el('text', { x: p.lx, y: p.ly, 'font-size': fs, fill: INK, 'text-anchor': p.vertical ? 'start' : 'middle' });
-    halo(t, 3.5);
+    const t = halo(el('text', { x: p.vertical ? p.x + 14 * K : p.x, y: p.vertical ? (p.y0 + p.y1) / 2 - 4 * K : p.y0 + 32 * K, 'font-size': fs, fill: INK, 'text-anchor': p.vertical ? 'start' : 'middle' }), 3.5);
     const grab = p.vertical ? el('rect', { x: p.x - 16 * K, y: p.y0, width: 32 * K, height: p.y1 - p.y0, fill: '#ffffff', 'fill-opacity': 0.01, style: 'cursor: ns-resize' })
       : el('rect', { x: p.x0, y: p.y0 - 16 * K, width: p.x1 - p.x0, height: 32 * K, fill: '#ffffff', 'fill-opacity': 0.01, style: 'cursor: ns-resize' });
     let y0 = null, v0 = 0;
@@ -94,42 +98,41 @@ function build() {
     for (const e of ['pointerup', 'pointercancel']) grab.addEventListener(e, () => { y0 = null; });
     return t;
   });
-  Object.assign(S, { K, q, fs, X0, X1, Y0, Y1, xs, spots, pieces, flow, main, br, labels, par });
+  Object.assign(S, { K, pieces, flow, main, branch, labels, par });
   draw();
 }
 
 function fill() {
-  const nt = network(E(), Rs(), mode());
-  const req = `R_\\text{eq} = ${sigTex(nt.Req)}\\ \\Omega`;   // 병렬이면 빨간 식(27.2.7)의 값, 직렬이면 27.1.7의 값
+  const nt = net(), req = `R_\\text{eq} = \\mathscr{E}/i = ${num(nt.Req)}\\ \\Omega`;
+  $('ival').innerHTML = `전류계 ${tex(`i = ${num(nt.i)}\\ \\mathrm{A}`)}`;
   $('Reqval').innerHTML = `등가 저항 ${tex(mode() === 'parallel' ? `\\textcolor{#840025}{${req}}` : req)}`;
-  $('ival').innerHTML = `전체 전류 ${tex(`i = ${sigTex(nt.i)}\\ \\mathrm{A}`)}`;
-  $('Eval').innerHTML = tex(`${sigTex(E())}\\ \\mathrm{V}`);
-  for (const id of IDS) $(id + 'val').innerHTML = tex(`${sigTex(Number($(id).value))}\\ \\Omega`);
+  IDS.forEach((id, j) => {
+    $(id + 'val').innerHTML = tex(`${num(Number($(id).value))}\\ \\Omega`);
+    $(id).closest('label').style.opacity = j < n() ? 1 : 0.4;
+  });
+}
+
+function drawGraph() {
+  if (!G) return;
+  if (G.mode !== mode()) G.lg();
+  const R = Rall(), md = mode(), eq = m => network(EMF, R.slice(0, m), md).Req, cur = net();
+  const key = c => c.mode === md && c.R.every((v, j) => j >= c.n || v === R[j]);
+  const ys = [...[1, 2, 3, 4].map(eq), ...recs.map(c => c.Req)];
+  const lo = Math.min(...R.slice(0, n()));
+  G.P.draw({ xr: [0, 4.5], yr: [0, upTo(Math.max(...ys) * 1.08)],
+    curves: [{ f: u => u < 1 || u > 4 ? NaN : eq(Math.floor(u)) + (eq(Math.min(4, Math.floor(u) + 1)) - eq(Math.floor(u))) * (u - Math.floor(u)), color: GREEN },
+      { f: () => lo, color: BLACK, dash: '6 5', width: 1.6 }],
+    pts: recs.map(c => ({ x: c.n, y: c.Req, on: key(c) })), cur: { x: n(), y: cur.Req } });
 }
 
 function draw() {
-  fill();
+  fill(); drawGraph();
   if (!S?.pieces) return;
-  const nt = network(E(), Rs(), mode()), { K, X0, Y0, Y1, xs, spots, par } = S, AL = 70 * K;
-  const len = c => (nt.i > 1e-12 ? AL * c / nt.i : 0);
-  // 전체 전류: 전지에서 위 도선으로 나가는 곳(병렬은 첫 접합점 앞, 직렬은 오른쪽 세로 도선)
-  const L0 = len(nt.i);
-  if (par) { const mx = (X0 + xs[0]) / 2; S.main.ar.set(mx - L0 / 2, Y0 - 16 * K, mx + L0 / 2, Y0 - 16 * K); S.main.lb.setAttribute('x', mx); S.main.lb.setAttribute('y', Y0 - 28 * K); }
-  else { const my = (Y0 + Y1) / 2, x = S.X1 + 18 * K; S.main.ar.set(x, my - L0 / 2, x, my + L0 / 2); S.main.lb.setAttribute('x', x + 18 * K); S.main.lb.setAttribute('y', my + 7 * K); }
-  S.main.lb.style.display = L0 > 1 ? '' : 'none';
-  spots.forEach((p, j) => {
-    const part = nt.parts[j], b = S.br[j];
-    if (par) {
-      const l = len(part.i), x = p.x - 18 * K, y = (Y0 + p.y0) / 2;
-      b.ar.set(x, y - l / 2, x, y + l / 2);
-      b.lb.setAttribute('x', x - 16 * K); b.lb.setAttribute('y', y + 7 * K); b.lb.style.display = l > 1 ? '' : 'none';
-    } else { b.ar.set(0, 0, 0, 0); b.lb.style.display = 'none'; }
-    const t = S.labels[j], x = t.getAttribute('x');
-    const line = (s, dy) => `<tspan x="${x}" dy="${dy}">${s}</tspan>`;
-    const it = (a, sub) => `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">${a}</tspan><tspan font-size="0.8em" dy="3">${sub}</tspan><tspan dy="-3"> = `;
-    t.innerHTML = line(`${it('R', j + 1)}${sigTxt(Rs()[j])} Ω</tspan>`, 0) + line(`${it('i', j + 1)}${sigTxt(part.i)} A</tspan>`, '1.3em') + line(`${it('V', j + 1)}${sigTxt(part.V)} V</tspan>`, '1.3em');
-  });
-  S.flow.set(S.pieces.map((p, k) => ({ pts: p.pts, off: ph[k] })), 0, 30 * K);
+  const nt = net();
+  S.main.set(`${numTxt(nt.i)} A`);
+  S.branch.forEach((m, j) => m.set(`${numTxt(nt.parts[j].i)} A`));
+  S.labels.forEach((t, j) => { const x = t.getAttribute('x'); t.innerHTML = `<tspan x="${x}">${italic('R', j + 1)}</tspan><tspan x="${x}" dy="1.25em">${numTxt(Rs()[j])} Ω</tspan>`; });
+  S.flow.set(S.pieces.map((p, k) => ({ pts: p.pts, off: ph[k] })), 0, 30 * S.K);
 }
 
 clock({
@@ -139,7 +142,13 @@ clock({
     draw();
     return true;
   },
-  reset() { ph = ph.map(() => 0); draw(); },
+  reset() { ph = ph.map(() => 0); for (const key in START) $(key).value = START[key]; nn = 1; recs = []; build(); fill(); drawGraph(); },
 });
-for (const id of ['E', ...IDS]) $(id).addEventListener('input', draw);
-for (const id of ['mode', 'n']) $(id).addEventListener('change', build);
+for (const id of IDS) $(id).addEventListener('input', draw);
+$('mode').addEventListener('change', build);
+$('add').addEventListener('click', () => { nn = nn % 4 + 1; $('add').textContent = nn === 4 ? '1개로' : '가지 더하기'; build(); });
+$('rec').addEventListener('click', () => {
+  const c = { mode: mode(), n: n(), R: Rall(), Req: EMF / net().i };
+  if (!recs.some(d => d.mode === c.mode && d.n === c.n && d.R.every((v, j) => j >= c.n || v === c.R[j]))) recs.push(c);
+  drawGraph();
+});

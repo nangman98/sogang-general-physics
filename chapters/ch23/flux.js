@@ -1,12 +1,14 @@
-// 23장 "전기 선속" 시뮬레이션. 오른쪽(+x)으로 향하는 균일한 전기장 E를 비스듬히 위에서 본 3차원 장면이다.
-// 평평한 면: 한 변 √A인 정사각형 판이 세로축(y) 둘레로 돌아 넓이 벡터 A가 E와 각 θ를 이룬다. Φ = (E cos θ)A (23.1.3).
-//   전기력선은 E에 수직인 평면에서 간격 d = 0.2 m·√(500 N/C ÷ E)인 격자로 그린다(선 밀도가 E에 비례). 판을 뚫는 선은 뚫는 자리에 점을 찍는다.
-//   판을 뚫는 선의 수는 판을 E에 수직인 평면에 비춘 넓이 A cos θ에 비례한다. 넓이 벡터 끝을 끌어 θ를 바꾼다.
+// 23장 "전기 선속" 시뮬레이션(2026-12-08 고침). 오른쪽(+x)으로 향하는 균일한 전기장 E를 비스듬히 위에서 본 3차원 장면이다.
+// 학생이 알아내는 것: 판을 지나는 선속은 판을 뚫는 전기력선의 수에 비례하고 그 수는 A cos θ를 따른다.
+// 전기력선 한 가닥이 10 N·m²/C를 나르도록 E에 수직인 평면에서 선 밀도를 E/10 (가닥/m²)로 둔다(gausslaw.js fieldLines, 칸마다 한 가닥, 칸 안 자리는 고정된 흔들림).
+// 평평한 면: 한 변 √A인 정사각형 판이 세로축(y) 둘레로 돌아 넓이 벡터 A가 E와 각 θ를 이룬다. 판을 뚫는 선은 뚫는 자리에 점을 찍고
+//   읽기 칸에 그 수 N을 센다(넓이 벡터 쪽으로 지나면 +). "기록"은 (θ, N)을 그래프에 찍는다. E와 A가 지금과 같은 기록만 채운 점이다.
+//   "식 (23.1.3)"을 켜면 Φ/(10 N·m²/C) = (E cos θ)A/10 곡선을 겹친다. 넓이 벡터 끝을 끌어 θ를 바꾼다.
 // 닫힌 원통: 축이 E와 나란하고 마개 넓이가 A인 원통(교재 그림 23.1.6). 왼쪽 마개 a, 옆면 b, 오른쪽 마개 c에 바깥을 향한 넓이 벡터.
-//   Φ_a = −EA, Φ_b = 0, Φ_c = +EA, 알짜 선속 0.
+//   Φ_a = −EA, Φ_b = 0, Φ_c = +EA, 알짜 선속 0. 이 모드에서는 기록하지 않는다.
 import { tex, fmt } from '../../core/simkit.js';
-import { stage, bigArrow } from '../../core/simshell.js';
-import { plateFlux, cylinderFlux } from './gausslaw.js';
+import { stage, bigArrow, nice, stepOf, minus, qty } from '../../core/simshell.js';
+import { plateFlux, cylinderFlux, fieldLines, pierces, countPierce, PER_LINE } from './gausslaw.js';
 import { C, num, paints, sym, draggable, poly } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -19,7 +21,7 @@ const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.si
 const rot = ([x, y, z]) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1, y * cp - z1 * sp, y * sp + z1 * cp]; };
 const CAM = [-sy * cp, sp, cy * cp];   // 보는 사람 쪽 단위 벡터(세계 좌표)
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-let S = null;
+let S = null, G = null, rec = [];
 
 function build(k) {
   const { el, w, h } = k;
@@ -51,16 +53,8 @@ function build(k) {
 
 function nrm(t) { const r = t * Math.PI / 180; return [Math.cos(r), 0, Math.sin(r)]; }
 
-// 전기력선 격자의 (y, z) 자리
-function lattice() {
-  if (E() <= 0) return [];
-  const d = 0.22 * Math.sqrt(500 / E()), n = Math.floor(YM / d - 0.5), out = [];
-  for (let i = -n - 1; i <= n; i++) for (let j = -n - 1; j <= n; j++) {
-    const y = (i + 0.5) * d, z = (j + 0.5) * d;
-    if (Math.abs(y) <= YM && Math.abs(z) <= ZM) out.push([y, z]);
-  }
-  return out;
-}
+// 전기력선의 (y, z) 자리(gausslaw.js). 선 밀도가 E/10 가닥/m²
+const lattice = () => fieldLines(E(), YM);
 
 function line(g, a, b, wd, op) {
   const [X0, Y0] = S.P(a), [X1, Y1] = S.P(b);
@@ -80,6 +74,8 @@ function draw() {
   const cylMode = mode() === 'cyl';
   $('thlab').style.display = cylMode ? 'none' : '';
   if (cylMode) drawCyl(); else drawPlate();
+  $('rec').disabled = cylMode;
+  drawGraph();
   $('Eval').innerHTML = tex(`${E()}\\ \\mathrm{N/C}`);
   $('Aval').innerHTML = tex(`${fmt(A(), 2)}\\ \\mathrm{m^2}`);
   $('thval').innerHTML = tex(`${th()}^\\circ`);
@@ -100,8 +96,8 @@ function drawPlate() {
     const a = [-XL, y, z], b = [XL, y, z];
     let xh = null;
     if (Math.abs(c) > 1e-6) { const x = -z * n[2] / n[0]; if (x > -XL && x < XL) xh = x; }
-    const pierce = xh !== null && Math.abs(y) <= L / 2 && Math.abs(-xh * n[2] + z * n[0]) <= L / 2;
-    const op = pierce ? 1 : 0.45, wd = (pierce ? 2.4 : 1.5) * S.K;
+    const pierce = xh !== null && pierces(A(), t, [y, z]);
+    const op = pierce ? 1 : 0.3, wd = (pierce ? 2.2 : 1.2) * S.K;
     const side = p => (dot(n, p) * facing > 0 ? S.front : S.back);
     if (xh === null) { line(side([0, y, z]), a, b, wd, op); head(side([0, y, z]), [XL - 0.3, y, z], [XL - 0.05, y, z], op); continue; }
     const m = [xh, y, z];
@@ -136,9 +132,9 @@ function drawPlate() {
   if (t < 25) S.set(lt, { x: (X0 + Xr) / 2 + 10 * S.K, y: (Y0 + Yr) / 2 + 26 * S.K });
   else S.set(lt, { x: Xm + vx / vl * 16 * S.K, y: Ym + vy / vl * 16 * S.K + 7 * S.K });
   eLabel();
-  const ph = plateFlux(E(), A(), t);
-  $('ro').innerHTML = `<div class="read">${tex(`E\\cos\\theta = ${num(E() * Math.cos(t * Math.PI / 180))}\\ \\mathrm{N/C}`)}</div>`
-    + `<div class="read">${tex(`\\textcolor{#840025}{\\Phi = (E\\cos\\theta)A = ${num(ph)}\\ \\mathrm{N\\cdot m^2/C}}`)}</div>`;
+  const ph = plateFlux(E(), A(), t), N = countPierce(E(), A(), t, YM);
+  $('ro').innerHTML = `<div class="read">뚫는 선 ${tex(`N = ${minus(N)}`)}</div>`
+    + `<div class="read">${tex(`\\textcolor{#840025}{\\Phi = ${num(Math.abs(ph) < 1e-9 ? 0 : ph)}\\ \\mathrm{N\\cdot m^2/C}}`)}</div>`;
 }
 
 // 볼록 껍질(화면 점)
@@ -156,7 +152,7 @@ function drawCyl() {
   // 왼쪽 마개 a(뒤로 향함)를 먼저, 선, 옆면, 오른쪽 마개 c 순서.
   S.el('path', { d: poly(left) + ' Z', fill: '#a9b6c4', 'fill-opacity': 0.55, stroke: '#000000', 'stroke-width': 1.6 }, S.back);
   for (const [y, z] of lattice()) {
-    const inside = y * y + z * z < r * r, op = inside ? 1 : 0.45, wd = (inside ? 2.4 : 1.5) * S.K;
+    const inside = y * y + z * z < r * r, op = inside ? 1 : 0.3, wd = (inside ? 2.2 : 1.2) * S.K;
     line(S.back, [-XL, y, z], [XL, y, z], wd, op);
     head(S.back, [XL - 0.3, y, z], [XL - 0.05, y, z], op);
     if (inside) { dotAt(S.back, [-CYL, y, z]); dotAt(S.front, [CYL, y, z]); }
@@ -184,6 +180,77 @@ function drawCyl() {
     + `<div class="read">${tex(`\\textcolor{#840025}{\\Phi = \\Phi_a + \\Phi_b + \\Phi_c = ${num(f.net)}${u}}`)}</div>`;
 }
 
+// 그래프. 가로축 θ (0–180°), 세로축 뚫는 선의 수 N. 세로 끝은 지금 EA/10에 맞춘 1·2·5 값이고 ± 대칭이다.
+function buildGraph(k) {
+  const { el, w, h } = k, svg = $('graphs');
+  const L = 60, R = w - 20, T = 78, B = h - 50;
+  G = { k, L, R, T, B, gx: th => L + (R - L) * th / 180, ticks: el('g') };
+  let cp = svg.querySelector('#clip23f');
+  if (!cp) cp = el('clipPath', { id: 'clip23f' }, svg.querySelector('defs'));
+  cp.innerHTML = `<rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/>`;
+  el('rect', { x: L, y: T, width: R - L, height: B - T, fill: '#ffffff', stroke: C.ink, 'stroke-width': 1.2 });
+  const small = { 'font-size': 13, fill: '#555555' };
+  for (let a = 0; a <= 180; a += 30) {
+    el('line', { x1: G.gx(a), y1: T, x2: G.gx(a), y2: B, stroke: '#efefef' });
+    el('line', { x1: G.gx(a), y1: B, x2: G.gx(a), y2: B + 5, stroke: C.ink });
+    el('text', { x: G.gx(a), y: B + 19, 'text-anchor': 'middle', ...small }).textContent = `${a}`;
+  }
+  el('text', { x: R, y: B + 38, 'text-anchor': 'end', 'font-size': 16 }).innerHTML = qty('θ', '°');
+  el('text', { x: L - 44, y: T - 14, 'font-size': 16 }).innerHTML = `뚫는 선 ${qty('N')}`;
+  G.zero = el('line', { x1: L, x2: R, stroke: '#bdbdbd' });
+  G.ref = el('polyline', { fill: 'none', stroke: C.E, 'stroke-width': 2.5, 'clip-path': 'url(#clip23f)' });
+  G.dots = el('g', { 'clip-path': 'url(#clip23f)' });
+  G.now = el('circle', { r: 7, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 });
+  const lx = L + 60, y1 = T - 52, y2 = T - 30;
+  el('circle', { cx: lx, cy: y1, r: 5, fill: C.ink });
+  el('text', { x: lx + 12, y: y1 + 5, 'font-size': 14 }).textContent = '기록';
+  el('circle', { cx: lx + 66, cy: y1, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 });
+  el('text', { x: lx + 78, y: y1 + 5, 'font-size': 14 }).textContent = '지금';
+  G.key = el('g');
+  el('line', { x1: lx - 12, x2: lx + 14, y1: y2, y2, stroke: C.E, 'stroke-width': 2.5 }, G.key);
+  el('text', { x: lx + 20, y: y2 + 5, 'font-size': 14 }, G.key).innerHTML = `식 (23.1.3)의 ${qty('Φ')} ÷ ${PER_LINE} N·m²/C`;
+  drawGraph();
+}
+
+function drawGraph() {
+  if (!G) return;
+  const { k, L, R, T, B, gx } = G, el = k.el, top = nice(Math.max(1, E() * A() / PER_LINE * 1.1));
+  const gy = v => B - (B - T) * (v + top) / (2 * top);
+  G.ticks.replaceChildren();
+  const st = stepOf(-top, top);
+  for (let v = -top; v <= top + 1e-9; v += st) {
+    el('line', { x1: L - 5, y1: gy(v), x2: L, y2: gy(v), stroke: C.ink }, G.ticks);
+    el('text', { x: L - 9, y: gy(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#555555' }, G.ticks).textContent = minus(v);
+  }
+  k.set(G.zero, { y1: gy(0), y2: gy(0) });
+  const on = $('ref').checked;
+  G.ref.style.display = G.key.style.display = on ? '' : 'none';
+  if (on) {
+    const pts = [];
+    for (let i = 0; i <= 180; i++) pts.push(`${gx(i).toFixed(1)},${gy(plateFlux(E(), A(), i) / PER_LINE).toFixed(1)}`);
+    G.ref.setAttribute('points', pts.join(' '));
+  }
+  G.dots.replaceChildren();
+  for (const r of rec) {
+    const m = r.E === E() && r.A === A();
+    el('circle', { cx: gx(r.th), cy: gy(r.N), r: 5, fill: m ? C.ink : '#ffffff', stroke: C.ink, 'stroke-width': 1.4, opacity: m ? 1 : 0.55 }, G.dots);
+  }
+  const cyl = mode() === 'cyl';
+  G.now.style.display = cyl ? 'none' : '';
+  if (!cyl) k.set(G.now, { cx: gx(th()), cy: gy(countPierce(E(), A(), th(), YM)) });
+}
+
 for (const id of ['E', 'A', 'th']) $(id).addEventListener('input', draw);
 $('mode').addEventListener('change', draw);
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  if (mode() === 'cyl') return;
+  const r = { th: th(), N: countPierce(E(), A(), th(), YM), E: E(), A: A() };
+  if (!rec.some(c => c.th === r.th && c.E === r.E && c.A === r.A)) rec.push(r);
+  drawGraph();
+});
+$('reset').addEventListener('click', () => {
+  $('mode').value = 'plate'; $('E').value = 500; $('A').value = 0.5; $('th').value = 60; $('ref').checked = false; rec = []; draw();
+});
 stage($('scene'), build);
+stage($('graphs'), buildGraph);

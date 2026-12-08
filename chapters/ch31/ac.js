@@ -47,3 +47,33 @@ export function transformer(Vp, Np, Ns, R, closed = true) {
   const Vs = Vp * Ns / Np, Is = closed ? Vs / R : 0;
   return { Vs, Is, Ip: Is * Ns / Np, Req: (Np / Ns) ** 2 * R };
 }
+
+// 직렬 RLC 회로를 작은 시간 간격으로 푼다(2026-12-08). 상태 { q, i }, 구동 기전력 e(t) (없으면 0).
+// L di/dt + Ri + q/C = e(t) (31.2.3, 31.4 회로의 고리 규칙)을 4차 룽게–쿠타로 h만큼 넘긴다.
+export function rlcStep({ q, i }, { L, C, R = 0, e = () => 0 }, t, h) {
+  const f = (tt, qq, ii) => [ii, (e(tt) - R * ii - qq / C) / L];
+  const [a1, b1] = f(t, q, i), [a2, b2] = f(t + h / 2, q + a1 * h / 2, i + b1 * h / 2);
+  const [a3, b3] = f(t + h / 2, q + a2 * h / 2, i + b2 * h / 2), [a4, b4] = f(t + h, q + a3 * h, i + b3 * h);
+  return { q: q + h * (a1 + 2 * a2 + 2 * a3 + a4) / 6, i: i + h * (b1 + 2 * b2 + 2 * b3 + b4) / 6 };
+}
+// dt를 n조각으로 나눠 넘긴다. 조각마다 on(t, s)를 부른다.
+// 조각은 hmax 이하이고 회로 자체의 시간 L/R, √(LC)보다 충분히 짧게 한다(룽게–쿠타가 흩어지지 않게).
+export function rlcRun(s, p, t, dt, hmax, on = () => {}) {
+  hmax = Math.min(hmax, p.R > 0 ? 0.5 * p.L / p.R : Infinity, Math.sqrt(p.L * p.C) / 20);
+  const n = Math.max(1, Math.ceil(dt / hmax)), h = dt / n;
+  for (let j = 0; j < n; j++) { s = rlcStep(s, p, t, h); t += h; on(t, s); }
+  return s;
+}
+// 시간 기록 [{ t, y }]에서 이웃한 마루(극댓값)의 시각들. 끝점은 빼고, y가 minY 아래인 마루도 뺀다.
+export function peaks(hist, key = 'q', minY = -Infinity) {
+  const out = [];
+  for (let j = 1; j < hist.length - 1; j++) {
+    const a = hist[j - 1][key], b = hist[j][key], c = hist[j + 1][key];
+    if (b > a && b >= c && b > minY) {
+      // 세 점을 지나는 포물선의 꼭짓점 시각
+      const t0 = hist[j - 1].t, t1 = hist[j].t, t2 = hist[j + 1].t, d = (a - 2 * b + c);
+      out.push(Math.abs(d) > 0 && Math.abs((t2 - t0) - 2 * (t1 - t0)) < 1e-12 * t2 ? t1 + (t1 - t0) * (a - c) / (2 * d) : t1);
+    }
+  }
+  return out;
+}

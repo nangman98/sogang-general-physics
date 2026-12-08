@@ -83,3 +83,20 @@ export function makeCells(n, { Hc = 0.6e-3, sc = 0.25e-3, sm = 0.2e-3 } = {}) {
   }
   return out;
 }
+
+// 자기장 측정기(32.3, 2026-12-08). 판의 전하 q일 때 반지름 r 고리를 지나는 전기 선속 Φ_E = (q/ε0πR²)·π(min(r, R))²,
+// 시간 Δt 동안 선속이 ΔΦ_E 바뀌면 앙페르–맥스웰 법칙 ∮B·ds = μ0ε0 dΦ_E/dt (32.3.5)에서 B = μ0ε0(ΔΦ_E/Δt)/2πr.
+export const fluxE = (q, R, r) => q / (EPS0 * Math.PI * R * R) * Math.PI * Math.min(r, R) ** 2;
+export const bFromRate = (rate, r) => (r > 0 ? MU0 * EPS0 * rate / (2 * Math.PI * r) : 0);
+
+// 상자성 쌍극자 메트로폴리스 걸음(32.7, 2026-12-08). dip = [[ux, uy, uz], …] 단위 벡터(y가 B_ext 쪽), x = μB_ext/kT.
+// 쌍극자마다 tries번 작은 무작위 회전(폭 amp)을 제안하고 e^(x Δcos θ)의 확률로 받아들인다. rnd는 0–1 난수.
+export function metropolis(dip, x, tries, amp, rnd) {
+  for (const d of dip) for (let n = 0; n < tries; n++) {
+    const [a, b, c] = d;
+    const r1 = (2 * rnd() - 1) * amp, r2 = (2 * rnd() - 1) * amp, r3 = (2 * rnd() - 1) * amp;
+    let na = a + r2 * c - r3 * b, nb = b + r3 * a - r1 * c, nc = c + r1 * b - r2 * a;   // 작은 회전(근사) 뒤 길이 1로
+    const l = Math.hypot(na, nb, nc); na /= l; nb /= l; nc /= l;
+    if (nb >= b || rnd() < Math.exp(x * (nb - b))) { d[0] = na; d[1] = nb; d[2] = nc; }
+  }
+}

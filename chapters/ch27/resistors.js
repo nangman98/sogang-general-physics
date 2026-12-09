@@ -6,10 +6,9 @@
 // "기록"은 (n, ℰ/i)를 오른쪽 그래프에 찍는다. 같은 연결, 같은 R_1…R_4의 점은 채우고 나머지는 속 빈 점이다.
 // 기준선은 지금 저항 값으로 계산한 식 (27.2.7)(직렬이면 27.1.7)의 R_eq를 n마다 이은 선이고, 점선은 지금 이은 저항 가운데 가장 작은 값이다.
 // 재생하면 전하 운반자(노란 점)가 그 도선의 전류에 비례하는 빠르기로 움직인다. ↺는 기록을 지우고 처음 설정으로 돌린다.
-// (2026-12-09) 기준선은 체크로 켠다(처음에 꺼 둠). 직렬로 바꾸면 머리 빨간 식과 식 번호를 직렬 식 (27.1.7)로 바꾸고 "가장 작은 R_j" 점선은 뺀다.
+// (2026-12-09) 기준선은 체크로 켠다(처음에 꺼 둠). 머리 빨간 식은 이론 쪽과 같은 (27.2.7)로 늘 둔다(사용자 지시). 직렬이면 "가장 작은 R_j" 점선은 뺀다.
 import { network } from './circuit.js';
 import { tex } from '../../core/simkit.js';
-import katex from '../../vendor/katex/katex.mjs';
 import { stage, clock } from '../../core/simshell.js';
 import { paints, scaleOf, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
 import { num, numTxt, upTo, halo, italic, lcd, recPlot, legend, readoutBox, GREEN, BLACK } from './lab.js';
@@ -154,12 +153,8 @@ clock({
   reset() { ph = ph.map(() => 0); for (const key in START) $(key).value = START[key]; $('ref').checked = false; nn = 1; $('add').textContent = '가지 더하기'; recs = []; head(); build(); fill(); drawGraph(); },
 });
 for (const id of IDS) $(id).addEventListener('input', draw);
-// 머리 빨간 식과 식 번호. 병렬이면 (27.2.7), 직렬이면 (27.1.7).
-function head() {
-  const par = mode() === 'parallel';
-  katex.render(par ? '\\textcolor{#840025}{\\dfrac{1}{R_\\text{eq}} = \\sum_{j=1}^{n}\\dfrac{1}{R_j}}' : '\\textcolor{#840025}{R_\\text{eq} = \\sum_{j=1}^{n} R_j}', document.querySelector('.sim-head .eq-tex'), { displayMode: true, throwOnError: true, output: 'html' });
-  $('eqno').textContent = par ? '(27.2.7)' : '(27.1.7)';
-}
+// 머리 빨간 식은 이론 쪽과 같게 바꾸지 않는다.
+function head() {}
 $('mode').addEventListener('change', () => { head(); build(); });
 $('ref').addEventListener('change', drawGraph);
 $('add').addEventListener('click', () => { nn = nn % 4 + 1; $('add').textContent = nn === 4 ? '1개로' : '가지 더하기'; build(); });

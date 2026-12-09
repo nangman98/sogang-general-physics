@@ -97,17 +97,19 @@ function draw() {
 stage($('graphs'), k => {
   const { w, h } = k, T = 54;
   G = { k, P: recPlot(k, { L: 70, T, R: w - 18, B: h - 50, xname: '', yname: `잰 ${italic('B')} (mT)`, id: 'clip29s' }), ends: k.el('g') };
-  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('μ')}<tspan font-size="0.75em" dy="0.3em">0</tspan><tspan dy="-0.3em">${italic('i')}${italic('n')} (29.4.3)</tspan>` }]);
+  const lg1 = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.lg = legend(k, lg1.getBBox().x - 14, T - 32, [{ kind: 'line', color: GREEN, text: `${italic('μ')}<tspan font-size="0.75em" dy="0.3em">0</tspan><tspan dy="-0.3em">${italic('i')}${italic('n')} (29.4.3)</tspan>` }]);   // 식 기준선 범례(체크로 켬)
   drawGraph();
 });
 function drawGraph() {
   if (!G || !S) return;
+  G.lg.style.display = $('ref').checked ? '' : 'none';
   const byN = $('axis').value === 'n', m = meas(), c = { i: I(), n: N(), len: LEN() }, ideal = n => Math.abs(solenoidB(I(), n * 100)) * 1e3;
   const same = d => d.i === c.i && d.len === c.len && (byN || d.n === c.n);
   G.P.xn.innerHTML = byN ? `${italic('n')} (cm⁻¹)` : `측정기 자리 ${italic('x')} (cm)`;
   const xr = byN ? [0, 10] : [Math.floor(S.x0), Math.ceil(S.x1)];
   const top = upTo(Math.max(byN ? ideal(10) : ideal(N()), m.B * 1e3, ...recs.filter(same).map(d => d.B), 0.1) * 1.15);
-  G.P.draw({ xr, yr: [0, top], curves: [{ f: u => (byN ? ideal(u) : ideal(N())), color: GREEN }],
+  G.P.draw({ xr, yr: [0, top], curves: !$('ref').checked ? [] : [{ f: u => (byN ? ideal(u) : ideal(N())), color: GREEN }],
     pts: recs.map(d => ({ x: byN ? d.n : d.x, y: d.B, on: same(d) })), cur: { x: byN ? N() : pr.x, y: m.B * 1e3 } });
   G.ends.replaceChildren();
   if (!byN) for (const e of [-LEN() / 2, LEN() / 2]) G.k.el('line', { x1: G.P.gx(e), x2: G.P.gx(e), y1: G.P.T, y2: G.P.B, stroke: '#000000', 'stroke-dasharray': '3 4', 'stroke-width': 1.2 }, G.ends);
@@ -116,5 +118,6 @@ function drawGraph() {
 $('i').addEventListener('input', () => { drawLines(); draw(); });
 for (const id of ['n', 'len']) $(id).addEventListener('input', () => { drawLines(); draw(); });
 $('axis').addEventListener('change', drawGraph);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => { recs.push({ i: I(), n: N(), len: LEN(), x: pr.x, y: pr.y, B: meas().B * 1e3 }); drawGraph(); });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; pr = { ...PROBE0 }; recs = []; drawLines(); draw(); });
+$('reset').addEventListener('click', () => { $('ref').checked = false; for (const key in START) $(key).value = START[key]; pr = { ...PROBE0 }; recs = []; drawLines(); draw(); });

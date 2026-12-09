@@ -103,7 +103,8 @@ function draw() {
   slab(g, x0, yT - T, L, T);
   for (const x of xs) chargeDot(el, g, x, yT - T / 2, 1, 4.3);
   // 넓이와 간격 글
-  valText(el, x0 + L / 2 + dx / 2, yT - T + dy / 2 + 5, 'A', '', ` = ${Acm()} cm²`, fs + 2, g, 'middle');
+  // 넓이 글은 위 극판 뒤 모서리 위에 둔다(작은 A에서도 극판 모서리와 겹치지 않게).
+  valText(el, x0 + L / 2 + dx, yT - T + dy - 8, 'A', '', ` = ${Acm()} cm²`, fs + 2, g, 'middle');
   const xd = x0 + L + dx + 16;
   el('path', { d: `M${x0 + L + dx + 4},${yT + dy} H${xd + 6} M${x0 + L + dx + 4},${yB + dy} H${xd + 6}`, stroke: '#000000', 'stroke-opacity': 0.5, 'stroke-width': 1, 'stroke-dasharray': '3 3' }, g);
   if (gap > 8) {
@@ -130,7 +131,7 @@ function texts() {
 const AX = {
   A: { x: r => r.A, max: 400, name: `${it('A')} (cm²)`, same: (r, p) => r.d === p.d, f: p => x => 8.85e-12 * x * 1e-4 / (p.d * 1e-3) * 1e12 },
   invd: { x: r => 1 / r.d, max: 2, name: `1/${it('d')} (mm⁻¹)`, same: (r, p) => r.A === p.A, f: p => x => 8.85e-12 * p.A * 1e-4 * x * 1e3 * 1e12 },
-  Ad: { x: r => r.A * 1e-4 / (r.d * 1e-3), max: 80, name: `${it('A')}/${it('d')} (m)`, same: () => true, f: () => x => 8.85e-12 * x * 1e12 },
+  Ad: { x: r => r.A * 1e-4 / (r.d * 1e-3), max: 80, fit: true, name: `${it('A')}/${it('d')} (m)`, same: () => true, f: () => x => 8.85e-12 * x * 1e12 },
 };
 function buildGraph(k) {
   const { el, w, h } = k;
@@ -147,7 +148,9 @@ function buildGraph(k) {
 }
 function drawGraph() {
   if (!G) return;
-  const mode = $('axis').value, X = AX[mode], p = { A: Acm(), d: dmm() }, C = Cmeas();
+  const mode = $('axis').value, p = { A: Acm(), d: dmm() }, C = Cmeas();
+  // A/d 축 끝값은 지금 점과 기록 점이 들어가는 가장 작은 값으로 잡는다(기본 설정 5 m가 원점에 몰리지 않게).
+  const X0 = AX[mode], X = X0.fit ? { ...X0, max: upTo(1.1 * Math.max(5, X0.x(p), ...recs.map(X0.x))) } : X0;
   G.set(0, X.max, 0, upTo(1.1 * Math.max(1, ...recs.map(r => r.C), C === null ? 0 : C * 1e12, X.f(p)(X.max))));
   G.xname.innerHTML = X.name;
   const on = $('ref').checked;
@@ -172,7 +175,7 @@ $('rec').addEventListener('click', () => {
   if (!recs.some(o => o.A === r.A && o.d === r.d)) recs.push(r);
   drawGraph();
 });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; draw(); });
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('axis').value = 'A'; $('ref').checked = false; recs = []; draw(); });
 texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

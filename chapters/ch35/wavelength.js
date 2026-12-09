@@ -2,13 +2,13 @@
 // 학생이 알아내는 것 하나: 굴절률 n인 매질 속 파장은 λ/n (35.1.6)이고, 그래서 같은 길이를 지나도 매질 속 빛은 위상이 더 쌓인다.
 // 장면: 레이저에서 같은 위상으로 나온 두 빛. 위 빛은 굴절률 n, 길이 L인 매질 막대를 지나고 아래 빛은 진공을 지난다. 빛 위 사인 곡선은
 // 전기장의 한 순간 모양이고 진동수는 어디서나 같아서 매질 속에서는 마루 사이가 좁아진다. 두 빛은 렌즈로 모여 점 P에서 만난다
-// (렌즈부터 P까지 두 길은 길이가 같다). P의 광도계는 두 빛의 위상차로 한 주기 동안 (E1 + E2)²의 평균을 구해 밝기(0–1)를 보인다.
+// (렌즈부터 P까지 두 길은 길이가 같다). P의 빛 크기와 밝기는 두 빛의 위상차로 한 주기 동안 (E1 + E2)²의 평균을 구해 정한다.
 // 측정 1: 위 빛 아래 자의 두 표시를 끌어 마루에 맞춘다. 두 표시 사이 길이를 "마루 간격 수" N으로 나눈 값이 잰 파장이다.
 // 두 표시가 모두 막대 안이면 그 파장은 굴절률 n에서, 모두 막대 밖이면 진공(n = 1)에서 잰 것이다.
-// 측정 2: 막대 길이 L(막대 오른쪽 끝 손잡이나 slider)을 바꾸며 P 밝기를 본다.
-// "기록"은 (n, 잰 파장)을 위 그래프에, (L, P 밝기)를 아래 그래프에 찍는다. 위에는 식 λ/n (35.1.6), 아래에는 위상차 N2 − N1 = L(n − 1)/λ (35.1.9)로
-// 구한 밝기 cos²(π(N2 − N1))을 겹친다. 시간은 fs 단위이고 빛은 c = 0.3 µm/fs로 간다(1× 배속에서 화면 1 s가 1 fs). ↺는 시간과 기록을 지운다.
-import { mediumWavelength, waveDiff, pairBrightness, meetBrightness, C } from './light.js';
+// 잰 파장이 그 자리 파장에서 자 표시 반 칸 넘게 벗어나 있으면(두 표시 사이 길이로 40 nm) 회색 "맞추기 전"으로 두고 기록을 막는다.
+// "기록"은 (n, 잰 파장)을 그래프에 찍고 체크를 켜면 식 λ/n (35.1.6) 곡선을 겹친다(처음에는 끔). P 밝기 그래프는 2026-12-09에 뺐다.
+// 시간은 fs 단위이고 빛은 c = 0.3 µm/fs로 간다(1× 배속에서 화면 1 s가 1 fs). ↺는 시간과 설정을 처음으로 돌리고 기록을 지운다.
+import { mediumWavelength, meetBrightness, C } from './light.js';
 import { spectral, css, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
@@ -17,7 +17,8 @@ import { panel, legend, dot, it, sb, INK } from './recplot.js';
 const $ = id => document.getElementById(id);
 const lam = () => +$('lam').value / 1000, n = () => +$('n').value, L = () => +$('L').value, NC = () => +$('N').value;   // λ, L은 µm
 const CF = C * 1e-9, L_MAX = 4, BEFORE = 0.7, AFTER = 0.5;   // µm/fs
-let t = 0, S = null, G = null, ptr = [0.25, 1.4], recs = [];   // ptr: 자 두 표시(막대 왼쪽 끝에서 잰 µm)
+const PTR0 = [0.25, 1.6], TOL = 0.04;   // 자 표시 처음 자리(µm), 맞춤 허용(두 표시 사이 길이, µm)
+let t = 0, S = null, G = null, ptr = [...PTR0], recs = [];   // ptr: 자 두 표시(막대 왼쪽 끝에서 잰 µm)
 
 stage($('scene'), k => {
   const { el, w, h } = k;
@@ -35,22 +36,17 @@ stage($('scene'), k => {
     <linearGradient id="w35-lens" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9dbe6"/><stop offset="0.5" stop-color="#eef8fb"/><stop offset="1" stop-color="#b9dbe6"/></linearGradient>
     <linearGradient id="w35-rule" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3d6"/><stop offset="1" stop-color="#e9d9a2"/></linearGradient>
     <linearGradient id="w35-box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b636b"/><stop offset="1" stop-color="#2f343a"/></linearGradient>
-    <linearGradient id="w35-lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>
     <radialGradient id="w35-glow"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.35" stop-color="currentColor" stop-opacity="0.95"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#w35-room)' });
   // 레이저 몸통과 두 출구
   el('rect', { x: 8, y: Y2 - 30 * K, width: xs - 12, height: Y1 - Y2 + 60 * K, rx: 8 * K, fill: 'url(#w35-steel)', stroke: '#33393f', 'stroke-width': 1.5 });
   for (const Y of [Y1, Y2]) { el('rect', { x: xs - 10 * K, y: Y - 9 * K, width: 10 * K, height: 18 * K, fill: '#2b3036' }); el('circle', { cx: xs - 2 * K, cy: Y, r: 4 * K, fill: '#111417' }); }
   const g = { beams: el('g'), slab: el('g') };
-  // 렌즈와 점 P(광도계)
+  // 렌즈와 점 P(받는 판)
   const lh = Ym - Y2 + A + 10 * K, lt = 11 * K;
   el('path', { d: `M${xl},${Ym - lh} Q${xl + 2.2 * lt},${Ym} ${xl},${Ym + lh} Q${xl - 2.2 * lt},${Ym} ${xl},${Ym - lh}Z`, fill: 'url(#w35-lens)', stroke: '#5a6b78', 'stroke-width': 1.5 });
   const glow = el('circle', { cx: xp, cy: Ym, r: 20 * K, fill: 'url(#w35-glow)' });
   el('rect', { x: xp, y: Ym - 26 * K, width: 14 * K, height: 52 * K, rx: 3, fill: 'url(#w35-box)', stroke: '#1f2327' });
-  const lw = 64 * K, lcdY = Ym + 36 * K;
-  el('rect', { x: w - lw - 6, y: lcdY, width: lw, height: 26 * K, rx: 5, fill: 'url(#w35-box)', stroke: '#1f2327' });
-  el('rect', { x: w - lw - 2, y: lcdY + 4, width: lw - 8, height: 26 * K - 8, rx: 3, fill: 'url(#w35-lcd)', stroke: '#1f2327', 'stroke-width': 0.8 });
-  const lcd = el('text', { x: w - 14, y: lcdY + 13 * K + 5 * K, 'text-anchor': 'end', 'font-size': 14 * K, 'font-family': 'ui-monospace, Menlo, Consolas, monospace', fill: INK });
   el('text', { x: xp + 7 * K, y: Ym - 34 * K, 'text-anchor': 'middle', 'font-size': 18 * K, 'font-style': 'italic', 'font-family': 'Times New Roman, serif' }).textContent = 'P';
   // 진공 쪽 이름
   const vac = el('text', { x: xa, y: Y1 - A - 10 * K, 'font-size': 15 * K, fill: '#4a5058' }); vac.textContent = '진공';
@@ -75,7 +71,7 @@ stage($('scene'), k => {
   lab.n.setAttribute('text-anchor', 'start'); lab.L.setAttribute('text-anchor', 'start');
   const brk = el('path', { fill: 'none', stroke: INK, 'stroke-width': 1.3 });
   const grip = el('circle', { r: 8 * K, fill: '#ffffff', stroke: INK, 'stroke-width': 2.5 });
-  S = { k, el, K, w, h, A, hh, Y1, Y2, Ym, xs, xl, xp, xa, Sc, ry, rh, g, glow, wave, lab, brk, grip, mk, lbar, ltxt, lcd };
+  S = { k, el, K, w, h, A, hh, Y1, Y2, Ym, xs, xl, xp, xa, Sc, ry, rh, g, glow, wave, lab, brk, grip, mk, lbar, ltxt };
   draggable($('scene'), grip, k.toSvg, { cursor: 'ew-resize', move(p) {
     const v = Math.max(0.2, Math.min(L_MAX, Math.round((p.x - xa) / Sc / 0.02) * 0.02));
     if (Math.abs(v - L()) > 1e-9) { $('L').value = v; update(); }
@@ -104,7 +100,8 @@ function Pbright() { return meetBrightness(phaseU(S.xl, lam()) - phaseL(S.xl, la
 function measured() {
   const [a, b] = ptr, inA = a >= 0 && a <= L(), inB = b >= 0 && b <= L();
   const nn = inA && inB ? n() : !inA && !inB && (a < 0) === (b < 0) ? 1 : null;
-  return { n: nn, l: Math.abs(b - a) / NC() };
+  const l = Math.abs(b - a) / NC();
+  return { n: nn, l, ok: nn !== null && Math.abs(Math.abs(b - a) - NC() * mediumWavelength(lam(), nn)) <= TOL + 1e-9 };
 }
 
 function slab() {
@@ -131,6 +128,7 @@ function slab() {
   const tw = 80 * K;
   S.k.set(S.ltxt, { x: Math.max(tw / 2, Math.min(S.xl - tw / 2, (xm[0] + xm[1]) / 2)), y: ya + 18 * K });
   S.ltxt.innerHTML = `<tspan font-style="italic" font-family="Times New Roman, serif">ℓ</tspan> = ${Math.round(Math.abs(ptr[1] - ptr[0]) * 1000)} nm`;
+  S.ltxt.setAttribute('fill', measured().ok ? '#840025' : '#8a8a8a');
 }
 
 function draw() {
@@ -143,7 +141,6 @@ function draw() {
   const b = Pbright();
   S.glow.style.color = css(col);
   S.k.set(S.glow, { r: (6 + 22 * b) * K, opacity: 0.08 + 0.92 * b });
-  S.lcd.textContent = b.toFixed(3);
   texts();
 }
 
@@ -151,58 +148,53 @@ function texts() {
   $('lamval').innerHTML = tex(`${$('lam').value}\\ \\mathrm{nm}`);
   $('nval').innerHTML = tex(n().toFixed(2));
   $('Lval').innerHTML = tex(`${sig(L())}\\ \\mathrm{\\mu m}`);
-  if (!S) { $('lnval').innerHTML = tex('\\ell/N'); $('Pval').innerHTML = tex('P'); return; }
-  const m = measured();
-  $('lnval').innerHTML = `자 ${tex(`\\textcolor{#840025}{\\ell/N = ${Math.round(m.l * 1000)}\\ \\mathrm{nm}}`)} ${m.n === null ? '(막대 안팎에 걸침)' : m.n === 1 ? '(진공)' : '(막대 속)'}`;
-  $('Pval').innerHTML = `${tex('P')} 밝기 ${tex(sig(Pbright()))}`;
+  if (!S) { $('lnval').innerHTML = tex('\\ell/N'); $('Pval').innerHTML = ''; return; }
+  const m = measured(), where = m.n === null ? '(막대 안팎에 걸침)' : m.n === 1 ? '(진공)' : '(막대 속)', v = Math.round(m.l * 1000);
+  $('lnval').innerHTML = m.ok ? `자 ${tex(`\\textcolor{#840025}{\\ell/N = ${v}\\ \\mathrm{nm}}`)} ${where}`
+    : `<span class="gray">자 ${tex(`\\ell/N = ${v}\\ \\mathrm{nm}`)} ${where}</span>`;
+  $('Pval').innerHTML = m.ok ? tex(`\\lambda/(\\ell/N) = ${sig(lam() / m.l)}`) : '<span class="gray">표시를 마루에 맞추기 전</span>';
+  $('rec').disabled = !m.ok;
 }
 
 function update() { if (!S) return; slab(); draw(); drawGraphs(); }
 
-// 그래프. 위 칸 λ_n–n, 아래 칸 P 밝기–L
+// 그래프. 가로 n, 세로 잰 파장
 stage($('graphs'), k => {
-  const { el, w, h } = k, L0 = 62, R = w - 18, gap = 84, ph = (h - 48 - 52 - gap) / 2, T1 = 48, B1 = T1 + ph, T2 = B1 + gap, B2 = T2 + ph;
+  const { el, w, h } = k, L0 = 62, R = w - 18, T1 = 70, B1 = h - 56;
   const up = panel(k, { L: L0, T: T1, R, B: B1, id: 'clip35w1', xname: it('n'), yname: `잰 파장 (nm)` });
   up.set(1, 2.5, 0, 700, 0.25, 100);
-  legend(k, R, T1 - 24, [{ mark: 'line', color: COLOR.a, text: `식 ${it('λ')}/${it('n')}` }, { mark: 'ring', color: COLOR.b, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
-  const low = panel(k, { L: L0, T: T2, R, B: B2, id: 'clip35w2', xname: `${it('L')} (µm)`, yname: `${it('P')} 밝기` });
-  low.set(0, 4, 0, 1, 0.5, 0.25);
-  legend(k, R, T2 - 24, [{ mark: 'line', color: COLOR.a, text: `cos²(π(${sb('N', '2')} − ${sb('N', '1')}))` }]);
-  G = { k, up, low };
+  legend(k, R, T1 - 44, [{ mark: 'ring', color: COLOR.b, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
+  G = { k, up };
+  G.refKey = legend(k, R, T1 - 20, [{ mark: 'line', color: COLOR.a, text: `식 ${it('λ')}/${it('n')}` }]);
   G.ref1 = el('path', { fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, up.layer);
-  G.ref2 = el('path', { fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, low.layer);
-  G.p1 = el('g', {}, up.layer); G.p2 = el('g', {}, low.layer);
+  G.p1 = el('g', {}, up.layer);
   G.c1 = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, up.layer);
-  G.c2 = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, low.layer);
   drawGraphs();
 });
 
 function drawGraphs() {
   if (!G || !S) return;
-  const { k, up, low } = G, l = lam(), nn = n(), m = measured();
+  const { k, up } = G, l = lam(), m = measured(), on = $('ref').checked;
+  G.ref1.style.display = G.refKey.style.display = on ? '' : 'none';
   G.ref1.setAttribute('d', up.path(x => mediumWavelength(l * 1000, x), 1, 2.5, 120));
-  G.ref2.setAttribute('d', low.path(x => pairBrightness(waveDiff(x, l, 1, nn)), 0, 4, 600));
-  G.p1.replaceChildren(); G.p2.replaceChildren();
-  for (const r of recs) {
-    if (r.top) dot(k, up, r.top.n, r.top.ln, r.lam === l, INK, G.p1);
-    dot(k, low, r.L, r.I, r.lam === l && r.n === nn, INK, G.p2);
-  }
+  G.p1.replaceChildren();
+  for (const r of recs) dot(k, up, r.n, r.ln, r.lam === l, INK, G.p1);
   G.c1.style.display = m.n === null ? 'none' : '';
   if (m.n !== null) k.set(G.c1, { cx: up.gx(m.n), cy: up.gy(m.l * 1000) });
-  k.set(G.c2, { cx: low.gx(L()), cy: low.gy(Pbright()) });
 }
 
-clock({ step(dt) { t += dt; draw(); drawGraphs(); return true; }, reset() {
-  for (const [id, v] of [['lam', 550], ['n', 1.5], ['L', 2], ['N', 3]]) $(id).value = v;
-  t = 0; recs = []; ptr = [0.25, 1.4]; update();
+clock({ step(dt) { t += dt; draw(); return true; }, reset() {
+  for (const [id, v] of [['lam', 550], ['n', 1.5], ['L', 2], ['N', 3], ['speed', '1']]) $(id).value = v;
+  $('ref').checked = false; t = 0; recs = []; ptr = [...PTR0]; update();
 } });
 for (const id of ['lam', 'n', 'L']) $(id).addEventListener('input', update);
 $('N').addEventListener('change', update);
+$('ref').addEventListener('change', drawGraphs);
 $('rec').addEventListener('click', () => {
   const m = measured(), l = lam();
-  const top = m.n !== null && m.l > 0.02 ? { n: m.n, ln: m.l * 1000 } : null;
-  if (top && recs.some(r => r.top && r.lam === l && r.top.n === top.n && Math.abs(r.top.ln - top.ln) < 1e-6)) recs.forEach(r => { if (r.top && r.lam === l && r.top.n === top.n && Math.abs(r.top.ln - top.ln) < 1e-6) r.top = null; });
-  recs.push({ top, L: L(), I: Pbright(), n: n(), lam: l });
+  if (!m.ok) return;
+  recs = recs.filter(r => !(r.lam === l && r.n === m.n && Math.abs(r.ln - m.l * 1000) < 1e-6));
+  recs.push({ n: m.n, ln: m.l * 1000, lam: l });
   if (recs.length > 40) recs.shift();
   drawGraphs();
 });

@@ -4,7 +4,7 @@
 // 점은 무작위로 움직이며(그림의 무작위 빠르기는 실제보다 훨씬 느리다) 유동 속도 v_d로 떠밀린다. 양전하는 E 방향, 전자는 반대 방향이다.
 // 가운데 단면의 계수기는 단면을 지난 점을 센다(오른쪽으로 지난 양전하와 왼쪽으로 지난 전자를 +로 센다). 초시계는 실제 시간 Δt이고
 // 화면 1초가 실제 20초다. 읽기 칸은 Δt, 계수기 값으로 구한 i = Δq/Δt (26.1.1), J = i/A다(빨간 식과 견줌).
-// "기록"은 (A, v_d, i)를 그래프에 찍는다. 가로축은 A나 v_d이고 기준선은 i = neAv_d다. A 축은 v_d가 지금과 같은 점, v_d 축은 A가 같은 점을 채운다.
+// "기록"은 (A, v_d, i)를 그래프에 찍는다. 가로축은 A나 v_d이고 기준선 i = neAv_d는 체크로 켠다(처음에 꺼 둠). A 축은 v_d가 지금과 같은 점, v_d 축은 A가 같은 점을 채운다.
 // 설정을 바꾸면 계수기와 초시계를 0으로 돌린다. ↺는 기록도 지운다. 충돌은 그리지 않는다(26-3 옴의 법칙 쪽에서 다룬다).
 import { N_CU, DOT_Q, currentDensity, current, carrierBox, stepCarriers, sig, sigText } from './current.js';
 import { COLOR, tex } from '../../core/simkit.js';
@@ -12,12 +12,21 @@ import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 
-const LSEG = 6e-3, U_RAND = 3e-4, TAU_RAND = 6, TS = 20;   // m, m/s, s(실제), 실제 s / 화면 s
+const LSEG = 6e-3, U_RAND = 1.5e-4, TAU_RAND = 1.5, TS = 20;   // m, m/s, s(실제), 실제 s / 화면 s
 const START = { vd: 4, A: 4, carrier: '1' };
 const $ = id => document.getElementById(id);
 const vd = () => Number($('vd').value) * 1e-5, Amm = () => Number($('A').value), A = () => Amm() * 1e-6, sgn = () => Number($('carrier').value);
 let S = null, G = null, box = null, N = 0, t = 0, recs = [];
 const iMeas = () => (t > 0 ? N * DOT_Q / t : null);
+// 잰 i의 흔들림(2026-12-09). 무작위 운동으로 단면을 오가는 점 수의 흔들림(확산 계수 u²τ/2)과 점이 띄엄띄엄 놓인 데서 오는 흔들림을
+// 더한 σ_N으로 σ_i = σ_N·(점 하나 전하)/Δt를 어림한다. σ_i가 잰 i의 3 % 이하이거나 0.05 A 이하가 되어야 "기록"이 켜진다.
+// (교재 식 값은 쓰지 않는다. 기본 설정에서 1×로 약 30 s, 4×로 약 8 s 재면 켜진다.)
+const steady = () => {
+  if (!(t >= 10)) return false;
+  const n = box.P.length, D = U_RAND * U_RAND * TAU_RAND / 2;
+  const sN = Math.sqrt(n * 2 * D * t / LSEG ** 2 + Math.min(Math.abs(N), n) + 1), sI = sN * DOT_Q / t;
+  return sN <= 0.03 * Math.abs(N) || sI <= 0.05;
+};
 
 function fresh() { box = carrierBox({ A: A(), L: LSEG, u: U_RAND, tau: TAU_RAND }); N = 0; t = 0; }
 
@@ -107,7 +116,9 @@ function texts() {
   $('Nread').innerHTML = tex(i === null ? '\\textcolor{#840025}{J = i/A = \\text{—}}' : `\\textcolor{#840025}{J = i/A = ${sig(i / A())}\\ \\mathrm{A/m^2}}`);
   $('vdval').innerHTML = tex(`${sig(vd())}\\ \\mathrm{m/s}`);
   $('Aval').innerHTML = tex(`${sig(Amm())}\\ \\mathrm{mm^2}`);
-  $('rec').disabled = !(t >= 10);
+  const ok = steady();
+  $('rec').disabled = !ok;
+  $('why').textContent = ok ? '' : t > 0 ? '더 오래 재야 i가 안정됨' : '▶로 재기 시작';
 }
 
 // 기록 그래프. 세로 i (A), 가로 A (mm²) 또는 v_d (10⁻⁵ m/s)
@@ -123,8 +134,9 @@ function buildGraph(k) {
   legendRow(k, [
     ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
     ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
-    [`${it('i')} = ${it('neAv', '1em')}${subs('d')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
   ], { x: w - 22, y: 30, g: el('g') });
+  G.refKey = el('g');
+  legendRow(k, [[`${it('i')} = ${it('neAv', '1em')}${subs('d')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 150, y: 30, g: G.refKey });
   drawGraph();
 }
 function drawGraph() {
@@ -132,7 +144,9 @@ function drawGraph() {
   const X = AX[$('axis').value], p = { A: Amm(), vd: Number($('vd').value) }, i = iMeas();
   G.set(0, X.max, 0, upTo(1.1 * Math.max(0.1, ...recs.map(r => r.i), i ?? 0, X.f(p)(X.max))));
   G.xname.innerHTML = X.name;
-  G.curve(G.ref, X.f(p), 0, X.max, 2);
+  const on = $('ref').checked;
+  G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
+  if (on) G.curve(G.ref, X.f(p), 0, X.max, 2);
   G.pts.replaceChildren();
   for (const r of recs) { const m = X.same(r, p); G.dot(X.x(r), r.i, { fill: m ? INK : null, op: m ? 1 : 0.55 }); }
   G.cur.style.display = i === null ? 'none' : '';
@@ -147,16 +161,17 @@ const ck = clock({
     draw();
     return true;
   },
-  reset() { for (const key in START) $(key).value = START[key]; recs = []; fresh(); if (S) build(); draw(); },
+  reset() { for (const key in START) $(key).value = START[key]; $('axis').value = 'A'; $('ref').checked = false; recs = []; fresh(); if (S) build(); draw(); },
 });
 const changed = rebuild => { fresh(); if (S && rebuild) build(); draw(); };
 $('A').addEventListener('input', () => changed(true));
 $('vd').addEventListener('input', () => { N = 0; t = 0; draw(); });
 $('carrier').addEventListener('change', () => { N = 0; t = 0; draw(); });
 $('axis').addEventListener('change', drawGraph);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const i = iMeas();
-  if (i === null) return;
+  if (i === null || !steady()) return;
   recs.push({ A: Amm(), vd: Number($('vd').value), i });
   drawGraph();
 });

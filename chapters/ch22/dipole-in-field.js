@@ -236,7 +236,7 @@ function texts() {
   $('Eval').innerHTML = tex(`${num(val('E') * 1e4)}\\ \\mathrm{N/C}`);
   $('pval').innerHTML = tex(`${num(val('p') * 1e-30)}\\ \\mathrm{C\\cdot m}`);
   $('thread').innerHTML = tex(`\\theta = {${num(th * 180 / Math.PI)}}^\\circ`);
-  $('tauread').innerHTML = tex(`\\textcolor{#840025}{\\tau = ${num(Math.abs(tauZ()))}\\ \\mathrm{N\\cdot m}}`) + ` ${Math.abs(tauZ()) < 1e-40 ? '' : tauZ() > 0 ? '반시계' : '시계'}`;
+  $('tauread').innerHTML = tex(`\\textcolor{#840025}{\\tau = ${num(Math.abs(tauZ()))}\\ \\mathrm{N\\cdot m}}`) + ` ${Math.abs(tauZ()) < 1e-40 ? '' : tauZ() > 0 ? '반시계 방향' : '시계 방향'}`;
   $('Uread').innerHTML = tex(`U = -pE\\cos\\theta = ${num(clean(energyU(val('p') * 1e-30, val('E') * 1e4, th)))}\\ \\mathrm{J}`);
   $('Uread').style.display = $('ucurve').checked ? '' : 'none';
 }

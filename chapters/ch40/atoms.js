@@ -10,6 +10,11 @@ export const K_B = 8.62e-5;        // 볼츠만 상수 k (eV/K)
 export const spinMuZ = ms => -2 * ms * MU_B;
 // 40.2.3 F_z = μ_z dB/dz. dBdz는 T/m.
 export const sgForce = (muZ, dBdz) => muZ * dBdz;
+// 은 원자(교재 예제의 값 M = 1.8×10⁻²⁵ kg, v = 750 m/s)가 길이 w인 자석 속에서 F_z로 고르게 가속되어 휜 거리 F w²/(2Mv²)와
+// 자석을 나온 뒤 거리 D를 곧게 가서 유리판에 닿은 자리 z = F w²/(2Mv²) · (1 + 2D/w). F는 N, 길이는 m, 결과는 m.
+export const AG = { M: 1.8e-25, v: 750, w: 0.035, D: 0.035 };
+export const sgExit = (F, a = AG) => F * a.w * a.w / (2 * a.M * a.v * a.v);
+export const sgPlate = (F, a = AG) => sgExit(F, a) * (1 + 2 * a.D / a.w);
 
 // 40.6.1 차단 파장 λ_min = hc/K_0. K0는 keV, 결과는 m.
 export const lambdaMin = K0 => H * C / (K0 * 1e3 * EV);

@@ -6,8 +6,9 @@
 // 측정: 상 찾는 도구를 광학대 따라 끈다. 렌즈 뒤에서는 스크린(광선이 닿은 점), 물체 쪽에서는 핀(연장선이 지나는 점)이다.
 // 점이 한 점으로 모이는 자리(흐림 폭이 가장 작은 자리)에서 i를 읽고(렌즈 뒤 +, 물체 쪽 −) "기록"으로 (1/p, 1/i)를 찍는다.
 // 같은 렌즈의 기록이 둘 이상이면 기울기 −1 직선을 맞춰 절편 1/f와 f를 적는다. 미지 렌즈는 f를 숨기고 식 직선도 숨긴다.
+// 도구가 상 자리에서 1 cm 넘게 벗어나 있으면 i를 회색 "맞추기 전"으로 두고 기록을 막는다(2026-12-09).
 // 촛불을 끌면 p, 초점을 끌면 |f|가 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
-import { lensFocal, lensRays, heightsAt, spreadAt, bestFocus, sig } from './optics.js';
+import { lensFocal, imageDistance, lensRays, heightsAt, spreadAt, bestFocus, sig } from './optics.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, candle, bench, ray, toEdge, sym, place, cardBox, benchBoxes, dragHub, finder } from './scenery.js';
@@ -99,13 +100,22 @@ function setVal(id, v) {
   if (v !== +e.value) { e.value = v; draw(); }
 }
 
+function fitted() {
+  const i = imageDistance(p(), f());
+  return Number.isFinite(i) && Math.abs(xt - i) <= 1 + 1e-9;
+}
+
 function readout() {
   $('pval').innerHTML = tex(`${p()}\\ \\mathrm{cm}`);
   $('fa').disabled = unknown();
   $('faval').innerHTML = unknown() ? tex('?') : tex(`${fa()}\\ \\mathrm{cm}`);
   $('pread').innerHTML = tex(`p = ${p()}\\ \\mathrm{cm}`);
-  $('iread').innerHTML = `${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(xt)}\\ \\mathrm{cm}}`)}`;
-  $('wread').innerHTML = `흐림 폭 ${tex(`${Number.isFinite(S.spread) ? sig(S.spread) : '—'}\\ \\mathrm{cm}`)}`;
+  // 도구가 상 자리에서 1 cm(광학대 눈금 한 칸) 안이면 맞춘 것으로 본다. 맞추기 전에는 i를 회색으로 두고 기록을 막는다.
+  const ok = fitted();
+  $('iread').innerHTML = ok ? `${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(xt)}\\ \\mathrm{cm}}`)}`
+    : `<span class="gray">${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`i = ${sig(xt)}\\ \\mathrm{cm}`)} 상에 맞추기 전</span>`;
+  $('rec').disabled = !ok;
+  $('wread').innerHTML = Number.isFinite(S.spread) ? `흐림 폭 ${tex(`${sig(S.spread)}\\ \\mathrm{cm}`)}` : '흐림 폭 없음';
 }
 
 // 그래프. 가로 1/p 0–0.2 cm⁻¹, 세로 1/i −0.2…0.2 cm⁻¹
@@ -153,11 +163,12 @@ dragHub($('scene'), () => S.k.toSvg, {
 for (const id of ['kind', 'p', 'fa', 'block']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
 $('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
+  if (!fitted()) return;
   recs.push({ p: p(), i: xt, key: `${kind()}|${unknown() ? '' : fa()}` });
   if (recs.length > 40) recs.shift();
   drawGraph();
 });
 $('reset').addEventListener('click', () => {
   for (const id of ['kind', 'p', 'fa']) $(id).value = START[id];
-  $('block').checked = false; $('ref').checked = true; xt = START.xt; recs = []; draw();
+  $('block').checked = false; $('ref').checked = false; xt = START.xt; recs = []; draw();
 });

@@ -8,6 +8,7 @@
 // 끌 수 있는 자로 궤적의 지름을 잴 수 있다. "기록"은 한 바퀴를 마친 뒤에만 되고, 그 바퀴의 궤적 가로 폭의 절반(잰 r)과 잰 T를
 // (v, r), (v, T) 두 그래프에 찍는다. 기준선은 r = mv/|q|B (28.4.3)와 T = 2πm/|q|B (28.4.4)다. 같은 입자와 B인 점은 채운다.
 // v, B, 입자를 바꾸면 입자를 다시 들여보낸다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// (2026-12-09) 반지름이 영역 반 변보다 커서 입자가 한 바퀴를 못 돌고 나가면 기록 단추 옆에 그 이유를 적는다. 기준선은 체크로 켠다(처음에 꺼 둠).
 import { PARTICLES, borisStep, circulate } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
@@ -22,7 +23,7 @@ let S = null, G = null, run = null, recs = [], ruler = null;   // run: 지금 �
 // 입자를 다시 들여보낸다. 물리 좌표(m)는 영역 가운데가 원점이고 y가 위다.
 function launch() {
   const Lr = SIDE[kind()], sg = Math.sign(P().q), y0 = -sg * 0.47 * Lr;
-  run = { x: [0, y0, 0], v: [v(), 0, 0], y0, t: 0, trail: [[0, y0]], lastCross: 0, T: null, r: null, xmin: 0, xmax: 0, laps: 0, out: false };
+  run = { x: [0, y0, 0], v: [v(), 0, 0], y0, t: 0, trail: [[0, y0]], lastCross: 0, T: null, r: null, xmin: 0, xmax: 0, laps: 0, out: false, left: false };
 }
 const Tref = () => 2 * Math.PI * P().m / (Math.abs(P().q) * 0.5);   // B = 0.5 T일 때 한 바퀴(화면 3 s)
 
@@ -43,6 +44,7 @@ function advance(dtScreen) {
       run.xmin = run.xmax = 0; run.trail = [[0, run.y0]];
     }
     run.x = x1; run.v = v1; run.t += dt;
+    if (run.laps === 0 && (Math.abs(x1[0]) > h || Math.abs(x1[1]) > h) && Math.abs(x1[1] - run.y0) > 1e-3 * Lr) run.left = true;   // 들어온 뒤 영역 밖으로 나감(곧게 가므로 돌아오지 않는다)
     run.xmin = Math.min(run.xmin, x1[0]); run.xmax = Math.max(run.xmax, x1[0]);
     if (Math.abs(x1[0]) > 1.6 * h || Math.abs(x1[1]) > 1.6 * h) run.out = true;
     const last = run.trail[run.trail.length - 1];
@@ -56,7 +58,12 @@ stage($('scene'), k => {
   el('defs').innerHTML = `<radialGradient id="pole28c" cx="0.45" cy="0.4" r="0.8"><stop offset="0" stop-color="#eef0f3"/><stop offset="1" stop-color="#c9ced4"/></radialGradient>
     <linearGradient id="rule28c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.92"/><stop offset="1" stop-color="#f1dc9a" stop-opacity="0.92"/></linearGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: '#e9ecf1' });
-  const side = Math.min(h - 90 * q, 0.66 * w), cx = Math.max(rb.x + rb.width + side / 2 + 8, w - side / 2 - 30 * q), cy = 14 + side / 2;
+  // 자기장 영역은 읽기 칸 오른쪽에 둔다(읽기 칸 폭은 CSS로 고정해 값이 길어져도 영역을 덮지 않는다). 자리가 모자라면 읽기 칸 아래에 둔다.
+  const right = rb.x + rb.width, room = w - right - 40 * q;
+  let side, cx, cy;
+  if (room >= 0.55 * (h - 90 * q)) { side = Math.min(h - 90 * q, room); cx = Math.min(w - side / 2 - 20 * q, right + 14 * q + side / 2 + Math.max(0, room - side) / 2); cy = 14 + side / 2 + Math.max(0, h - 90 * q - side) / 2; }
+  else { const top = rb.y + rb.height + 26 * q; side = Math.max(60, Math.min(h - top - 70 * q, w - 60 * q)); cx = w / 2; cy = top + side / 2; }
+  const below = room < 0.55 * (h - 90 * q);   // 읽기 칸 아래에 둔 배치면 영역 한 변 글은 영역 위 왼쪽에 쓴다
   // 자석 극면(자기장 영역)과 그림자
   el('rect', { x: cx - side / 2 + 5, y: cy - side / 2 + 6, width: side, height: side, rx: 6, fill: '#000000', 'fill-opacity': 0.12 });
   el('rect', { x: cx - side / 2, y: cy - side / 2, width: side, height: side, rx: 6, fill: 'url(#pole28c)', stroke: '#5f6870', 'stroke-width': 1.4 });
@@ -67,7 +74,7 @@ stage($('scene'), k => {
   }
   const lb = el('text', { x: cx + side / 2 - 8, y: cy - side / 2 + 22 * q, 'text-anchor': 'end', 'font-size': 20 * q, 'font-weight': 700, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: BFLD });
   lb.textContent = 'B';
-  const sz = el('text', { x: cx - side / 2 - 10, y: cy + side / 2, 'text-anchor': 'end', 'font-size': 12 * q, fill: '#444444' });
+  const sz = el('text', below ? { x: cx - side / 2, y: cy - side / 2 - 8, 'font-size': 12 * q, fill: '#444444' } : { x: cx - side / 2 - 10, y: cy + side / 2, 'text-anchor': 'end', 'font-size': 12 * q, fill: '#444444' });
   S = { k, el, K, q, cx, cy, side, sz, trail: el('polyline', { fill: 'none', stroke: '#000000', 'stroke-width': 2, 'stroke-opacity': 0.6, 'stroke-linejoin': 'round' }), dot: particle(el), vA: bigArrow(k, VEL, { bw: 5 * q, hl: 12 * q, hw: 15 * q }) };
   // 끌 수 있는 자(가로). 눈금은 cm(양성자)나 0.01 mm(전자)
   S.rul = el('g');
@@ -103,8 +110,8 @@ stage($('graphs'), k => {
   G = { k,
     r: recPlot(k, { L: 76, T: 44, R: w - 18, B: mid - 44, xname: xn, yname: `잰 ${italic('r')} (m)`, id: 'clip28r' }),
     T: recPlot(k, { L: 76, T: mid + 50, R: w - 18, B: h - 46, xname: xn, yname: `잰 ${italic('T')} (s)`, id: 'clip28T' }) };
-  legend(k, w - 18, 20, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: '식 (28.4.3)' }]);
-  legend(k, w - 18, mid + 22, [{ kind: 'line', color: GREEN, text: '식 (28.4.4)' }]);
+  legend(k, w - 18, 20, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = [legend(k, w - 148, 20, [{ kind: 'line', color: GREEN, text: '식 (28.4.3)' }]), legend(k, w - 18, mid + 22, [{ kind: 'line', color: GREEN, text: '식 (28.4.4)' }])];
   drawGraph();
 });
 
@@ -114,10 +121,11 @@ function drawGraph() {
   const rTop = upTo(Math.max(Math.min(c0.r, SIDE[kind()] * 0.6), ...recs.filter(same).map(c => c.r)) * 1.1);
   const T0 = 2 * Math.PI * m / (Math.abs(q) * (B() || 1e-9));
   const tTop = upTo(Math.max(T0, ...recs.filter(same).map(c => c.T)) * 1.6);
-  const done = run.T !== null;
-  G.r.draw({ xr: [0, 10], yr: [0, rTop], curves: [{ f: x => m * x * 1e6 / (Math.abs(q) * B()), color: GREEN }],
+  const done = run.T !== null, on = $('ref').checked;
+  for (const g of G.refKey) g.style.display = on ? '' : 'none';
+  G.r.draw({ xr: [0, 10], yr: [0, rTop], curves: on ? [{ f: x => m * x * 1e6 / (Math.abs(q) * B()), color: GREEN }] : [],
     pts: recs.map(c => ({ x: c.v / 1e6, y: c.r, on: same(c) })), cur: done ? { x: v() / 1e6, y: run.r } : null });
-  G.T.draw({ xr: [0, 10], yr: [0, tTop], curves: [{ f: () => T0, color: GREEN }],
+  G.T.draw({ xr: [0, 10], yr: [0, tTop], curves: on ? [{ f: () => T0, color: GREEN }] : [],
     pts: recs.map(c => ({ x: c.v / 1e6, y: c.T, on: same(c) })), cur: done ? { x: v() / 1e6, y: run.T } : null });
 }
 
@@ -127,6 +135,7 @@ function fill() {
   $('vv').innerHTML = tex(`${num(v())}\\ \\mathrm{m/s}`);
   $('Bv').innerHTML = tex(`${num(B())}\\ \\mathrm{T}`);
   $('rec').disabled = run.T === null;
+  $('why').textContent = run.T !== null ? '' : run.left ? '입자가 자기장 영역을 벗어나 한 바퀴를 못 돎' : run.t > 0 ? '한 바퀴를 돌아야 기록됨' : '';
 }
 
 function draw() {
@@ -144,10 +153,11 @@ function draw() {
 
 clock({
   step(dt) { if (v() > 0) advance(dt); draw(); return true; },
-  reset() { for (const id in START) $(id).value = START[id]; recs = []; ruler = [-0.42, -0.52]; launch(); drawRuler(); draw(); },
+  reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; ruler = [-0.42, -0.52]; launch(); drawRuler(); draw(); },
 });
 for (const id of ['v', 'B']) $(id).addEventListener('input', () => { launch(); draw(); });
 $('kind').addEventListener('change', () => { launch(); drawRuler(); draw(); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   if (run.T === null) return;
   const c = { kind: kind(), B: B(), v: v(), r: run.r, T: run.T };

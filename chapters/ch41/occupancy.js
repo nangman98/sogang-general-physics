@@ -222,7 +222,7 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { fresh(); rec = []; draw(); } });
+clock({ step, reset() { $('T').value = 1000; $('ref').checked = false; fresh(); rec = []; legend(); draw(); } });
 $('T').addEventListener('input', () => { restartAvg(); draw(); });
 $('ref').addEventListener('change', () => { legend(); draw(); });
 $('rec').addEventListener('click', () => {

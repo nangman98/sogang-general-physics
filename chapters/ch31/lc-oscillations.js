@@ -1,22 +1,24 @@
 // 31장 "LC 진동" 시뮬레이션(공용 틀 core/simshell.js, 2026-12-08 고침). 학생이 알아내는 것 하나
 //   "LC 회로의 진동 주기는 √(LC)에 비례한다(T = 2π√(LC), ω = 1/√(LC))."
-// 전하 Q = 100 μC로 충전한 축전기를 t = 0에 인덕터(와 저항)에 이은 회로다. 전하와 전류는 고리 규칙 L di/dt + Ri + q/C = 0을
+// 전하 Q = 100 μC로 충전한 축전기를 t = 0에 인덕터에 이은 회로다(저항 0). 전하와 전류는 고리 규칙 L di/dt + q/C = 0을
 // 주기의 1/400 간격으로 풀어서 생긴다(ac.js rlcRun). 식 31.1.12의 값을 그리지 않는다.
-// 왼쪽 장면은 인덕터 L(속의 자기장 화살표와 둘레 자기장선), 평행판 축전기 C(판의 전하와 판 사이 전기장선), 저항 R(0보다 클 때만),
+// 왼쪽 장면은 인덕터 L(속의 자기장 화살표와 둘레 자기장선), 평행판 축전기 C(판의 전하와 판 사이 전기장선),
 // 위 도선 위의 전류 i 화살표, 오른쪽 끝의 전기 에너지 U_E와 자기 에너지 U_B 막대(점선은 처음 에너지 Q²/2C)다.
 // 오른쪽 위는 q-t 그래프이고 창 폭(약 세 주기)을 다 쓰면 다음 창으로 넘긴다. 진동은 멈추지 않는다.
 // 그래프 위 측정 커서 둘(아래 손잡이)을 끌어 놓으면 가까운 마루에 붙고 두 커서 사이 Δt를 읽는다.
-// "기록"은 (√(LC), Δt)를 오른쪽 아래 그래프에 찍고 T = 2π√(LC) 직선을 겹친다. R은 감쇠를 보이는 데만 쓴다. ↺는 기록도 지운다.
-// L, C, R을 바꾸면 t = 0부터 다시 한다. 실제 주기가 수 ms라 배속은 1/10000×–1/300×이다.
+// 두 커서가 이웃한 두 마루에 붙어 있을 때만 Δt와 2π/Δt를 진한 빨강으로 보이고 "기록"을 켠다. 그 전에는 값을 회색으로 두고 이유를 적는다(2026-12-09).
+// "기록"은 (√(LC), Δt)를 오른쪽 아래 그래프에 찍는다. T = 2π√(LC) 직선은 체크로 켜며 처음에는 꺼 둔다. 감쇠를 보이던 R slider는 뺐다.
+// ↺는 L, C를 처음 값으로 돌리고 기록도 지운다. L, C를 바꾸면 t = 0부터 다시 한다. 실제 주기가 수 ms라 배속은 1/10000×–1/300×이다.
 import { rlcRun, peaks } from './ac.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { paints, wire, inductor, capacitorPlates, resistor, sym, sub, halo, num, numText, scope, niceUp, clamp, EFLD, BFLD, CUR, it } from './scenery.js';
+import { paints, wire, inductor, capacitorPlates, sym, sub, halo, num, numText, scope, niceUp, clamp, EFLD, BFLD, CUR, it } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
 
 const Q = 100e-6, RED = '#840025', INK = '#1a1a1a', ORANGE = '#D55E00';
 const $ = id => document.getElementById(id);
-const par = () => ({ L: +$('L').value * 1e-3, C: +$('C').value * 1e-6, R: +$('R').value });
+const par = () => ({ L: +$('L').value * 1e-3, C: +$('C').value * 1e-6, R: 0 });
+const START = { L: '10', C: '10' };
 let t = 0, st = { q: Q, i: 0 }, hist = [{ t: 0, q: Q, i: 0 }], S = null, G = null, GK = null, recs = [], cur = [0, 0];
 
 const period = p => 2 * Math.PI * Math.sqrt(p.L * p.C);
@@ -56,10 +58,6 @@ stage($('scene'), k => {
   capacitorPlates(el, X2, YM, cw, gap, K);
   S.qs = el('g');
   sym(el, 'C', { x: X2 + cw / 2 + 18 * K, y: YM + 7, 'font-size': 21 * q, fill: '#1a1a1a' });
-  // 저항(R > 0일 때만)
-  S.res = el('g');
-  resistor(el, (X1 + X2) / 2, YB, 76 * K, K, false, S.res);
-  sym(el, 'R', { x: (X1 + X2) / 2, y: YB + 30 * K, 'font-size': 19 * q, fill: '#1a1a1a', 'text-anchor': 'middle' }, S.res);
   // 전류 화살표(위 도선 위)
   S.Iarrow = bigArrow(k, CUR, { bw: 7 * K, hl: 15 * K, hw: 19 * K });
   S.Il = halo(sym(el, 'i', { 'font-size': 21 * q, fill: CUR, 'text-anchor': 'middle' }));
@@ -102,7 +100,8 @@ stage($('graphs'), k => {
   GK.P = recPanel(k, { L: G.L, T: T2, R: G.R, B: B2, xname: `√(${it('LC')}) (ms)`, yname: `잰 Δ${it('t')} (ms)` });
   GK.line = k.el('polyline', { fill: 'none', stroke: RED, 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
   GK.now = k.el('circle', { r: 7, fill: 'none', stroke: ORANGE, 'stroke-width': 2.6 });
-  legend(k, G.L + 10, T2 + 8, [{ color: RED, dash: '7 5', text: `${it('T')} = 2π√(${it('LC')}) (31.1.4)` }, { dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: ORANGE, text: '지금 커서' }]);
+  legend(k, G.L + 10, T2 + 8, [{ dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: ORANGE, text: '지금 커서' }]);
+  GK.lg = legend(k, G.L + 10, T2 + 60, [{ color: RED, dash: '7 5', text: `${it('T')} = 2π√(${it('LC')}) (31.1.4)` }]);
   ranges(); draw();
 });
 
@@ -128,14 +127,24 @@ function drawCursors() {
   GK.k.set(GK.dt, { x: (a + b) / 2, y: y - 6 });
   drawRec();
 }
+// 커서 j가 이미 지나온 마루(t = 0의 처음 마루 포함)에 붙어 있는지
+function peakList() { if (!G) return []; const pk = peaks(hist.filter(h => h.t >= G.t0 - 1e-12)); if (hist[0].t === 0 && G.t0 === 0) pk.unshift(0); return pk; }
+// 맞춤 상태. 두 커서가 마루에 붙고 그 사이에 다른 마루가 없으면 ''. 아니면 이유
+function fit() {
+  const pk = peakList(), tol = 1e-3 * (G?.win ?? 1), on = u => pk.some(p => Math.abs(p - u) < tol);
+  if (!on(cur[0]) || !on(cur[1]) || Math.abs(cur[1] - cur[0]) < tol) return '커서를 마루에 맞추기 전';
+  const a = Math.min(...cur), b = Math.max(...cur);
+  return pk.some(p => p > a + tol && p < b - tol) ? '이웃한 두 마루에 놓기' : '';
+}
 function drawRec() {
   if (!GK?.P) return;
   const P = GK.P, p = par(), same = r => r.L === p.L && r.C === p.C && r.R === p.R;
   P.set(1.5, 10);
   P.curve(GK.line, x => 2 * Math.PI * x, 2);
+  for (const e of [GK.line, GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
   P.dots(recs.map(r => ({ x: r.x, y: r.y, fill: same(r) ? INK : '#ffffff', stroke: INK })));
   const dt = Math.abs(cur[1] - cur[0]) * 1e3;
-  GK.now.style.display = dt > 0 ? '' : 'none';
+  GK.now.style.display = dt > 0 && !fit() ? '' : 'none';
   GK.k.set(GK.now, { cx: P.gx(sqLC() * 1e3), cy: Math.max(P.T, P.gy(dt)) });
 }
 
@@ -173,8 +182,6 @@ function draw() {
     el('line', { x1: xx, y1, x2: xx, y2, stroke: EFLD, 'stroke-width': 2 }, S.ef);
     el('path', { d: `M${xx},${YM + dir * 7 * K} l${-4 * K},${-dir * 8 * K} h${8 * K} z`, fill: EFLD }, S.ef);
   }
-  // 저항
-  S.res.style.display = p.R > 0 ? '' : 'none';
   // 전류 화살표. 위 도선 위쪽에 가운데를 두고 길이는 |i|/ωQ에 비례
   const xm = (X1 + X2) / 2, ay = YT - 22 * K, al = 0.42 * (X2 - X1) * fi;
   S.Iarrow.set(xm - al / 2, ay, xm + al / 2, ay);
@@ -190,14 +197,14 @@ function draw() {
   texts();
 }
 function texts() {
-  const dt = Math.abs(cur[1] - cur[0]);
+  const dt = Math.abs(cur[1] - cur[0]), why = G ? fit() : '...', col = why ? '#8a8a8a' : RED;
+  $('rec').disabled = !!why; $('why').textContent = why;
   $('sqval').innerHTML = tex(`\\sqrt{LC} = ${num(sqLC() * 1e3)}\\ \\mathrm{ms}`);
-  $('Tval').innerHTML = tex(`\\Delta t = ${dt > 0 ? num(dt * 1e3) : '0'}\\ \\mathrm{ms}`);
-  $('wval').innerHTML = tex(`\\textcolor{#840025}{2\\pi/\\Delta t = ${dt > 0 ? num(2 * Math.PI / dt) : '\\text{—}'}\\ \\mathrm{rad/s}}`);
+  $('Tval').innerHTML = tex(`\\textcolor{${col}}{\\Delta t = ${dt > 0 ? num(dt * 1e3) : '0'}\\ \\mathrm{ms}}`);
+  $('wval').innerHTML = tex(`\\textcolor{${col}}{2\\pi/\\Delta t = ${dt > 0 ? num(2 * Math.PI / dt) : '\\text{—}'}\\ \\mathrm{rad/s}}`);
   $('tval').innerHTML = tex(`t = ${num(t * 1e3)}\\ \\mathrm{ms}`);
   $('Lval').innerHTML = tex(`${+$('L').value}\\ \\mathrm{mH}`);
   $('Cval').innerHTML = tex(`${(+$('C').value).toFixed(1)}\\ \\mu\\mathrm{F}`);
-  $('Rval').innerHTML = tex(`${+$('R').value}\\ \\Omega`);
 }
 
 function restart() { t = 0; st = { q: Q, i: 0 }; hist = [{ t: 0, q: Q, i: 0 }]; ranges(); draw(); }
@@ -210,13 +217,14 @@ clock({
     if (G && hist.length > 4000) { const keep = Math.floor(t / G.win + 1e-9) * G.win - G.win / 20; hist = hist.filter(h => h.t >= keep); }
     draw(); return true;
   },
-  reset() { recs = []; restart(); },
+  reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; restart(); },
 });
+$('ref').addEventListener('change', drawRec);
 $('rec').addEventListener('click', () => {
-  const dt = Math.abs(cur[1] - cur[0]) * 1e3; if (!(dt > 0)) return;
+  const dt = Math.abs(cur[1] - cur[0]) * 1e3; if (!(dt > 0) || fit()) return;
   const r = { x: sqLC() * 1e3, y: dt, ...par() }, last = recs[recs.length - 1];
   if (last && last.x === r.x && last.y === r.y) return;
   recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
 });
-for (const id of ['L', 'C', 'R']) $(id).addEventListener('input', restart);
+for (const id of ['L', 'C']) $(id).addEventListener('input', restart);
 restart();

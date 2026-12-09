@@ -1,21 +1,21 @@
-// 23장 "전기 선속" 시뮬레이션(2026-12-08 고침). 오른쪽(+x)으로 향하는 균일한 전기장 E를 비스듬히 위에서 본 3차원 장면이다.
+// 23장 "전기 선속" 시뮬레이션(2026-12-08 고침). 오른쪽 앞(+x)으로 향하는 균일한 전기장 E를 비스듬히 위에서 본 3차원 장면이다.
+// 눈은 E에서 45° 돌아가 있어 판이 E에 수직(θ = 0, 선속이 가장 큼)일 때 판 앞면이 넓게 보인다. 판이 옆으로 서는 각은 θ = 135°다.
 // 학생이 알아내는 것: 판을 지나는 선속은 판을 뚫는 전기력선의 수에 비례하고 그 수는 A cos θ를 따른다.
 // 전기력선 한 가닥이 10 N·m²/C를 나르도록 E에 수직인 평면에서 선 밀도를 E/10 (가닥/m²)로 둔다(gausslaw.js fieldLines, 칸마다 한 가닥, 칸 안 자리는 고정된 흔들림).
 // 평평한 면: 한 변 √A인 정사각형 판이 세로축(y) 둘레로 돌아 넓이 벡터 A가 E와 각 θ를 이룬다. 판을 뚫는 선은 뚫는 자리에 점을 찍고
 //   읽기 칸에 그 수 N을 센다(넓이 벡터 쪽으로 지나면 +). "기록"은 (θ, N)을 그래프에 찍는다. E와 A가 지금과 같은 기록만 채운 점이다.
 //   "식 (23.1.3)"을 켜면 Φ/(10 N·m²/C) = (E cos θ)A/10 곡선을 겹친다. 넓이 벡터 끝을 끌어 θ를 바꾼다.
-// 닫힌 원통: 축이 E와 나란하고 마개 넓이가 A인 원통(교재 그림 23.1.6). 왼쪽 마개 a, 옆면 b, 오른쪽 마개 c에 바깥을 향한 넓이 벡터.
-//   Φ_a = −EA, Φ_b = 0, Φ_c = +EA, 알짜 선속 0. 이 모드에서는 기록하지 않는다.
+// 닫힌 원통 모드는 뺐다(2026-12-09, 닫힌 면의 알짜 선속은 가우스 법칙 쪽에서 다룬다).
 import { tex, fmt } from '../../core/simkit.js';
 import { stage, bigArrow, nice, stepOf, minus, qty } from '../../core/simshell.js';
-import { plateFlux, cylinderFlux, fieldLines, pierces, countPierce, PER_LINE } from './gausslaw.js';
+import { plateFlux, fieldLines, pierces, countPierce, PER_LINE } from './gausslaw.js';
 import { C, num, paints, sym, draggable, poly } from './scene.js';
 
 const $ = id => document.getElementById(id);
-const E = () => Number($('E').value), A = () => Number($('A').value), th = () => Number($('th').value), mode = () => $('mode').value;
-const XL = 1.3, YM = 0.62, ZM = 0.62, CYL = 0.8, VEC = 0.62;
-// 위에서 비스듬히 내려다본 정사영. 세로축 둘레로 15°, 가로축 둘레로 32° 돌린 눈.
-const YAW = 15 * Math.PI / 180, PITCH = 32 * Math.PI / 180;
+const E = () => Number($('E').value), A = () => Number($('A').value), th = () => Number($('th').value);
+const XL = 1.3, YM = 0.62, ZM = 0.62, VEC = 0.62;
+// 위에서 비스듬히 내려다본 정사영. 세로축 둘레로 −45°, 가로축 둘레로 18° 돌린 눈.
+const YAW = -45 * Math.PI / 180, PITCH = 18 * Math.PI / 180;
 const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
 // 세계 (x, y, z) → 화면 회전 좌표. 셋째 값(깊이)이 클수록 보는 사람 쪽.
 const rot = ([x, y, z]) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1, y * cp - z1 * sp, y * sp + z1 * cp]; };
@@ -71,21 +71,18 @@ function draw() {
   if (!S) return;
   for (const g of [S.back, S.body, S.front, S.lab]) g.replaceChildren();
   S.front.appendChild(S.AV.g);
-  const cylMode = mode() === 'cyl';
-  $('thlab').style.display = cylMode ? 'none' : '';
-  if (cylMode) drawCyl(); else drawPlate();
-  $('rec').disabled = cylMode;
+  drawPlate();
   drawGraph();
   $('Eval').innerHTML = tex(`${E()}\\ \\mathrm{N/C}`);
   $('Aval').innerHTML = tex(`${fmt(A(), 2)}\\ \\mathrm{m^2}`);
   $('thval').innerHTML = tex(`${th()}^\\circ`);
 }
 
-// E 이름. 가장 안쪽 줄 가운데 선의 오른쪽 끝 옆.
+// E 이름. 가장 안쪽 맨 위 줄의 오른쪽 끝 위. 장면 오른쪽 끝을 넘지 않게 한다.
 function eLabel() {
-  const [X, Y] = S.P([XL, 0, -ZM]);
+  const [X, Y] = S.P([XL, YM, -ZM]);
   const t = sym(S.el, C.E, 'E', '', 24 * S.K, S.lab, { vec: true });
-  S.set(t, { x: X + 40 * S.K, y: Y + 8 * S.K });
+  S.set(t, { x: Math.min(X + 8 * S.K, S.w - 20 * S.K), y: Y - 14 * S.K });
 }
 
 function drawPlate() {
@@ -135,49 +132,6 @@ function drawPlate() {
   const ph = plateFlux(E(), A(), t), N = countPierce(E(), A(), t, YM);
   $('ro').innerHTML = `<div class="read">뚫는 선 ${tex(`N = ${minus(N)}`)}</div>`
     + `<div class="read">${tex(`\\textcolor{#840025}{\\Phi = ${num(Math.abs(ph) < 1e-9 ? 0 : ph)}\\ \\mathrm{N\\cdot m^2/C}}`)}</div>`;
-}
-
-// 볼록 껍질(화면 점)
-function hull(pts) {
-  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-
-function drawCyl() {
-  const r = Math.sqrt(A() / Math.PI), ring = x => Array.from({ length: 64 }, (_, i) => [x, r * Math.cos(i * Math.PI / 32), r * Math.sin(i * Math.PI / 32)]);
-  const left = ring(-CYL).map(S.P), right = ring(CYL).map(S.P);
-  // 왼쪽 마개 a(뒤로 향함)를 먼저, 선, 옆면, 오른쪽 마개 c 순서.
-  S.el('path', { d: poly(left) + ' Z', fill: '#a9b6c4', 'fill-opacity': 0.55, stroke: '#000000', 'stroke-width': 1.6 }, S.back);
-  for (const [y, z] of lattice()) {
-    const inside = y * y + z * z < r * r, op = inside ? 1 : 0.3, wd = (inside ? 2.2 : 1.2) * S.K;
-    line(S.back, [-XL, y, z], [XL, y, z], wd, op);
-    head(S.back, [XL - 0.3, y, z], [XL - 0.05, y, z], op);
-    if (inside) { dotAt(S.back, [-CYL, y, z]); dotAt(S.front, [CYL, y, z]); }
-  }
-  S.el('path', { d: poly(hull(left.concat(right))) + ' Z', fill: '#c9d6e4', 'fill-opacity': 0.42, stroke: '#000000', 'stroke-width': 2, 'stroke-linejoin': 'round' }, S.body);
-  S.el('path', { d: poly(right) + ' Z', fill: '#dfe7f0', 'fill-opacity': 0.5, stroke: '#000000', 'stroke-width': 1.8 }, S.body);
-  // 넓이 벡터. 왼쪽 마개는 −x, 오른쪽 마개는 +x, 옆면 맨 위는 +y.
-  const arrows = [[[-CYL, 0, 0], [-CYL - 0.5, 0, 0]], [[CYL, 0, 0], [CYL + 0.5, 0, 0]], [[0, r, 0], [0, r + 0.42, 0]]];
-  arrows.forEach(([a, b], i) => {
-    const ar = i === 1 ? S.AV : bigArrow(S.k, C.A, { bw: 6 * S.K, hl: 15 * S.K, hw: 18 * S.K });
-    if (i !== 1) S.front.appendChild(ar.g);
-    const [X0, Y0] = S.P(a), [X1, Y1] = S.P(b); ar.set(X0, Y0, X1, Y1);
-  });
-  S.grip.remove();
-  // 면 이름 a, b, c
-  const nm = (txt, p, dx, dy) => { const [X, Y] = S.P(p), t = sym(S.el, '#000000', txt, '', 22 * S.K, S.lab); S.set(t, { x: X + dx * S.K, y: Y + dy * S.K }); };
-  nm('a', [-CYL, -r, 0], -14, 30);
-  nm('c', [CYL, -r, 0], 14, 30);
-  nm('b', [0, -r, -r * 0.2], 0, 34);
-  const [Xa, Ya] = S.P([0, r + 0.42, 0]), la = sym(S.el, C.A, 'A', '', 22 * S.K, S.lab, { vec: true });
-  S.set(la, { x: Xa + 22 * S.K, y: Ya + 6 * S.K });
-  eLabel();
-  const f = cylinderFlux(E(), A()), u = '\\ \\mathrm{N\\cdot m^2/C}';
-  $('ro').innerHTML = [`\\Phi_a = ${num(f.a)}${u}`, `\\Phi_b = ${num(f.b)}${u}`, `\\Phi_c = ${num(f.c)}${u}`].map(s => `<div class="read">${tex(s)}</div>`).join('')
-    + `<div class="read">${tex(`\\textcolor{#840025}{\\Phi = \\Phi_a + \\Phi_b + \\Phi_c = ${num(f.net)}${u}}`)}</div>`;
 }
 
 // 그래프. 가로축 θ (0–180°), 세로축 뚫는 선의 수 N. 세로 끝은 지금 EA/10에 맞춘 1·2·5 값이고 ± 대칭이다.
@@ -235,22 +189,18 @@ function drawGraph() {
     const m = r.E === E() && r.A === A();
     el('circle', { cx: gx(r.th), cy: gy(r.N), r: 5, fill: m ? C.ink : '#ffffff', stroke: C.ink, 'stroke-width': 1.4, opacity: m ? 1 : 0.55 }, G.dots);
   }
-  const cyl = mode() === 'cyl';
-  G.now.style.display = cyl ? 'none' : '';
-  if (!cyl) k.set(G.now, { cx: gx(th()), cy: gy(countPierce(E(), A(), th(), YM)) });
+  k.set(G.now, { cx: gx(th()), cy: gy(countPierce(E(), A(), th(), YM)) });
 }
 
 for (const id of ['E', 'A', 'th']) $(id).addEventListener('input', draw);
-$('mode').addEventListener('change', draw);
 $('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
-  if (mode() === 'cyl') return;
   const r = { th: th(), N: countPierce(E(), A(), th(), YM), E: E(), A: A() };
   if (!rec.some(c => c.th === r.th && c.E === r.E && c.A === r.A)) rec.push(r);
   drawGraph();
 });
 $('reset').addEventListener('click', () => {
-  $('mode').value = 'plate'; $('E').value = 500; $('A').value = 0.5; $('th').value = 60; $('ref').checked = false; rec = []; draw();
+  $('E').value = 500; $('A').value = 0.5; $('th').value = 60; $('ref').checked = false; rec = []; draw();
 });
 stage($('scene'), build);
 stage($('graphs'), buildGraph);

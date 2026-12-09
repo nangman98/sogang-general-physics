@@ -2,10 +2,11 @@
 //   "선의 자리는 d sin θ = mλ로 d가 정하고 선의 폭은 N이 정한다. 가까운 두 파장을 가르려면 N이 λ/(mΔλ) 정도로 커야 한다."
 // 장면은 위에서 본 격자 분광기다. 왼쪽 시준기에서 온 평행광이 가운데 격자(슬릿 N개, 간격 d)를 지나 차수 m마다 다른 각으로 갈라진다.
 // 학생은 각도 눈금판 둘레의 망원경을 끌어(또는 slider로) 선을 찾고 망원경 각 θ로 d sin θ를 읽어 파장을 구한다.
-// 오른쪽 위는 망원경 시야다. 시야 폭(2°, 0.2°, 0.02°)을 골라 확대하고 시야 안 세기 단면을 함께 그린다. 세기는 아주 좁은 슬릿 N개의
+// 오른쪽 위는 망원경 시야다. 시야 폭(2°, 0.2°, 0.05°)을 골라 확대하고 시야 안 세기 단면을 함께 그린다. 세기는 아주 좁은 슬릿 N개의
 // 위상자 합 [sin Nβ/(N sin β)]²를 두 파장에 대해 더한 것이다. 두 선 사이 골 깊이를 읽기 칸에 적는다.
 // 두 선이 겨우 갈라져 보이는 가장 작은 N에서 "기록"하면 (λ/(mΔλ), N)이 오른쪽 아래 로그 그래프에 찍힌다. 기준선은 두 선의 각 간격이
-// 반폭 Δθ_hw = λ/(N d cos θ) (36.5.4)와 같아지는 N = λ/(mΔλ)다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// 반폭 Δθ_hw = λ/(N d cos θ) (36.5.4)와 같아지는 N = λ/(mΔλ)다(체크, 처음에는 끔). 두 선이 갈라져 보일 때(골 0.5 % 넘음)만 기록한다.
+// 망원경이 선에서 벗어나 있으면 d sin θ를 회색 "맞추기 전"으로 둔다. θ slider 한 칸은 시야 폭의 1/100이다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { gratingI, SOURCES, needN, spectrumLines } from './diffraction.js';
 import { spectral, css, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { tex } from '../../core/simkit.js';
@@ -115,12 +116,14 @@ stage($('graphs'), k => {
   // 기록 칸(로그)
   const P = plotPanel(k, { L: 62, T: h1 + 52, R: w - 18, B: h - 52, xr: [10, 1e4], yr: [10, 1e4], xticks: [10, 100, 1000, 1e4], yticks: [10, 100, 1000, 1e4], xlog: true, ylog: true,
     xname: `${it('λ')}/(${it('m')}Δ${it('λ')})`, yname: `두 선을 가른 가장 작은 ${it('N')}` });
-  el('line', { x1: P.gx(10), y1: P.gy(10), x2: P.gx(1e4), y2: P.gy(1e4), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
+  const ref = el('line', { x1: P.gx(10), y1: P.gy(10), x2: P.gx(1e4), y2: P.gy(1e4), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
+  const refKey = legend(k, [
+    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), `${it('N')} = ${it('λ')}/(${it('m')}Δ${it('λ')}) (36.5.4)`],
+  ], P.R - 70, P.T - 34);
   legend(k, [
     [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
-    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), `${it('N')} = ${it('λ')}/(${it('m')}Δ${it('λ')}) (36.5.4)`],
   ], P.R, P.T - 34);
-  G = { k, fx, fy, fr, bars, pL, pR, pT, pB, xl, prof, P, pts: el('g', {}, P.g) };
+  G = { k, fx, fy, fr, bars, pL, pR, pT, pB, xl, prof, P, ref, refKey, pts: el('g', {}, P.g) };
   drawGraphs();
 });
 
@@ -164,8 +167,15 @@ function drawGraphs() {
   const gx = x => pL + (pR - pL) * (x - th() + half) / fov(), gy = v => pB - (pB - pT - 6) * v / 2;
   prof.setAttribute('points', prf.map(([x, v]) => `${gx(x).toFixed(2)},${gy(Math.min(2.1, v)).toFixed(1)}`).join(' '));
   xl[0].textContent = `${(th() - half).toFixed(3)}°`.replace('-', '−'); xl[1].textContent = `${(th() + half).toFixed(3)}°`.replace('-', '−');
+  G.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
+}
+
+// 망원경 가운데가 선(두 파장 가운데 하나) 중심에서 시야 폭의 1/10 안이면 선에 맞춘 것으로 본다. 그 밖에서는 d sin θ를 회색으로 둔다.
+function onLine() {
+  const tol = fov() / 10;
+  return spectrumLines(dnm(), src().lams).some(L => L.deg.some(v => Math.abs(v - th()) <= tol));
 }
 
 function texts() {
@@ -173,9 +183,11 @@ function texts() {
   $('Nval').textContent = N();
   $('thval').innerHTML = tex(`${th().toFixed(3).replace('-', '−')}{}^\\circ`);
   $('r1').innerHTML = tex(`\\theta = ${th().toFixed(3).replace('-', '−')}{}^\\circ`);
-  $('r2').innerHTML = tex(`\\textcolor{#840025}{d\\sin\\theta = ${sig(dnm() * Math.sin(th() * DEG), 4)}\\ \\mathrm{nm}}`);
+  const v = `d\\sin\\theta = ${sig(dnm() * Math.sin(th() * DEG), 4)}\\ \\mathrm{nm}`;
+  $('r2').innerHTML = onLine() ? tex(`\\textcolor{#840025}{${v}}`) : `<span class="gray">${tex(v)}</span>`;
   $('r3').innerHTML = !L ? '시야에 두 선이 없음' : dp > 0.005 ? `두 선 사이 골 ${tex(`${sig(100 * dp)}\\ \\%`)}` : '두 선이 하나로 보임';
-  $('rec').disabled = !L;
+  $('rec').disabled = !(L && dp > 0.005);
+  $('th').step = Math.max(0.001, fov() / 100);
 }
 
 function update() {
@@ -187,10 +199,11 @@ function update() {
 for (const id of ['N', 'th']) $(id).addEventListener('input', update);
 for (const id of ['src', 'd', 'fov']) $(id).addEventListener('change', update);
 $('rec').addEventListener('click', () => {
-  const L = inField(); if (!L) return;
+  const L = inField(); if (!L || !(depth(L) > 0.005)) return;
   const x = needN(src().lams, Math.abs(L.m)), y = N();
   if (recs.some(r => Math.abs(r.x - x) < 1e-6 && r.y === y)) return;
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
   drawGraphs();
 });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; update(); });
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; update(); });
+$('ref').addEventListener('change', drawGraphs);

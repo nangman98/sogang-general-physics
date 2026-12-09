@@ -105,13 +105,13 @@ export function thermometer(el, { x, top, bottom, lo, hi, ticks, K }) {
   const Y = T => y0 - (y0 - y1) * (T - lo) / (hi - lo);
   const g = el('g');
   el('rect', { x: x - tw / 2, y: top, width: tw, height: yb - top, rx: tw / 2, fill: 'url(#tube)', stroke: '#8a949d', 'stroke-width': 1.4 }, g);
-  el('circle', { cx: x, cy: yb, r: br, fill: '#d0312d', stroke: '#8a2420', 'stroke-width': 1.4 }, g);
-  const col = el('rect', { x: x - tw * 0.22, width: tw * 0.44, fill: '#d0312d' }, g);
+  el('circle', { cx: x, cy: yb, r: br, fill: '#D55E00', stroke: '#000000', 'stroke-width': 1.4 }, g);
+  const col = el('rect', { x: x - tw * 0.22, width: tw * 0.44, fill: '#D55E00' }, g);
   for (const T of ticks) {
     el('line', { x1: x + tw / 2, x2: x + tw / 2 + 6 * q, y1: Y(T), y2: Y(T), stroke: '#4a525a', 'stroke-width': 1.2 }, g);
     el('text', { x: x + tw / 2 + 9 * q, y: Y(T) + 4.5 * q, 'font-size': 13 * q, fill: '#3a4148' }, g).textContent = T;
   }
-  const grip = el('circle', { cx: x, r: 9 * q, fill: '#ffffff', 'fill-opacity': 0.9, stroke: '#d0312d', 'stroke-width': 3, style: 'cursor: ns-resize' }, g);
+  const grip = el('circle', { cx: x, r: 9 * q, fill: '#ffffff', 'fill-opacity': 0.9, stroke: '#D55E00', 'stroke-width': 3, style: 'cursor: ns-resize' }, g);
   return {
     g, grip, tube: { x: x - tw, w: 2 * tw, top, bottom },
     set(T) { const yt = Y(T); col.setAttribute('y', yt.toFixed(1)); col.setAttribute('height', (yb - yt).toFixed(1)); grip.setAttribute('cy', yt.toFixed(1)); },

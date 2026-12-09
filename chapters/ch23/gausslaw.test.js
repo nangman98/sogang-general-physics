@@ -90,3 +90,12 @@ test('charge grains inside a Gaussian sphere give q_enc and E (23.6.1, 23.6.2, 2
   // q_enc = 0이면 0 (껍질 안)
   near(gaussE(0, 0.03), 0);
 });
+
+test('23-2 page: moving a charge outside the surface does not change ε0Φ, the charge sum does not decide it (23.2.1)', () => {
+  // 처음 배치(cm) q1 = +3 nC (−2.5, 1), q2 = −2 nC (10, −2.5), q3 = +1 nC (−11, −3.5), 구 반지름 5 cm. 손계산 q_enc = 3 nC, 전하 합 = 2 nC
+  const at = (x2, y2) => [{ q: 3 * nC, x: -0.025, y: 0.01 }, { q: -2 * nC, x: x2, y: y2 }, { q: 1 * nC, x: -0.11, y: -0.035 }];
+  for (const [x2, y2] of [[0.10, -0.025], [0.06, 0], [0.0, -0.065]]) near(EPS0 * fluxSphere(at(x2, y2), 0, 0, 0.05), 3 * nC);
+  // q2를 안으로(3, 0) 들이면 3 − 2 = 1 nC, 정육면체 한 변 10 cm(q1, q2 안)도 같은 1 nC
+  near(EPS0 * fluxSphere(at(0.03, 0), 0, 0, 0.05), 1 * nC);
+  near(EPS0 * fluxCube(at(0.03, 0), 0, 0, 0.10), 1 * nC);
+});

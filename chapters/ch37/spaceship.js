@@ -77,11 +77,12 @@ stage($('graphs'), k => {
     xname: qname('β'), yname: `${qname('L')}/${qname('L')}<tspan baseline-shift="sub" font-size="0.7em">0</tspan>` });
   const pts = [];
   for (let i = 0; i <= 400; i++) { const b = i / 400; pts.push(`${P.gx(b).toFixed(1)},${P.gy(Math.sqrt(1 - b * b)).toFixed(1)}`); }
-  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, P.g);
-  G = { k, P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: PINK, 'stroke-width': 2.5 }, P.g) };
+  const refG = el('g', {}, P.g), refL = el('g');
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, refG);
+  G = { k, P, refG, refL, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: PINK, 'stroke-width': 2.5 }, P.g) };
   P.frame();
-  const lg = (x, y, mk, txt) => { mk(x, y); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
-  lg(P.L + 18, P.B - 64, (x, y) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }), `1/${it('γ')} = √(1 − ${it('β')}²) (37.2.1)`);
+  const lg = (x, y, mk, txt, p) => { mk(x, y, p); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }, p); };
+  lg(P.L + 18, P.B - 64, (x, y, p) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }, p), `1/${it('γ')} = √(1 − ${it('β')}²) (37.2.1)`, refL);
   lg(P.L + 18, P.B - 40, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
   lg(P.L + 18, P.B - 16, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: PINK, 'stroke-width': 2.5 }), '지금 잰 값');
   drawGraph();
@@ -89,6 +90,7 @@ stage($('graphs'), k => {
 function drawGraph() {
   if (!G) return;
   const { k, P } = G;
+  for (const g of [G.refG, G.refL]) g.style.display = $('ref').checked ? '' : 'none';
   G.dots.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.b), cy: P.gy(r.r), r: 5, fill: r.late ? '#ffffff' : COLOR.ink, stroke: COLOR.ink, 'stroke-width': 1.5 }, G.dots);
   G.now.style.display = mark ? '' : 'none';
@@ -154,6 +156,8 @@ function draw() {
   const al = 30 * q + 70 * q * b, ax = xC + Ld / 2;
   S.arr.set(ax - al / 2, S.arrowY, ax + al / 2, S.arrowY);
   set(S.vlab, { x: ax + al / 2 + 14 * q, y: S.arrowY + 7 * q });
+  S.vlab.style.display = ax + al / 2 + 14 * q < 14 * q ? 'none' : '';   // 장면 왼쪽 끝에 글자 조각만 보이지 않게
+  $('mark').disabled = xC < 0 || xB > w;   // 두 끝이 모두 자 위에 있을 때만 표시한다
   const near = Math.min(Math.abs(xB - w / 2), Math.abs(xC - w / 2));
   set(S.flash, { cx: w / 2, cy: S.aY, opacity: clamp(1 - near / (18 * q), 0, 1).toFixed(2) });
   for (const c of S.clockT) c.textContent = `${(t * 1e6).toFixed(3)} µs`;
@@ -187,11 +191,12 @@ function markAt(t) {
 function reset() { s = 0; mark = null; draw(); }
 clock({
   step(dt) { s += beta() * S.w / CROSS * dt; draw(); },
-  reset() { recs = []; reset(); },
+  reset() { recs = []; $('beta').value = 0.8; $('L0').value = 230; $('late').checked = false; $('ref').checked = false; build(); reset(); },
 });
 for (const id of ['beta', 'L0']) $(id).addEventListener('input', build);
 $('mark').addEventListener('click', doMark);
 $('late').addEventListener('change', () => { if (mark) markAt(mark.t); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   if (!mark) return;
   const r = (mark.front - mark.back) / L0(), b = beta();

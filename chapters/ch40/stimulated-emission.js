@@ -6,19 +6,24 @@
 // 밀도 반전을 끄면 열평형이다. 들뜬 원자 수는 볼츠만 식 N_x = N_0 e^{−(E_x−E_0)/kT} (40.7.2)를 따르는 수로 맞춰지고,
 // 흡수로 그보다 많아진 원자는 평균 TAU 만에 자발 방출로 내려가고(광자는 아무 방향으로 나간다) 모자라면 열로 들뜬다.
 // 밀도 반전을 켜면 펌프 램프가 바닥 상태 원자를 평균 TAU_P 만에 다시 들뜨게 하고(목표 들뜬 원자 수 PUMP) 들뜬 원자는 평균 TAU_SP 만에 자발 방출한다.
-// 읽기 칸은 N_x/N_0(열평형이면 40.7.2의 값, 진한 빨강), 흡수와 유도 방출 횟수, 거울 사이의 광자 수다.
-// 오른쪽 도표는 두 준위에 놓인 원자를 점으로 쌓은 것이다. 온도를 바꾸거나 밀도 반전을 켜고 끄면 횟수를 0으로 돌린다.
+// 읽기 칸은 원자를 세어 얻은 N_x/N_0(진한 빨강), 흡수와 유도 방출 횟수, 거울 사이의 광자 수다.
+// 장면 오른쪽(좁으면 아래) 도표는 두 준위에 놓인 원자를 점으로 쌓은 것이다. 온도를 바꾸거나 밀도 반전을 켜고 끄면 횟수를 0으로 돌린다.
+// 학생이 알아내는 것 하나 "열평형에서는 들뜬 원자가 적어 흡수가 많고 빛이 불어나지 않으며, 밀도 반전일 때만 거울 사이 광자 수가 늘어난다."
+// 오른쪽 위 그래프는 거울 사이 광자 수의 시간 기록(최근 30 s)이다. 아래 그래프는 열평형에서 "기록"을 누를 때 센 (T, N_x/N_0) 점이고
+// "식 (40.7.2)"를 켜면(처음에는 꺼 둔다) e^{−(E_x − E_0)/kT} 곡선을 겹친다. 밀도 반전 중에는 온도가 쓰이지 않으므로 온도 slider를 막고 기록도 막는다.
+// ↺는 온도, 밀도 반전, 체크를 처음 값으로 돌리고 기록과 시간 기록을 지운다.
 import { boltzmann, thermalExcited } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
-import { paints, it, sb, halo, clamp, sig, wavePath, SERIF } from './scenery.js';
+import { paints, it, sb, halo, clamp, sig, wavePath, SERIF, plotFrame } from './scenery.js';
 
 const ROWS = 3, COLS = 10, N = ROWS * COLS, DE = 2.0;          // 원자 배치, 두 준위 간격(eV)
 const V = 260, P_HIT = 0.35, OUT = 0.3, TAU = 1.5, TAU_P = 2.0, TAU_SP = 8, PUMP = 24, AXIAL = 0.25, CAP = 160;
 const ORANGE = COLOR.b, RED = COLOR.c;
 const $ = id => document.getElementById(id);
 const T = () => Number($('T').value), inv = () => $('inv').checked;
-let S = null, atoms = [], photons = [], sparks = [], nAbs = 0, nStim = 0, time = 0;
+let S = null, G = null, atoms = [], photons = [], sparks = [], nAbs = 0, nStim = 0, time = 0, trace = [], recs = [], tt = 0;   // trace [시각, 광자 수], tt 시간 기록용 시계
+const WIN = 30;   // 시간 기록 창(s)
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h, 0.6 * w) / 330, 0.85, 1.4), q = Math.sqrt(K), fs = 15 * q;
@@ -31,9 +36,9 @@ stage($('scene'), k => {
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg40)' });
   reads();
   const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect();
-  const rbt = rb.bottom - box.top, narrow = w < 700;
+  const rbt = rb.bottom - box.top, narrow = w < 560;
   // 거울 사이 공간. 넓으면 왼쪽 70 %, 좁으면 전체 폭. 오른쪽(좁으면 아래)에 원자 수 도표.
-  const c0 = 28 * q, c1 = narrow ? w - 28 * q : 0.68 * w, top = rbt + 64 * q, bot = narrow ? top + 0.5 * (h - top) : h - 52 * q;
+  const c0 = 28 * q, c1 = narrow ? w - 28 * q : (w < 800 ? 0.64 : 0.68) * w, top = rbt + 74 * q, bot = narrow ? top + 0.5 * (h - top) : h - 52 * q;
   const rowY = Array.from({ length: ROWS }, (_, i) => top + (bot - top) * (i + 0.5) / ROWS), colX = Array.from({ length: COLS }, (_, j) => c0 + 26 * q + (c1 - c0 - 52 * q) * (j + 0.5) / COLS);
   const cell = Math.min((bot - top) / ROWS, (c1 - c0) / COLS) * 0.8;
   S = { k, el, set: k.set, q, fs, w, h, c0, c1, top, bot, rowY, colX, cell, narrow };
@@ -48,7 +53,7 @@ stage($('scene'), k => {
   halo(el('text', { x: c1 + 5 * q, y: bot + 34 * q, 'text-anchor': 'middle', 'font-size': 13 * q, fill: '#444444' })).textContent = '부분 반사 거울';
   S.atomG = el('g'); S.phG = el('g');
   // 원자 수 도표
-  const dx0 = narrow ? 40 * q : c1 + 70 * q, dx1 = w - 24 * q, dy0 = narrow ? bot + 70 * q : rbt + 70 * q, dy1 = narrow ? h - 24 * q : h - 70 * q;
+  const dx0 = narrow ? 40 * q : c1 + (w < 800 ? 24 : 70) * q, dx1 = w - 24 * q, dy0 = narrow ? bot + 70 * q : rbt + 70 * q, dy1 = narrow ? h - 24 * q : h - 70 * q;
   S.dia = { x0: dx0, x1: dx1, yx: dy0 + 0.25 * (dy1 - dy0), y0: dy0 + 0.85 * (dy1 - dy0) };
   for (const [y, name] of [[S.dia.yx, 'x'], [S.dia.y0, '0']]) {
     el('line', { x1: dx0 + 30 * q, y1: y, x2: dx1, y2: y, stroke: COLOR.ink, 'stroke-width': 2.2 });
@@ -56,7 +61,9 @@ stage($('scene'), k => {
   }
   const mid = (S.dia.yx + S.dia.y0) / 2, ax = dx0 + 44 * q;
   el('line', { x1: ax, y1: S.dia.y0 - 4, x2: ax, y2: S.dia.yx + 4, stroke: COLOR.ink, 'stroke-width': 1.2 });
-  el('text', { x: ax + 8 * q, y: mid + 5 * q, 'font-size': fs }).innerHTML = `${it('E')}${sb('x')} − ${it('E')}${sb('0')} = ${DE.toFixed(2)} eV`;
+  const fsd = Math.min(fs, (dx1 - ax - 10 * q) / 9);
+  el('text', { x: ax + 8 * q, y: mid - 4 * q, 'font-size': fsd }).innerHTML = `${it('E')}${sb('x')} − ${it('E')}${sb('0')}`;
+  el('text', { x: ax + 8 * q, y: mid + fsd + 2 * q, 'font-size': fsd }).textContent = `= ${DE.toFixed(2)} eV`;
   S.pop = el('g');
   thermalize(); draw();
 });
@@ -162,19 +169,58 @@ function draw() {
 
 function reads() {
   const nx = atoms.filter(a => a.up).length, n0 = N - nx;
-  $('rval').innerHTML = inv()
-    ? tex(n0 ? `N_x/N_0 = ${nx}/${n0} = ${sig(nx / n0)}` : `N_x/N_0 = ${nx}/0`)
-    : tex(`\\textcolor{#840025}{N_x/N_0 = ${sig(boltzmann(DE, T()))}}`);
+  $('rval').innerHTML = tex(`\\textcolor{#840025}{${n0 ? `N_x/N_0 = ${nx}/${n0} = ${sig(nx / n0)}` : `N_x/N_0 = ${nx}/0`}}`);
+  $('T').disabled = inv();
+  $('rec').disabled = inv(); $('why').textContent = inv() ? '밀도 반전을 끄면 기록' : '';
   $('cval').innerHTML = tex(`\\text{흡수 } ${nAbs}\\quad\\text{유도 방출 } ${nStim}`);
   $('pval').innerHTML = tex(`\\text{광자 수 } ${photons.length}`);
   $('Tval').innerHTML = tex(`${sig(T())}\\ \\mathrm{K}`);
 }
 
 function reset() { photons = []; sparks = []; nAbs = 0; nStim = 0; time = 0; thermalize(); draw(); }
-const ck = clock({ step, reset });
+const ck = clock({ step(dt) { const r = step(dt); tt += dt; trace.push([tt, photons.length]); while (trace.length && trace[0][0] < tt - WIN) trace.shift(); graph(); return r; }, reset });
+
+// 오른쪽 그래프. 위 광자 수의 시간 기록, 아래 기록한 N_x/N_0와 볼츠만 곡선
+stage($('graphs'), k => { G = { k }; graph(); });
+function graph() {
+  if (!G) return;
+  G.root?.remove();
+  const Gk = G.k, root = Gk.el('g'), kk = { ...Gk, el: (n, a = {}, p = root) => Gk.el(n, a, p) }, { el, w, h } = kk;
+  G.root = root;
+  const Kg = clamp(Math.min(w, h) / 420, 1, 1.2), h1 = Math.round(0.46 * h), t1 = Math.max(WIN, tt), t0 = t1 - WIN;
+  const top = [20, 40, 80, 160].find(v => v >= Math.max(0, ...trace.map(p => p[1])) * 1.05) ?? 160;
+  const A = plotFrame(kk, { x: 0, y: 0, w, h: h1, xr: [t0, t1], yr: [0, top], K: Kg, yticks: [0, top / 2, top], xticks: [0, 10, 20, 30].map(v => v + Math.ceil(t0 / 10) * 10).filter(v => v <= t1 + 1e-9),
+    xname: `${it('t')} (s)`, yname: '거울 사이 광자 수' });
+  if (trace.length > 1) el('polyline', { points: trace.map(([t, n]) => `${A.gx(t).toFixed(1)},${A.gy(n).toFixed(1)}`).join(' '), fill: 'none', stroke: ORANGE, 'stroke-width': 2.2 * Kg, 'stroke-linejoin': 'round' }, A.g);
+  A.frame();
+  const B = plotFrame(kk, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 10], yr: [0, 1], K: Kg, xticks: [0, 2, 4, 6, 8, 10], yticks: [0, 0.5, 1], yfmt: v => String(v),
+    xname: `${it('T')} (10<tspan baseline-shift="super" font-size="0.7em">4</tspan> K)`, yname: `${it('N')}${sb('x')}/${it('N')}${sb('0')} (센 값)` });
+  const ref = $('ref').checked;
+  if (ref) {
+    const pts = []; for (let i = 1; i <= 200; i++) { const Tk = 0.05 * i; pts.push(`${B.gx(Tk).toFixed(1)},${B.gy(boltzmann(DE, Tk * 1e4)).toFixed(1)}`); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#009E73', 'stroke-width': 2.4 * Kg }, B.g);
+  }
+  for (const [Tk, r] of recs) el('circle', { cx: B.gx(Tk), cy: B.gy(r), r: 5.5 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 }, B.g);
+  B.frame();
+  const lx = B.L + 16 * Kg; let ly = B.T + 20 * Kg;
+  const row = (mk, t) => { mk(lx, ly - 5 * Kg); el('text', { x: lx + 18 * Kg, y: ly, 'font-size': 14 * Kg, fill: COLOR.ink }).innerHTML = t; ly += 22 * Kg; };
+  row((x, y) => el('circle', { cx: x, cy: y, r: 5.5 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 }), '열평형에서 센 값');
+  if (ref) row((x, y) => el('line', { x1: x - 10 * Kg, x2: x + 10 * Kg, y1: y, y2: y, stroke: '#009E73', 'stroke-width': 2.4 * Kg }), `${it('e')}<tspan baseline-shift="super" font-size="0.75em">−(${it('E')}x − ${it('E')}0)/${it('kT')}</tspan> (40.7.2)`);
+}
 $('inject').addEventListener('click', () => { if (!S) return; inject(); if (!ck.running) ck.start(); draw(); });
 $('T').addEventListener('input', () => { nAbs = 0; nStim = 0; if (!inv()) thermalize(); draw(); });
 $('inv').addEventListener('change', () => { nAbs = 0; nStim = 0; draw(); });
+$('ref').addEventListener('change', graph);
+$('rec').addEventListener('click', () => {
+  if (inv()) return;
+  const nx = nUp(), n0 = N - nx, Tk = T() / 1e4;
+  if (!n0) return;
+  recs = recs.filter(r => r[0] !== Tk); recs.push([Tk, nx / n0]); graph();
+});
+$('reset').addEventListener('click', () => {   // clock의 reset 다음. 설정과 기록까지 처음으로
+  $('T').value = 10000; $('inv').checked = false; $('ref').checked = false; recs = []; trace = []; tt = 0;
+  reset(); graph();
+});
 // 재생을 누르면 광자가 하나도 없을 때 하나를 넣는다.
 $('play').addEventListener('click', () => { if (ck.running && !photons.length && S) inject(); });
 reset();

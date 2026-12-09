@@ -6,8 +6,9 @@
 // r1, r2는 두 슬릿에서 그 점까지의 실제 거리다. 그래서 무늬는 ▶ 뒤 몇 주기에 걸쳐 드러나고 스크린 옆 그래프는 쌓인 세기 I/I0(시간 평균)이다.
 // λ, d, D나 S2 가리기를 바꾸면 노출을 새로 시작한다.
 // 측정: 스크린 왼쪽 cm 자의 두 표시를 끌어 밝은 줄에 맞춘다. 두 표시 사이 길이를 "줄 간격 수" N으로 나눈 값이 잰 간격이다.
-// "기록"은 (λD/d, 잰 간격)을 오른쪽 그래프에 찍고 기울기 1 직선을 겹친다. 점 P는 스크린을 위아래로 끌어 옮기고 슬릿 옆에 P로 가는 두 광선과
-// 경로차 ΔL = d sin θ (35.2.1)를 그린다. ↺는 시간, 노출, 기록을 지운다.
+// "기록"은 (λD/d, 잰 간격)을 오른쪽 그래프에 찍고 체크를 켜면 기울기 1 직선을 겹친다(처음에는 끔). 점 P는 스크린을 위아래로 끌어 옮기고 슬릿 옆에 P로 가는 두 광선과
+// 경로차 ΔL = d sin θ (35.2.1)를 그린다. 두 표시가 밝은 줄에 맞지 않으면 잰 간격을 회색 "맞추기 전"으로 두고 기록을 막는다.
+// ↺는 시간, 노출, 설정을 처음으로 돌리고 기록을 지운다.
 import { pathDiff, slitPaths, C } from './light.js';
 import { spectral, rgb255, raster, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
@@ -120,7 +121,9 @@ function plate() {
   if (cover()) el('rect', { x: xb - bw / 2 - 9, y: y2 - 9, width: 9, height: 18, rx: 2, fill: '#2b3036', stroke: '#111' }, g.plate);
   el('text', { x: xb + 10, y: h - 10 * K, 'font-size': 16 * K, 'font-family': 'Times New Roman, serif', fill: '#ffffff' }, g.plate).textContent = 'B';
   const spread = Math.max(0, (22 * K - (y1 - y2)) / 2);
-  S.k.set(lab.S2, { x: xb - 10, y: y2 - spread + 6 * K }); S.k.set(lab.S1, { x: xb - 10, y: y1 + spread + 6 * K });
+  // 읽기 칸 아래 끝. S2와 θ 이름이 그 밑으로 들어가지 않게 내린다(d 10 µm, D 0.1 m에서 가리던 것, 2026-12-09).
+  const rc = $('scene').parentNode.querySelector('.readout').getBoundingClientRect(), sv = $('scene').getBoundingClientRect(), cardB = rc.height ? rc.bottom - sv.top : 0;
+  S.k.set(lab.S2, { x: xb - 10, y: Math.max(y2 - spread + 6 * K, cardB + 20 * K) }); S.k.set(lab.S1, { x: xb - 10, y: y1 + spread + 6 * K });
   const xd = xb - 40 * K;
   el('path', { d: `M${xd - 5},${y2}h10M${xd},${y2}V${y1}M${xd - 5},${y1}h10`, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }, g.plate);
   S.k.set(lab.d, { x: xd - 8, y: yc + 6 * K });
@@ -130,7 +133,7 @@ function plate() {
   halo(`M${xb},${yc}L${xb + ux * R},${yc + uy * R}`, 1.2, COLOR.ink, '6 5');
   const ar = 120 * K, as = Math.min(0, -a), ae = Math.max(0, -a);
   if (Math.abs(a) > 1e-3) halo(`M${xb + ar * Math.cos(as)},${yc + ar * Math.sin(as)}A${ar},${ar} 0 0 1 ${xb + ar * Math.cos(ae)},${yc + ar * Math.sin(ae)}`, 1.5, COLOR.ink);
-  const am = -a / 2, lr = ar + 14 * K;
+  const lr = ar + 14 * K, am = Math.max(-a / 2, Math.asin(Math.max(-1, Math.min(0, (cardB + 18 * K - 6 * K - yc) / lr))));
   S.k.set(lab.th, { x: xb + lr * Math.cos(am), y: yc + lr * Math.sin(am) + 6 * K + (Math.abs(a) < 0.12 ? -Math.sign(a || 1) * 14 * K : 0) });
   const Lr = 95 * K;
   halo(`M${xb},${y1}l${ux * Lr},${uy * Lr}`, 2.2, COLOR.ink); halo(`M${xb},${y2}l${ux * Lr},${uy * Lr}`, 2.2, COLOR.ink);
@@ -186,15 +189,29 @@ function field() {
 }
 
 function measured() { return Math.abs(ptr[1] - ptr[0]) / NC(); }
+// 두 표시가 각각 밝은 줄(d sin θ = mλ, 스크린 자리 y = D tan θ) 가운데에서 허용 폭 안에 있고 두 줄 번호 차가 N이면 맞춘 것으로 본다.
+// 허용 폭은 줄 간격의 15 %이고 0.5 cm(자 눈금 반 칸)를 넘지 않으며 표시 한 칸(0.25 cm)의 반보다 작지 않다. S2를 가리면 줄이 없다.
+function fitted() {
+  if (cover()) return false;
+  const l = lam(), dd = d(), Dc = D() * 100, gap = l * Dc / dd, tol = Math.max(0.13, Math.min(0.5, 0.15 * gap));
+  const order = y => {
+    const m = Math.round(Math.sin(Math.atan(y / Dc)) * dd / l), s = m * l / dd;
+    return Math.abs(s) < 1 && Math.abs(Dc * Math.tan(Math.asin(s)) - y) <= tol + 1e-9 ? m : null;
+  };
+  const a = order(ptr[0]), b = order(ptr[1]);
+  return a !== null && b !== null && Math.abs(a - b) === NC();
+}
 function texts() {
   const a = th(), r = pathDiff(d(), a) / lam();
   $('lamval').innerHTML = tex(`${$('lam').value}\\ \\mathrm{nm}`);
   $('dval').innerHTML = tex(`${sig(d())}\\ \\mathrm{\\mu m}`);
   $('Dval').innerHTML = tex(`${sig(D())}\\ \\mathrm{m}`);
   $('yval').innerHTML = tex(`${sig(yP())}\\ \\mathrm{cm}`);
-  $('thval').innerHTML = `${tex('P')} ${tex(`\\theta = ${sig(a * 180 / Math.PI)}{}^\\circ`)}`;
+  $('thval').innerHTML = `점 ${tex('P')}의 ${tex(`\\theta = ${sig(a * 180 / Math.PI)}{}^\\circ`)}`;
   $('mval').innerHTML = tex(`\\textcolor{#840025}{d\\sin\\theta/\\lambda = ${sig(r)}}`);
-  $('lval').innerHTML = `자 ${tex(`\\ell/N = ${sig(measured())}\\ \\mathrm{cm}`)}`;
+  const ok = fitted();
+  $('lval').innerHTML = ok ? `자 ${tex(`\\ell/N = ${sig(measured())}\\ \\mathrm{cm}`)}` : `<span class="gray">자 ${tex(`\\ell/N = ${sig(measured())}\\ \\mathrm{cm}`)} 밝은 줄에 맞추기 전</span>`;
+  $('rec').disabled = !ok;
 }
 
 function update() {
@@ -210,9 +227,9 @@ stage($('graphs'), k => {
   const P = panel(k, { L, T, R, B, id: 'clip35d', xname: `${it('λ')}${it('D')}/${it('d')} (cm)`, yname: `잰 간격 ${it('ℓ')}/${it('N')} (cm)` });
   P.set(0, 50, 0, 50, 10, 10);
   legend(k, R, T - 44, [{ mark: 'ring', color: COLOR.b, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
-  legend(k, R, T - 20, [{ mark: 'line', color: COLOR.a, text: '기울기 1' }]);
   G = { k, P };
-  el('path', { d: `M${P.gx(0)},${P.gy(0)}L${P.gx(50)},${P.gy(50)}`, fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, P.layer);
+  G.refKey = legend(k, R, T - 20, [{ mark: 'line', color: COLOR.a, text: '기울기 1' }]);
+  G.ref = el('path', { d: `M${P.gx(0)},${P.gy(0)}L${P.gx(50)},${P.gy(50)}`, fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, P.layer);
   G.pts = el('g', {}, P.layer);
   G.cur = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, P.layer);
   drawGraph();
@@ -221,6 +238,7 @@ function lDd() { return lam() * 1e-6 * D() / (d() * 1e-6) * 100; }   // cm
 function drawGraph() {
   if (!G) return;
   const { k, P } = G;
+  G.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) dot(k, P, r.x, r.y, true, INK, G.pts);
   k.set(G.cur, { cx: P.gx(lDd()), cy: P.gy(measured()) });
@@ -230,13 +248,14 @@ clock({
   step(dt) { if (rows) expose(t, dt); t += dt; screen(); field(); return true; },
   reset() {
     for (const [id, v] of [['lam', 550], ['d', 3], ['D', 1], ['y', 18.65], ['N', 2]]) $(id).value = v;
-    $('cover').checked = false; t = 0; recs = []; ptr = [-10, 30]; rows = null; update();
+    $('speed').value = '1'; $('ref').checked = false; $('cover').checked = false; t = 0; recs = []; ptr = [-10, 30]; rows = null; update();
   },
 });
 for (const id of ['lam', 'd', 'D', 'y']) $(id).addEventListener('input', update);
 for (const id of ['cover', 'N']) $(id).addEventListener('change', update);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
-  if (cover()) return;
+  if (!fitted()) return;
   recs.push({ x: lDd(), y: measured() });
   if (recs.length > 40) recs.shift();
   drawGraph();

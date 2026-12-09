@@ -13,6 +13,9 @@
 #cur { width: 120px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .bar label .read { display: inline-block; min-width: 1.6em; }
+.bar button#rec:disabled { border-color: #d9d9d9; color: #8a8a8a; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
+@media (min-width: 861px) { .readout { min-width: 345px; } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 560px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } }
 </style>
@@ -32,7 +35,7 @@
 <label for="cur">커서 <span data-tex="\lambda"></span> <input type="range" id="cur" min="1.903" max="3.903" step="0.0005" value="2.5"></label>
 <label for="nh">위 준위 <span data-tex="n_{\text{high}}"></span> <select id="nh"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <label for="nl">아래 준위 <span data-tex="n_{\text{low}}"></span> <select id="nl"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span class="why" id="why"></span>
 <label for="ref"><input type="checkbox" id="ref"> 식 (39.5.15)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="위 칸은 분광기가 센 광자 수를 로그 눈금 파장 λ에 따라 쌓은 선 스펙트럼과 끌어 옮기는 파장 커서. 아래 칸은 기록한 선마다 1/n_high²와 1/λ의 점, 아래 준위마다 기울기 −R인 직선" style="touch-action:none"></svg>

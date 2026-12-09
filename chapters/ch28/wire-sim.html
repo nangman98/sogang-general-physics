@@ -10,6 +10,8 @@
 .bar { gap: 6px 14px; }
 .bar input[type=range] { width: 110px; }
 .bar .read { display: inline-block; min-width: 62px; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { font-size: 13px; color: #6b6b6b; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
 </style>
@@ -25,12 +27,13 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="천장에 건 용수철 저울에 매단 ㄷ자 구리 도선 틀, 아래 가로 도선이 지나는 자석 극면 앞의 자기장 영역, 전류 i와 자기력 F_B 화살표, 저울 눈금과 바늘, 위에서 본 도선과 B 방향, 둘 사이 각 ϕ" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Fval"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span id="why" class="why"></span>
 <label for="axis">가로축 <select id="axis"><option value="i" selected>i</option><option value="L">L</option><option value="B">B</option><option value="phi">ϕ</option></select></label>
 <label for="i">전류 <span data-tex="i"></span> <input type="range" id="i" min="-10" max="10" step="0.5" value="5"> <span class="read" id="iv"></span></label>
 <label for="L">길이 <span data-tex="L"></span> <input type="range" id="L" min="0" max="10" step="1" value="8"> <span class="read" id="Lv"></span></label>
 <label for="B">자기장 <span data-tex="B"></span> <input type="range" id="B" min="0" max="1" step="0.05" value="0.5"> <span class="read" id="Bv"></span></label>
 <label for="phi">각 <span data-tex="\phi"></span> <input type="range" id="phi" min="0" max="180" step="5" value="90"> <span class="read" id="phiv"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (28.6.3)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 전류, 길이, 자기장, 각 가운데 고른 가로축 값과 저울로 잰 힘 F 점, 기준선 iLB sin ϕ (28.6.3)"></svg>
 </div>

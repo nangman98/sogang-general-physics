@@ -28,10 +28,12 @@
 <button id="reset" aria-label="처음으로">↺</button>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="-10" max="10" step="0.5" value="5"> <span class="read" id="qval"></span></label>
 <button id="rec">기록</button>
+<label for="axis">가로축 <select id="axis"><option value="r" selected>r</option><option value="inv">1/r²</option></select></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (22.2.2)</label>
 <label for="grid"><input type="checkbox" id="grid" checked> 전기장 벡터</label>
 <label for="lines"><input type="checkbox" id="lines"> 전기력선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="기록한 측정값의 E–r 그래프와 E–1/r² 그래프, 교재 식 (22.2.2)의 곡선과 직선, 지금 측정기 값"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 측정값의 E 그래프. 가로축은 r 또는 1/r². 교재 식 (22.2.2)의 곡선이나 직선, 지금 측정기 값"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="point-charge.js"></script>

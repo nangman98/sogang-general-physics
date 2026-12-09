@@ -5,16 +5,32 @@
 // 휘는 정도는 F_z에 비례하게 키워 그렸다(교재 예제의 실제 휨은 0.1 mm 남짓이다). 극 사이를 지나는 원자에는 F_z 화살표(주황)를 단다.
 // 읽기 칸은 마지막 원자의 F_z(진한 빨강)와 유리판 위쪽, 아래쪽에 닿은 원자 수다. 기울기나 모형을 바꾸면 유리판을 닦고 처음으로 돌아간다.
 // 재생 중에는 0.12 s마다 원자 하나를 쏜다. 쏘기는 곧바로 하나를 쏜다.
-import { MU_B, spinMuZ, sgForce } from './atoms.js';
+// 학생이 알아내는 것 하나 "은 원자는 두 점으로만 갈라지고, 그 점의 자리 z는 dB/dz에 비례한다(F_z = μ_z dB/dz에서 μ_z = ±μ_B 두 값뿐)."
+// 유리판 오른쪽에 실제 크기(mm) 눈금을 두고 파란 표시선을 끌어 점 줄기의 가운데에 맞춘다. 눈금은 교재 예제 값(은 원자 M, v = 750 m/s,
+// 자석 길이 w = 3.5 cm)과 자석에서 유리판까지 D = 3.5 cm로 계산한 자리 z = F_z w²/(2Mv²) · (1 + 2D/w)에 맞춘 것이다(atoms.js sgPlate).
+// 양자 모형에서 한쪽 점에 원자가 20개 넘게 쌓이고 표시선이 그 점에서 0.015 mm 안이면 표시선 z를 검정으로 보이고 "기록"이 켜져
+// (dB/dz, |z|) 점을 오른쪽 그래프에 찍는다. 그 밖에서는 회색과 "맞추기 전"이다. "식 (40.2.3) 직선"을 켜면(처음에는 꺼 둔다)
+// F_z = μ_B dB/dz로 계산한 z 직선을 겹친다. ↺는 기울기, 모형, 표시선, 체크를 처음 값으로 돌리고 기록을 지운다.
+import { MU_B, spinMuZ, sgForce, sgPlate, AG } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { paints, it, sb, halo, clamp, sig, SERIF } from './scenery.js';
+import { paints, it, sb, halo, clamp, sig, SERIF, dragger, plotFrame } from './scenery.js';
 
 const GAP = 0.12, FLY = 1.2, GMAX = 2.0;   // 쏘는 간격(s), 오븐에서 유리판까지 걸리는 시간(s), slider 끝 기울기(T/mm)
 const BF = COLOR.acc, ORANGE = COLOR.b, RED = COLOR.c;
 const $ = id => document.getElementById(id);
 const grad = () => Number($('grad').value), quantum = () => $('model').value === 'quantum';
-let S = null, atoms = [], hits = [], wait = GAP, lastF = null, up = 0, down = 0;
+let S = null, G = null, atoms = [], hits = [], wait = GAP, lastF = null, up = 0, down = 0, mark = 0, recs = [];
+const ZMAX_MM = sgPlate(MU_B * GMAX * 1e3) * 1e3, TOL = 0.015, NMIN = 20, MARK = '#0072B2';   // 유리판에서 가장 크게 휜 자리(mm), 맞춤 허용 오차(mm)
+const sdrag = dragger($('scene'));
+// 표시선이 점 줄기에 맞았는가. 아니면 그 까닭 글
+function why() {
+  if (!quantum()) return '양자 모형에서 기록';
+  const zt = sgPlate(MU_B * grad() * 1e3) * 1e3, n = grad() === 0 ? up + down + hits.filter(d => Math.abs(d.z) <= 0.5).length : Math.max(up, down);
+  if (n < NMIN) return '원자가 더 쌓이면 기록';
+  if (Math.abs(Math.abs(mark) - zt) > TOL) return '표시선을 점에 맞추면 기록';
+  return '';
+}
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h, 0.5 * w) / 330, 0.85, 1.5), q = Math.sqrt(K), fs = 15 * q;
@@ -29,7 +45,7 @@ stage($('scene'), k => {
   const rbt = rb.bottom - box.top, narrow = w < 700;
   const y0 = narrow ? rbt + (h - rbt) / 2 : Math.max(rbt + 90 * q, h * 0.55);
   const ox = 16 * q, ow = 92 * q, oh = 84 * q;
-  const s1 = ox + ow + 36 * q, s2 = s1 + 0.07 * w, mx0 = s2 + 0.06 * w, mx1 = mx0 + 0.36 * w, xp = w - 0.1 * w;
+  const s1 = ox + ow + 36 * q, s2 = s1 + 0.07 * w, mx0 = s2 + 0.06 * w, mx1 = mx0 + 0.36 * w, xp = w - Math.max(0.1 * w, 78 * q);
   const half = Math.min(y0 - rbt - 20 * q, h - y0 - 34 * q), Zmax = 0.78 * half;   // 유리판에서 가장 크게 휘는 거리(px)
   const Zm = Zmax / (1 + 2 * (xp - mx1) / (mx1 - mx0));                              // 같은 원자가 극을 나올 때 휜 거리
   S = { k, el, set: k.set, K, q, fs, w, h, y0, ox, ow, s1, s2, mx0, mx1, xp, Zmax, Zm };
@@ -39,6 +55,8 @@ stage($('scene'), k => {
   for (let i = 0; i < 5; i++) el('path', { d: `M${ox + 18 * q + i * 13 * q},${y0 + oh / 2 - 14 * q} q${4 * q},${-10 * q} 0,${-20 * q} q${-4 * q},${-10 * q} 0,${-20 * q}`, fill: 'none', stroke: '#fff1c4', 'stroke-width': 2 });
   el('rect', { x: ox + ow - 3, y: y0 - 5 * q, width: 8 * q, height: 10 * q, fill: '#2b2f33' });
   halo(el('text', { x: ox + ow / 2, y: y0 + oh / 2 + 20 * q, 'text-anchor': 'middle', 'font-size': fs })).textContent = '오븐';
+  halo(el('text', { x: ox + ow / 2, y: y0 + oh / 2 + 40 * q, 'text-anchor': 'middle', 'font-size': 13 * q })).innerHTML = `은 원자 ${it('v')} = 750 m/s`;
+  halo(el('text', { x: ox + ow / 2, y: y0 + oh / 2 + 58 * q, 'text-anchor': 'middle', 'font-size': 13 * q })).innerHTML = `${it('M')} = 1.8×10<tspan baseline-shift="super" font-size="0.7em">−25</tspan> kg`;
   // 슬릿 두 장
   for (const x of [s1, s2]) {
     el('rect', { x: x - 3 * q, y: y0 - 60 * q, width: 6 * q, height: 56 * q, fill: '#5c6570' });
@@ -46,7 +64,7 @@ stage($('scene'), k => {
   }
   halo(el('text', { x: (s1 + s2) / 2, y: y0 + 80 * q, 'text-anchor': 'middle', 'font-size': fs })).textContent = '슬릿';
   // 자석. 위 S극은 아래로 뾰족, 아래 N극은 홈이 파였다.
-  const tipY = y0 - Zm - 22 * q, grooveY = y0 + Zm + 30 * q, poleH = 70 * q, mw = mx1 - mx0;
+  const tipY = y0 - Zm - 22 * q, grooveY = y0 + Zm + 30 * q, poleH = clamp(h - 40 * q - (y0 + Zm + 30 * q), 26 * q, 52 * q), mw = mx1 - mx0;
   S.field = el('g');
   el('path', { d: `M${mx0},${tipY - 40 * q - poleH} L${mx1},${tipY - 40 * q - poleH} L${mx1},${tipY - 40 * q} L${mx0},${tipY - 40 * q} Z`, fill: 'url(#ironS40)', stroke: '#2d3238', 'stroke-width': 1.5 });
   el('rect', { x: mx0, y: tipY - 40 * q, width: mw, height: 40 * q, fill: 'none' });
@@ -59,6 +77,13 @@ stage($('scene'), k => {
   const pl = (x, y, t) => halo(el('text', { x, y, 'text-anchor': 'middle', 'font-size': 26 * q, 'font-weight': 700, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': 3, 'paint-order': 'stroke' })).textContent = t;
   pl(mx0 + 40 * q, tipY - 40 * q - poleH / 2 + 9 * q, 'S'); pl(mx0 + 40 * q, grooveY + poleH / 2 + 14 * q, 'N');
   S.tipY = tipY; S.grooveY = grooveY;
+  // 자석 길이 w와 유리판까지 거리 D(자석 아래)
+  const dimY = grooveY + poleH + 22 * q, dim = (a, b, t) => {
+    el('line', { x1: a, x2: b, y1: dimY, y2: dimY, stroke: COLOR.ink, 'stroke-width': 1.1 });
+    for (const x of [a, b]) el('line', { x1: x, x2: x, y1: dimY - 6 * q, y2: dimY + 6 * q, stroke: COLOR.ink, 'stroke-width': 1.1 });
+    halo(el('text', { x: (a + b) / 2, y: dimY - 6 * q, 'text-anchor': 'middle', 'font-size': 14 * q }), 3).innerHTML = t;
+  };
+  dim(mx0, mx1, `${it('w')} = 3.5 cm`); dim(mx1, xp, `${it('D')} = 3.5 cm`);
   // z 축 표시
   const zx = mx1 + 34 * q;
   el('line', { x1: zx, y1: y0 + 10 * q, x2: zx, y2: y0 - 46 * q, stroke: COLOR.ink, 'stroke-width': 1.6, 'marker-end': 'url(#h-ink)' });
@@ -68,14 +93,39 @@ stage($('scene'), k => {
   // 유리판. 비스듬히 본 판이다.
   const pw = 34 * q, ph = 2 * Zmax + 70 * q;
   el('path', { d: `M${xp - pw / 2},${y0 - ph / 2 + 14 * q} L${xp + pw / 2},${y0 - ph / 2 - 14 * q} L${xp + pw / 2},${y0 + ph / 2 - 14 * q} L${xp - pw / 2},${y0 + ph / 2 + 14 * q} Z`, fill: 'url(#glass40)', stroke: '#4f7f93', 'stroke-width': 1.5 });
-  halo(el('text', { x: xp, y: y0 + ph / 2 + 34 * q, 'text-anchor': 'middle', 'font-size': fs })).textContent = '유리판';
+  halo(el('text', { x: xp, y: y0 - ph / 2 - 22 * q, 'text-anchor': 'middle', 'font-size': fs })).textContent = '유리판';
   S.pw = pw;
+  // 실제 크기 눈금(mm). 유리판 오른쪽, 0.05 mm마다 눈금, 0.1 mm마다 숫자
+  const rx = xp + pw / 2 + 8 * q, zpx = mm => mm / ZMAX_MM * Zmax;
+  S.zpx = zpx;
+  el('line', { x1: rx, x2: rx, y1: y0 - zpx(0.35), y2: y0 + zpx(0.35), stroke: COLOR.ink, 'stroke-width': 1.2 });
+  for (let i = -7; i <= 7; i++) {
+    const y = y0 - zpx(i * 0.05), big = i % 2 === 0;
+    el('line', { x1: rx, x2: rx + (big ? 8 : 4) * q, y1: y, y2: y, stroke: COLOR.ink, 'stroke-width': 1 });
+    if (big) el('text', { x: rx + 11 * q, y: y + 4 * q, 'font-size': 11 * q, fill: '#555555' }).textContent = (i * 0.05).toFixed(1).replace('-', '−').replace(/^0\.0$/, '0');
+  }
+  el('text', { x: rx, y: y0 - zpx(0.35) - 8 * q, 'font-size': 13 * q, 'text-anchor': 'middle' }).innerHTML = `${it('z')} (mm)`;
   S.dots = el('g'); S.trails = el('g'); S.atomG = el('g');
+  // 표시선. 비스듬히 본 유리판과 나란한 선이라 점 줄기와 겹친다. 손잡이를 끌어 옮긴다
+  S.mk = el('line', { stroke: MARK, 'stroke-width': 2.2 });
+  S.mh = el('circle', { r: 7 * q, fill: '#ffffff', stroke: MARK, 'stroke-width': 2.6, style: 'cursor: ns-resize' });
+  // 표시선 가운데 높이 y는 손잡이(왼쪽 끝)에서 14q 위, 선 위 다른 점에서는 기울기만큼 옮긴 자리다
+  const setMark = y => { mark = clamp(Math.round((y0 - y) / Zmax * ZMAX_MM * 200) / 200, -0.35, 0.35); placeMark(); reads(); };
+  sdrag(S.mh, (X, Y) => setMark(Y - 14 * q));
+  sdrag(S.mk, (X, Y) => setMark(Y + (X - xp) * 28 * q / pw));
+  placeMark();
   S.FA = bigArrow(k, ORANGE, { bw: 5 * q, hl: 13 * q, hw: 15 * q });
   S.FL = halo(el('text', { 'font-size': 19 * q, fill: ORANGE, 'font-weight': 700, 'font-family': SERIF, 'font-style': 'italic' }));
   S.FL.innerHTML = `F${sb('z')}`;
   drawField(); drawDots(); draw();
 });
+
+function placeMark() {
+  if (!S) return;
+  const { xp, pw, y0, q } = S, y = y0 - S.zpx(mark), dy = 14 * q;
+  S.set(S.mk, { x1: xp - pw / 2, y1: y + dy, x2: xp + pw / 2, y2: y - dy });
+  S.set(S.mh, { cx: xp - pw / 2 - 9 * q, cy: y + dy });
+}
 
 // 자기력선. 아래 N극 홈에서 나와 위 뾰족한 날로 모인다. 선이 몰린 위쪽이 자기장이 세다. 기울기가 0이면 고른 평행선이다.
 function drawField() {
@@ -148,6 +198,9 @@ function reads() {
   $('Fval').innerHTML = tex(`\\textcolor{#840025}{${lastF === null ? pre : `F_z = ${sig(lastF)}\\ \\mathrm{N}`}}`);
   $('cval').innerHTML = tex(`\\text{위 } ${up}\\quad \\text{아래 } ${down}`);
   $('gradval').innerHTML = tex(`${grad().toFixed(1)}\\ \\mathrm{T/mm}`);
+  const w = why(), zt = `\\text{표시선 } z = ${sig(mark)}\\ \\mathrm{mm}`.replace('-', '−');
+  $('zval').innerHTML = w ? `${tex(`\\textcolor{#8a8a8a}{${zt}}`)} <span style="color:#8a8a8a">맞추기 전</span>` : tex(zt);
+  $('rec').disabled = !!w; $('why').textContent = w;
 }
 
 const ck = clock({
@@ -170,7 +223,34 @@ const ck = clock({
   reset,
 });
 function reset() { atoms = []; hits = []; wait = GAP; lastF = null; up = 0; down = 0; drawDots(); draw(); }
+
+stage($('graphs'), k => { G = { k }; graph(); });
+function graph() {
+  if (!G) return;
+  G.root?.remove();
+  const Gk = G.k, root = Gk.el('g'), kk = { ...Gk, el: (n, a = {}, p = root) => Gk.el(n, a, p) }, { el, w, h } = kk;
+  G.root = root;
+  const Kg = clamp(Math.min(w, h) / 420, 1, 1.2), ref = $('ref').checked;
+  const F = plotFrame(kk, { x: 0, y: 0, w, h: Math.min(h, 0.95 * w), xr: [0, 2], yr: [0, 0.4], K: Kg, xticks: [0, 0.5, 1, 1.5, 2], yticks: [0, 0.1, 0.2, 0.3, 0.4],
+    xfmt: v => String(v), yfmt: v => (v === 0 ? '0' : v.toFixed(1)), xname: `${it('dB')}/${it('dz')} (T/mm)`, yname: `유리판 위 점의 자리 |${it('z')}| (mm)` });
+  if (ref) el('line', { x1: F.gx(0), y1: F.gy(0), x2: F.gx(2), y2: F.gy(ZMAX_MM), stroke: '#009E73', 'stroke-width': 2.4 * Kg }, F.g);
+  for (const [g, z] of recs) el('circle', { cx: F.gx(g), cy: F.gy(z), r: 5.5 * Kg, fill: MARK, stroke: '#ffffff', 'stroke-width': 1.2 }, F.g);
+  F.frame();
+  const lx = F.L + 16 * Kg; let ly = F.T + 20 * Kg;
+  const row = (mk, t) => { mk(lx, ly - 5 * Kg); el('text', { x: lx + 18 * Kg, y: ly, 'font-size': 14 * Kg, fill: COLOR.ink }).innerHTML = t; ly += 22 * Kg; };
+  row((x, y) => el('circle', { cx: x, cy: y, r: 5.5 * Kg, fill: MARK, stroke: '#ffffff', 'stroke-width': 1.2 }), '표시선으로 잰 점');
+  if (ref) row((x, y) => el('line', { x1: x - 10 * Kg, x2: x + 10 * Kg, y1: y, y2: y, stroke: '#009E73', 'stroke-width': 2.4 * Kg }), `${it('F')}${sb('z')} = ${it('μ')}${sb('B')} ${it('dB')}/${it('dz')}로 휜 자리`);
+}
 $('fire').addEventListener('click', () => { if (!ck.running) { ck.start(); } fire(); });
 $('grad').addEventListener('input', () => { reset(); drawField(); });
 $('model').addEventListener('change', reset);
+$('ref').addEventListener('change', graph);
+$('rec').addEventListener('click', () => {
+  if (why()) return;
+  recs = recs.filter(r => r[0] !== grad()); recs.push([grad(), Math.abs(mark)]); graph();
+});
+$('reset').addEventListener('click', () => {   // clock의 reset 다음. 설정과 기록까지 처음으로
+  $('grad').value = 1.4; $('model').value = 'quantum'; $('ref').checked = false; mark = 0; recs = [];
+  reset(); drawField(); placeMark(); graph();
+});
 reset();

@@ -120,22 +120,25 @@ function draw() {
 stage($('graphs'), k => {
   const { w, h } = k, T = 54;
   G = { k, P: recPlot(k, { L: 66, T, R: w - 18, B: h - 50, xname: '', yname: `잰 ${italic('B')} (μT)`, id: 'clip29w' }) };
-  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('μ')}<tspan font-size="0.75em" dy="0.3em">0</tspan><tspan dy="-0.3em">${italic('i')}/2π${italic('R')} (29.1.4)</tspan>` }]);
+  const lg1 = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.lg = legend(k, lg1.getBBox().x - 14, T - 32, [{ kind: 'line', color: GREEN, text: `${italic('μ')}<tspan font-size="0.75em" dy="0.3em">0</tspan><tspan dy="-0.3em">${italic('i')}/2π${italic('R')} (29.1.4)</tspan>` }]);   // 식 기준선 범례(체크로 켬)
   drawGraph();
 });
 function drawGraph() {
   if (!G || !S) return;
+  G.lg.style.display = $('ref').checked ? '' : 'none';
   const inv = $('axis').value === 'inv', M = meas(), same = c => c.i === I() && c.earth === $('earth').checked;
   G.P.xn.innerHTML = inv ? `1/${italic('R')} (cm⁻¹)` : `${italic('R')} (cm)`;
   const X = c => (inv ? 1 / c.R : c.R), Rmax = Math.hypot(S.w, S.h) / 2 / S.s;
   const xr = inv ? [0, upTo(1 / RMIN)] : [0, upTo(Rmax)];
   const ys = [M.mag, ...recs.map(c => c.B)], top = upTo(Math.max(wireB(I(), 0.02) * 1e6, ...ys, 1) * 1.05);
-  G.P.draw({ xr, yr: [0, top], curves: [{ f: x => { const R = inv ? 1 / x : x; return R > 0 ? wireB(I(), R / 100) * 1e6 : NaN; }, color: GREEN }],
+  G.P.draw({ xr, yr: [0, top], curves: !$('ref').checked ? [] : [{ f: x => { const R = inv ? 1 / x : x; return R > 0 ? wireB(I(), R / 100) * 1e6 : NaN; }, color: GREEN }],
     pts: recs.map(c => ({ x: X(c), y: c.B, on: same(c) })), cur: { x: X(M), y: M.mag } });
 }
 $('i').addEventListener('input', () => { drawLines(); draw(); });
 $('earth').addEventListener('change', draw);
 $('axis').addEventListener('change', drawGraph);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => { const M = meas(); recs.push({ i: I(), earth: $('earth').checked, R: M.R, B: M.mag }); drawGraph(); });
-$('reset').addEventListener('click', () => { $('i').value = 5; $('earth').checked = false; $('axis').value = 'R'; P = { x: 3, y: 0 }; recs = []; drawLines(); draw(); });
+$('reset').addEventListener('click', () => { $('ref').checked = false; $('i').value = 5; $('earth').checked = false; $('axis').value = 'R'; P = { x: 3, y: 0 }; recs = []; drawLines(); draw(); });
 draw();

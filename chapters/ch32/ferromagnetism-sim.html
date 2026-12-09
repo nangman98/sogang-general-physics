@@ -10,6 +10,9 @@
 .bar input[type=range] { width: 240px; }
 #ival { display: inline-block; min-width: 76px; }
 .readout { font-size: 18px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { color: #777777; font-size: 14px; }
 .eq-no.stack { display: flex; flex-direction: column; line-height: 1.35; font-size: 14px; }
 @media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 400px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
 </style>
@@ -24,10 +27,10 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="코일 P를 감은 철심 롤런드 고리와 코일 전류 i_P 화살표, 철심 안 자기장 B 화살표, 철심 한 부분을 키워 본 자기 구역과 구역마다 자기 쌍극자 방향" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="B0val"></div><div class="read" id="BMval"></div><div class="read" id="Bval"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="i">코일 전류 <span data-tex="i_P"></span> <input type="range" id="i" min="-2" max="2" step="0.01" value="0"> <span class="read" id="ival"></span></label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="철심 몫의 자기장 B_M을 코일의 자기장 B_0에 따라 그린 지나온 길과 지금 점. 점을 끌면 코일 전류가 바뀐다" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="철심 몫의 자기장 B_M을 코일의 자기장 B_0에 따라 그린 지나온 길과 지금 점, i_P = 0에서 기록한 잔류 B_M 점과 목록. 점을 끌면 코일 전류가 바뀐다" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="ferromagnetism.js"></script>

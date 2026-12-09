@@ -4,7 +4,8 @@
 // 판 사이 아무 자리에 양성자나 전자를 놓고(끌어서 출발 자리를 정함) ▶를 누르면 힘 qE로 가속되어 구멍을 지나 판 밖 광문을 지난다.
 // 광문은 입자의 속력 v를 재고 읽기 칸은 K = ½mv²를 보인다. 끌 수 있는 전압계 탐침(검은 선은 0 V 판에 물림)은 탐침 자리의 V를 잰다.
 // "기록"은 (|q||ΔV|, K)를 그래프에 찍는다. ΔV는 출발 자리와 닿은 판 사이의 퍼텐셜 차다. 양성자와 전자, 판 간격이 달라도
-// 모든 점이 기준선 K = |qΔV| (24.1.9) 위에 온다. 화면 시간 2 s(1×)에 판 사이 전체를 지나는 빠르기로 늦춰 보인다. ↺는 기록을 지운다.
+// 모든 점이 기준선 K = |qΔV| (24.1.9) 위에 온다(기준선은 처음에 꺼 둔다). 화면 시간 2 s(1×)에 판 사이 전체를 지나는 빠르기로 늦춰 보인다.
+// ↺는 입자, ΔV, d를 처음 값으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
 import { E_CH, EV, MP, ME, plateV, crossing } from './epot.js';
@@ -108,7 +109,7 @@ function drawStatic() {
     const a = 26 * K, b = 8 * K;
     el('path', { d: `M${X - b},${mid - a} H${X + b} V${mid - a - 10 * K} H${X - b} Z M${X - b},${mid + a} H${X + b} V${mid + a + 34 * K} H${X - b} Z`, fill: 'url(#gate24)', stroke: '#111', 'stroke-width': 1 }, g);
     el('line', { x1: X, y1: mid - a, x2: X, y2: mid + a, stroke: '#D55E00', 'stroke-width': 1.2, 'stroke-dasharray': '2 3' }, g);
-    el('circle', { cx: X, cy: mid + a + 22 * K, r: 3.5 * K, fill: '#e74c3c', stroke: '#111' }, g);
+    el('circle', { cx: X, cy: mid + a + 22 * K, r: 3.5 * K, fill: '#D55E00', stroke: '#000000' }, g);
   }
   // 판 간격 d 치수와 판 퍼텐셜 이름
   const yd = top - 18 * K;
@@ -191,7 +192,7 @@ const ck = clock({
     draw();
     return !done;
   },
-  reset() { recs = []; done = false; homeStart(); setup(); draw(); },
+  reset() { $('kind').value = 'p'; $('dV').value = 500; $('d').value = 5; $('ref').checked = false; recs = []; done = false; if (S) layout(); homeStart(); setup(); draw(); },
 });
 const changed = () => { ck.stop(); done = false; if (S) layout(); setup(); draw(); };
 $('dV').addEventListener('input', changed);

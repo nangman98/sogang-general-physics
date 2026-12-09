@@ -6,14 +6,15 @@
 // 자기화계는 72개 쌍극자의 cos θ 평균을 값을 바꾼 뒤부터 프레임마다 더해 시간 평균한 M/M_max를 보인다(평균한 시간도 적는다).
 // μ = 2.00 × 10⁻²³ J/T, k = 1.38 × 10⁻²³ J/K로 퀴리 상수는 C = M_max μ/3k = 0.483 M_max K/T다.
 // 오른쪽 그래프는 기록 그래프다. "기록"은 (B_ext/T, 잰 M/M_max)를 찍고 퀴리 법칙 직선(32.7.2), 쌍극자 방향이 연속인 모형의 평균
-// L(x) = coth x − 1/x 곡선, 포화값 1을 기준선으로 겹친다. 위 작은 칸은 같은 기록을 B_ext/T 0–0.5 T/K로 늘려 본 것이다. ↺는 기록을 지운다.
+// L(x) = coth x − 1/x 곡선, 포화값 1을 기준선으로 겹친다(체크로 켜며 처음에는 꺼 둠). 위 작은 칸은 같은 기록을 B_ext/T 0–0.5 T/K로 늘려 본 것이다.
+// 기록은 3 s 넘게 평균한 뒤에만 된다(짧은 평균의 잡음 큰 점을 막는다, 2026-12-09). ↺는 B_ext, T를 처음 값으로 돌리고 기록을 지운다.
 import { magnetization, curieOverMmax, metropolis, KB } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
 import { paints, sym, sub, halo, num, clamp, plotFrame, it, BFLD, VOLT, RED } from './scenery.js';
 import { legend } from './recplot.js';
 
-const MU = 2e-23, XMAX = 5, XZ = 0.5, NC = 12, NR = 6, INK = '#1a1a1a';
+const MU = 2e-23, XMAX = 5, XZ = 0.5, NC = 12, NR = 6, INK = '#1a1a1a', TREC = 3, START = { B: '2', T: '2' };
 const $ = id => document.getElementById(id);
 const par = () => ({ B: +$('B').value, T: +$('T').value });
 const xOf = p => MU * p.B / (KB * p.T);
@@ -47,7 +48,8 @@ stage($('scene'), k => {
   S = { el, set: k.set, K, q, w, h, X0, X1, Y0, Y1, ph, sx0, sx1, sy0, sy1 };
   S.field = el('g');
   el('rect', { x: sx0, y: sy0, width: sx1 - sx0, height: sy1 - sy0, rx: 6, fill: 'url(#crystal)', stroke: '#6b6386', 'stroke-width': 1.5, opacity: 0.95 });
-  S.Bl = halo(sym(el, sub('B', 'ext'), { x: X1 - 6 * K, y: Y0 + ph + 20 * K, 'font-size': 19 * q, fill: BFLD, 'text-anchor': 'end' }));
+  // B_ext 이름은 오른쪽 두 자기장선 사이(선 7개 가운데 6, 7번째 사이)에 둔다
+  S.Bl = halo(sym(el, sub('B', 'ext'), { x: X0 + (X1 - X0) * 6 / 7, y: Y0 + ph + 16 * K, 'font-size': 19 * q, fill: BFLD, 'text-anchor': 'middle' }));
   // 원자와 쌍극자 화살표 자리
   const cw = (sx1 - sx0) / NC, chh = (sy1 - sy0) / NR;
   S.cells = [];
@@ -76,15 +78,17 @@ stage($('graphs'), k => {
     const P = plotFrame(k, { x: 0, y, w: k.w, h, xr: [0, xm], yr: [0, ym], yticks: yt, xname: xn, yname: yn, color: VOLT, grid: true });
     const pts = [];
     for (let j = 0; j <= 300; j++) { const x = xm * j / 300; pts.push(`${P.gx(x).toFixed(1)},${P.gy(magnetization(MU, x, 1)).toFixed(1)}`); }
-    el('line', { x1: P.L, x2: P.R, y1: P.gy(1), y2: P.gy(1), stroke: INK, 'stroke-width': 1.3, 'stroke-dasharray': '2 4' }, P.g);
-    el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(Math.min(xm, 1.1 / c)), y2: P.gy(Math.min(xm, 1.1 / c) * c), stroke: RED, 'stroke-width': 1.8, 'stroke-dasharray': '7 5' }, P.g);
-    el('polyline', { points: pts.join(' '), fill: 'none', stroke: VOLT, 'stroke-width': 2.2, 'stroke-dasharray': '3 3' }, P.g);
+    const ref = el('g', {}, P.g);
+    el('line', { x1: P.L, x2: P.R, y1: P.gy(1), y2: P.gy(1), stroke: INK, 'stroke-width': 1.3, 'stroke-dasharray': '2 4' }, ref);
+    el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(Math.min(xm, 1.1 / c)), y2: P.gy(Math.min(xm, 1.1 / c) * c), stroke: RED, 'stroke-width': 1.8, 'stroke-dasharray': '7 5' }, ref);
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: VOLT, 'stroke-width': 2.2, 'stroke-dasharray': '3 3' }, ref);
     P.frame();
-    return { P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: RED, 'stroke-width': 2.6 }) };
+    return { P, ref, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: RED, 'stroke-width': 2.6 }) };
   };
   G = { k, big: panel(h1 + 6, k.h - h1 - 6, XMAX, 1.1, [0, 0.25, 0.5, 0.75, 1]), zoom: panel(0, h1, XZ, 0.3, [0, 0.1, 0.2, 0.3]) };
   const P = G.big.P;
-  legend(k, P.R - 250, P.B - 120, [{ color: RED, dash: '7 5', text: '퀴리 법칙 (32.7.2)' }, { color: VOLT, dash: '3 3', text: `${it('L')}(${it('x')}) = coth ${it('x')} − 1/${it('x')}` }, { color: INK, dash: '2 4', text: '포화 1' }, { dot: true, color: INK, text: '기록' }], { width: 240 });
+  legend(k, P.R - 86, P.B - 37, [{ dot: true, color: INK, text: '기록' }]);
+  G.lg = legend(k, P.R - 250, P.B - 112, [{ color: RED, dash: '7 5', text: '퀴리 법칙 (32.7.2)' }, { color: VOLT, dash: '3 3', text: `${it('L')}(${it('x')}) = coth ${it('x')} − 1/${it('x')}` }, { color: INK, dash: '2 4', text: '포화 1' }], { width: 240 });
   draw();
 });
 
@@ -118,8 +122,10 @@ function draw() {
   });
   const fT = Math.log10(p.T) / Math.log10(300), top = thermo.ty1 - (thermo.ty1 - thermo.ty0 - 6 * K) * fT;
   set(thermo.fill, { y: top, height: thermo.ty1 + 6 * K - top });
+  if (G) G.lg.style.display = $('ref').checked ? '' : 'none';
   if (G) for (const g of [G.big, G.zoom]) {
     const { P } = g, xv = p.B / p.T;
+    g.ref.style.display = $('ref').checked ? '' : 'none';
     g.dots.replaceChildren();
     for (const r of recs) G.k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.M), r: 4.5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 }, g.dots);
     const inside = xv <= P.vx(P.R) * 1.0001;
@@ -131,6 +137,8 @@ function draw() {
   $('aval').innerHTML = tex(`\\text{평균한 시간 } ${num(tAvg)}\\ \\mathrm{s}`);
   $('Bval').innerHTML = tex(`${p.B.toFixed(2)}\\ \\mathrm{T}`);
   $('Tval').innerHTML = tex(`${p.T}\\ \\mathrm{K}`);
+  const why = tAvg < TREC ? `${TREC} s 넘게 평균한 뒤 기록` : '';
+  $('rec').disabled = !!why; $('why').textContent = why;
 }
 
 // 메트로폴리스 걸음. 한 프레임에 쌍극자마다 몇 번 작은 회전을 시도한다. 흔들림 폭은 온도가 높을수록 크다.
@@ -140,11 +148,16 @@ function jiggle(dt, n) {
 }
 // 새 값에 맞추는 흔들기(재생과 같은 규칙을 화면 없이 200번)
 function burn() { jiggle(0, 200); }
-const ck = clock({ step(dt) { jiggle(dt); acc += snap(); nAvg++; tAvg += dt; draw(); return true; }, reset() { seed = 12345; recs = []; scatter(); burn(); restartAvg(); draw(); } });
+const ck = clock({ step(dt) { jiggle(dt); acc += snap(); nAvg++; tAvg += dt; draw(); return true; }, reset() {
+  for (const id in START) $(id).value = START[id];
+  $('ref').checked = false; seed = 12345; recs = []; scatter(); burn(); restartAvg(); drawField(); draw();
+} });
+$('ref').addEventListener('change', draw);
 // 값을 바꾸면 메트로폴리스 걸음 200번으로 새 값에 맞게 흔든 뒤 평균을 새로 시작한다
 $('B').addEventListener('input', () => { burn(); restartAvg(); drawField(); draw(); });
 $('T').addEventListener('input', () => { burn(); restartAvg(); draw(); });
 $('rec').addEventListener('click', () => {
+  if (tAvg < TREC) return;
   const p = par(), r = { x: p.B / p.T, M: Mavg(), B: p.B, T: p.T }, last = recs[recs.length - 1];
   if (last && last.B === r.B && last.T === r.T && last.M === r.M) return;
   recs.push(r); if (recs.length > 60) recs.shift(); draw();

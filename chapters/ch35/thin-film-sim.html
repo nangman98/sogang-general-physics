@@ -16,6 +16,7 @@
 .bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .readout { font-size: 15px; padding: 4px 10px; } }
+.readout .gray { color: #8a8a8a; }
 </style>
 </head>
 <body>
@@ -36,6 +37,7 @@
 <label for="light">빛 <select id="light"><option value="mono" selected>단색</option><option value="white">흰빛</option></select></label>
 <label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
 <label for="shape">막 모양 <select id="shape"><option value="flat">평평함</option><option value="wedge" selected>쐐기</option></select></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (35.4.7)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="쐐기 막의 어두운 줄에서 기록한 두께 L을 얇은 쪽부터 센 줄 번호 m에 따라 찍은 점과 두께 mλ/2n_2 직선"></svg>
 </div>

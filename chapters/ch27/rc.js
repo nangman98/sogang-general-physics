@@ -8,10 +8,14 @@
 // 오른쪽 위는 q-t 그래프다. 시간축 끝은 4RC 이상인 가장 작은 1·2·5 값이고 1× 배속에서 화면 10 s에 지나간다. τ 점선은 긋지 않는다.
 // 그래프를 누르거나 끌면 검정 커서가 그 시각으로 가고 커서 시각의 q/Cℰ (%)를 적는다. 학생이 커서를 63 %에 맞추고 "기록"을 누르면
 // 오른쪽 아래 로그 그래프에 (RC, 커서 시각)을 찍는다. 기준선은 τ = RC (27.4.7) 직선이다. 점이 둘 이상이면 잰 τ/RC의 평균을 적는다.
-// R은 10 Ω–1 MΩ, C는 1 nF–1 mF이고 slider는 로그 눈금이다. ℰ, R, C를 바꾸면 충전을 처음부터 다시 하고(기록은 남는다) ↺는 기록도 지운다.
-// 읽기 칸은 q(빨간 식), i, 커서 시각과 그때의 q/Cℰ다.
+// R은 10 Ω–1 MΩ, C는 1 nF–1 mF이고 slider는 로그 눈금이다. ℰ, R, C를 바꾸면 충전을 처음부터 다시 시작한다(기록은 남는다).
+// ↺는 ℰ, R, C, 스위치를 처음 값으로 돌리고 기록을 지운다.
+// 읽기 칸은 q(빨간 식), 커서 시각, 커서 시각의 q/Cℰ다(2026-12-09 i를 뺌, 전류는 장면 화살표로 본다).
+// 커서는 처음에 시간축 가운데(대개 63 %가 아닌 곳)에 있다. 커서 시각의 q/Cℰ가 63.2 % ± 1.5 %p 안에 있고 그 시각까지 스위치를 a에서
+// 옮기지 않았을 때만 "기록"이 켜진다. 그 밖에는 단추를 흐리게 하고 이유를 짧게 적는다. 기준선 τ = RC는 체크로 켠다(처음에 꺼 둠).
 import { rcAdvance, rcCurrent, tau, sigTex, sigTxt } from './circuit.js';
-import { COLOR, tex } from '../../core/simkit.js';
+import { COLOR, tex as tex0 } from '../../core/simkit.js';
+const tex = s => tex0(s).replace(/<mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">M<\/mi><mi mathvariant="normal">U<\/mi>/g, '<mi mathvariant="normal">μ</mi>').replaceAll('ZZMU', 'μ');   // 단위 앞붙이 μ를 세워 쓴다(KaTeX \\mu는 기울어짐)
 import { stage, clock, bigArrow, nice, stepOf, minus } from '../../core/simshell.js';
 import { paints, scaleOf, sym, txt, wire, joint, battery, resistor, carriers, halo, INK } from './scenery.js';
 import { num, numTxt, italic, recPlot, legend, GREEN, BLACK } from './lab.js';
@@ -19,10 +23,11 @@ import { num, numTxt, italic, recPlot, legend, GREEN, BLACK } from './lab.js';
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), R = () => 10 ** Number($('R').value), C = () => 10 ** Number($('C').value);
 const sw = () => $('sw').value, SCREEN = 10, CUR = COLOR.vel, QC = COLOR.b, IC = COLOR.vel;
-let S = null, G = null, t = 0, q = 0, hist = [{ t: 0, q: 0, i: 0 }], tEnd = 5, cur = 0.5, recs = [];   // cur: 커서 시각(tEnd에 대한 비율), recs: 기록
+const START = { E: 12, R: 4, C: -4 }, TARGET = 100 * (1 - Math.exp(-1)), TOL = 1.5;   // %, 맞춤 허용 %p
+let S = null, G = null, t = 0, q = 0, hist = [{ t: 0, q: 0, i: 0 }], tEnd = 5, cur = 0.5, recs = [], swAt = Infinity;   // cur: 커서 시각(tEnd에 대한 비율), recs: 기록, swAt: 스위치를 처음 옮긴 시각
 
 // 단위 앞붙이. 값 x(기본 단위)를 1 이상 1000 미만이 되게 나눈 [배수, 앞붙이 TeX, 앞붙이 글자].
-const PRE = [[1e6, '\\mathrm{M}', 'M'], [1e3, '\\mathrm{k}', 'k'], [1, '', ''], [1e-3, '\\mathrm{m}', 'm'], [1e-6, '\\mu', 'µ'], [1e-9, '\\mathrm{n}', 'n'], [1e-12, '\\mathrm{p}', 'p']];
+const PRE = [[1e6, '\\mathrm{M}', 'M'], [1e3, '\\mathrm{k}', 'k'], [1, '', ''], [1e-3, '\\mathrm{m}', 'm'], [1e-6, '\\mathrm{ZZMU}', 'µ'], [1e-9, '\\mathrm{n}', 'n'], [1e-12, '\\mathrm{p}', 'p']];
 const pre = x => PRE.find(([f]) => Math.abs(x) >= f * 0.9995) ?? PRE[PRE.length - 1];
 const siTex = (x, u) => {   // u는 단위 TeX. 시간은 1 s 이상이면 앞붙이 없이 쓴다.
   if (x === 0) return `0\\ ${u}`;
@@ -30,7 +35,7 @@ const siTex = (x, u) => {   // u는 단위 TeX. 시간은 1 s 이상이면 앞�
   return `${sigTex(x / f)}\\ ${p}${u}`;
 };
 
-function restart() { t = 0; q = 0; $('sw').value = 'a'; tEnd = nice(4 * tau(R(), C()), 1e-12); hist = [{ t: 0, q: 0, i: rcCurrent(0, 'a', E(), R(), C()) }]; buildGraphs(); draw(); }
+function restart() { t = 0; q = 0; swAt = Infinity; $('sw').value = 'a'; tEnd = nice(4 * tau(R(), C()), 1e-12); hist = [{ t: 0, q: 0, i: rcCurrent(0, 'a', E(), R(), C()) }]; buildGraphs(); draw(); }
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = scaleOf(w, h), sq = Math.sqrt(K);
@@ -38,7 +43,7 @@ stage($('scene'), k => {
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg27)' });
   fill();
   const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect(), cb = rb.bottom - box.top;
-  const X0 = Math.max(70 * K, 0.13 * w), X1 = w - Math.max(110 * K, 0.2 * w), Y0 = cb + 54 * K, Y1 = h - 30 * K, H = Y1 - Y0;
+  const X0 = Math.max(70 * K, 0.13 * w), X1 = w - Math.max(145 * K, 0.2 * w), Y0 = cb + 54 * K, Y1 = h - 30 * K, H = Y1 - Y0;
   el('rect', { x: X0 - 50 * K, y: Y0 - 32 * K, width: X1 - X0 + 150 * K, height: H + 58 * K, rx: 10, fill: 'url(#board27)', stroke: '#cdbb98', 'stroke-width': 1 });
   // 스위치. 접점 a(위)와 b(아래), 날의 축 P. a는 전지 + 극으로, b는 아래 도선으로 잇는다.
   const Xa = X0 + 0.22 * (X1 - X0), Ya = Y0, Yb = Y0 + 0.3 * H, Px = Xa + Math.min(80 * K, 0.17 * (X1 - X0)), Py = (Ya + Yb) / 2;
@@ -132,7 +137,8 @@ function buildGraphs() {
   // 기록 그래프
   const T2 = B + 92;
   G.rp = recPlot(kk, { L, T: T2, R: Rt, B: h - 48, xname: `${italic('R')}${italic('C')} (s)`, yname: `잰 시간 상수 ${italic('τ')} (s)`, id: 'clip27c', log: [true, true] });
-  legend(kk, Rt, T2 - 30, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('τ')} = ${italic('R')}${italic('C')} (27.4.7)` }]);
+  legend(kk, Rt, T2 - 30, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = legend(kk, Rt - 130, T2 - 30, [{ kind: 'line', color: GREEN, text: `${italic('τ')} = ${italic('R')}${italic('C')} (27.4.7)` }]);
   G.fitTxt = halo(el('text', { x: L + 10, y: T2 + 22, 'font-size': 14, fill: INK }), 3);
   Object.assign(G, { gx, panel: P, L, Rt });
 }
@@ -150,12 +156,21 @@ function qAt(u) {
   return hist[hist.length - 1].q;
 }
 
-function fill() {
-  const i = rcCurrent(q, sw(), E(), R(), C());
-  $('qval').innerHTML = `전하 ${tex(`\\textcolor{#840025}{q = ${siTex(q, '\\mathrm{C}')}}`)}`;
-  $('ival').innerHTML = `전류 ${tex(`i = ${siTex(i, '\\mathrm{A}')}`)}`;
+// 커서가 충전 곡선의 63 %에 맞았는가. 맞지 않으면 이유 글을 돌려준다.
+function aimed() {
   const tc = cur * tEnd, qc = qAt(tc);
-  $('tauval').innerHTML = `커서 ${tex(`t = ${siTex(tc, '\\mathrm{s}')}`)}${qc === null ? '' : `, ${tex(`q/C\\mathscr{E} = ${num(100 * qc / (C() * E()))}\\ \\%`)}`}`;
+  if (!(tc > 0) || qc === null) return '곡선 위에 커서를 둬야 기록됨';
+  if (tc > swAt) return '스위치를 a에 둬야 기록됨';
+  if (Math.abs(100 * qc / (C() * E()) - TARGET) > TOL) return '커서를 63 %에 맞춰야 기록됨';
+  return '';
+}
+function fill() {
+  $('qval').innerHTML = `전하 ${tex(`\\textcolor{#840025}{q = ${siTex(q, '\\mathrm{C}')}}`)}`;
+  const tc = cur * tEnd, qc = qAt(tc);
+  $('ival').innerHTML = `커서 ${tex(`t = ${siTex(tc, '\\mathrm{s}')}`)}`;
+  $('tauval').innerHTML = `커서 ${qc === null ? tex('q/C\\mathscr{E} = \\text{—}') : tex(`q/C\\mathscr{E} = ${num(100 * qc / (C() * E()))}\\ \\%`)}`;
+  const why = aimed();
+  $('rec').disabled = !!why; $('why').textContent = why;
   $('tval').innerHTML = tex(`t = ${siTex(t, '\\mathrm{s}')}`);
   $('Eval').innerHTML = tex(`${sigTex(E())}\\ \\mathrm{V}`);
   $('Rval').innerHTML = tex(siTex(R(), '\\Omega'));
@@ -206,14 +221,16 @@ function draw() {
     P.ct.setAttribute('x', X + (right ? -8 : 8)); P.ct.setAttribute('text-anchor', right ? 'end' : 'start');
     const RC = tau(R(), C()), xr = decades([RC, ...recs.map(c => c.RC)]), yr = decades([RC, ...recs.map(c => c.tau)]);
     const lo = Math.min(xr[0], yr[0]), hi = Math.max(xr[1], yr[1]);
-    G.rp.draw({ xr: [lo, hi], yr: [lo, hi], curves: [{ f: x => x, color: GREEN }], pts: recs.map(c => ({ x: c.RC, y: c.tau })), cur: { x: RC, y: tc > 0 ? tc : lo } });
+    const on = $('ref').checked;
+    G.refKey.style.display = on ? '' : 'none';
+    G.rp.draw({ xr: [lo, hi], yr: [lo, hi], curves: on ? [{ f: x => x, color: GREEN }] : [], pts: recs.map(c => ({ x: c.RC, y: c.tau })), cur: { x: RC, y: tc > 0 ? tc : lo } });
     const ok = recs.length >= 2;
     G.fitTxt.style.display = ok ? '' : 'none';
     if (ok) G.fitTxt.textContent = `기록 점의 잰 τ/RC 평균 ${numTxt(recs.reduce((s, c) => s + c.tau / c.RC, 0) / recs.length)}`;
   }
 }
 
-clock({
+const ck = clock({
   step(dt) {
     const d = Math.min(dt * tEnd / SCREEN, tEnd - t), n = 8;
     // 화면 한 프레임을 n 조각으로 나눠 기록한다(곡선이 매끄럽게). 각 조각은 정확한 해다.
@@ -223,16 +240,17 @@ clock({
     draw();
     return t < tEnd;
   },
-  reset() { recs = []; cur = 0.5; restart(); },
+  reset() { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; cur = 0.5; restart(); },
   ended: () => t >= tEnd,
 });
 // 스위치를 바꾸면 그 순간의 전하에서 이어 간다. 기록에 같은 시각의 점을 더해 i 그래프가 세로로 뛴다.
-$('sw').addEventListener('change', () => { hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
-for (const id of ['E', 'R', 'C']) $(id).addEventListener('input', restart);
+$('sw').addEventListener('change', () => { if (swAt === Infinity) swAt = t; hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
+for (const id of ['E', 'R', 'C']) $(id).addEventListener('input', () => { restart(); if (!ck.running) ck.start(); });
+$('ref').addEventListener('change', draw);
 // 기록. 지금 RC와 커서 시각(학생이 잰 τ)을 찍는다. 같은 RC를 다시 누르면 앞의 값을 바꾼다.
 $('rec').addEventListener('click', () => {
   const c = { RC: tau(R(), C()), tau: cur * tEnd };
-  if (!(c.tau > 0)) return;
+  if (!(c.tau > 0) || aimed()) return;
   const j = recs.findIndex(d => Math.abs(d.RC / c.RC - 1) < 1e-9);
   if (j >= 0) recs[j] = c; else recs.push(c);
   draw();

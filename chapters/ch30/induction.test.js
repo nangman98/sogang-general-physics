@@ -87,3 +87,13 @@ test('constant pull: terminal speed v = FR/B^2L^2 and power balance at terminal 
   const f = pullStep({ xr: 0.11, v: 0.04 }, p, 0.2);
   rel(f.v, 0.09); rel(f.xr, 0.11 + 0.008 + 0.005);
 });
+
+test('energy-transfer-sim mass 2.00 g: slowest setting is steady before the loop leaves the field, hand values', () => {
+  // F = 10 mN, B = 0.4 T, R = 0.05 ohm, L = 10 cm: k = 0.16 * 0.01 / 0.05 = 0.032 N.s/m, tau = 0.002 / 0.032 = 0.0625 s, vt = 0.3125 m/s
+  const p = { F: 10e-3, m: 0.002, B: 0.4, L: 0.1, R: 0.05, D: 0.1 };
+  const s = pullStep({ xr: 0, v: 0 }, p, 0.3);
+  // t/tau = 4.8, e^-4.8 = 0.0082297: v = 0.3125 * 0.99177 = 0.30993, x = 0.3125 * (0.3 - 0.0625 * 0.99177) = 0.074379 m
+  rel(s.v, 0.30993, 1e-4);
+  rel(s.xr, 0.074379, 1e-4);
+  assert.ok(s.xr < 0.1 && Math.abs(0.3125 - s.v) / s.v < 0.01);
+});

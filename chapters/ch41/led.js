@@ -8,7 +8,10 @@
 // 왼쪽 분광기가 들어온 광자를 파장 칸으로 세어 아래 화면에 막대를 쌓고, 센 광자 에너지의 평균으로 파장 λ를 읽는다.
 // 위 그래프는 ℰ를 바꿀 때마다 찍히는 (ℰ, I) 점이다(지금 LED는 검정, 다른 LED는 회색). 주황 커서를 끌어 켜지는 전압을 정하고
 // "기록"하면 아래 그래프에 (1/λ, eℰ_on) 점을 찍는다. "식 (41.3.1)"을 켜면 기울기 hc인 직선을 겹치고,
-// 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다. ↺는 기록과 분광기를 지운다.
+// 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다. ↺는 기전력, LED, 체크를 처음 값으로 돌리고 기록과 분광기를 지운다.
+// 커서는 지금 LED의 전류가 흐르는 점(1 mA 넘는 점)이 둘 넘게 찍히고 분광기가 광자를 200개 넘게 센 뒤, 커서가 곧은 부분을 늘인 자리에서
+// 0.08 V 안에 있을 때만 이름을 주황으로 보이고 기록을 받는다. 그 밖에서는 회색 "맞추기 전"이고 기록 단추를 흐리게 한다.
+// 전류가 10⁻³ mA보다 작으면 0으로 적는다(역방향 바이어스).
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { ledCurrent, LEDS, photonE, rng, H, C, EV } from './solids.js';
@@ -24,6 +27,13 @@ let S = null, G = null, pairs = [], photons = [], rnd = null, rph = rng(3);
 let spec = new Array(NBIN).fill(0), sumE = 0, nPh = 0;     // 분광기가 센 광자(칸별 개수, 에너지 합, 개수)
 let trace = LEDS.map(() => new Map()), von = 1.0, rec = [];   // LED별 (ℰ, I) 점, 켜지는 전압 커서(V), 기록
 const lamMeas = () => (nPh ? HC / (sumE / nPh) : null);
+const TOLV = 0.08;
+function why() {
+  if ([...trace[led()].values()].filter(v => v > 1e-3).length < 2) return '전류가 흐르는 점을 둘 넘게 찍으면 기록';
+  if (nPh < 200) return '분광기가 광자를 더 센 뒤 기록';
+  if (Math.abs(von - Eg()) > TOLV) return '커서를 켜지는 전압에 맞추면 기록';
+  return '';
+}
 const clearSpec = () => { spec = new Array(NBIN).fill(0); sumE = 0; nPh = 0; };
 function addTrace() { trace[led()].set(emf(), I()); }
 
@@ -126,7 +136,7 @@ stage($('scene'), k => {
   const iArr = bigArrow(k, COLOR.b, { bw: 7 * q, hl: 16 * q, hw: 20 * q });
   const iLab = halo(sym(el, 'I', { 'font-size': 20 * q, 'font-weight': 700, fill: COLOR.b, 'text-anchor': 'middle' }));
   S = { el, q, w, cl, cw, c0, c1, ch, cx, pR, nR, dz, jl, carriers, photonG, glow, lcd, knob, kc, iArr, iLab, yT, ax0: cx + 12 * q, ax1: ax - am.r - 10 * q, yB, amT,
-    bars, lMark, sxOf, scrY, scrH, slitX, reachR: px - pw / 2 - (cl + cw) - 40 * q };
+    bars, lMark, sxOf, scrY, scrH, slitX, reachR: px - pw / 2 - (cl + cw) - 90 * q };
   draw();
 });
 
@@ -214,7 +224,9 @@ function draw() {
     G.cgrip.setAttribute('cx', X.toFixed(1));
     const right = X < (PI.L + PI.R) / 2;
     G.clab.setAttribute('x', (X + (right ? 8 : -8)).toFixed(1)); G.clab.setAttribute('text-anchor', right ? 'start' : 'end');
-    G.clab.innerHTML = `ℰ<tspan baseline-shift="sub" font-size="0.7em">on</tspan> = ${von.toFixed(2)} V`;
+    const ok = !why();
+    G.clab.setAttribute('fill', ok ? COLOR.b : '#8a8a8a');
+    G.clab.innerHTML = `ℰ<tspan baseline-shift="sub" font-size="0.7em">on</tspan> = ${von.toFixed(2)} V${ok ? '' : ' 맞추기 전'}`;
     const on = $('ref').checked, hc = HC / 1000;   // eV·μm
     G.ref.style.display = on ? '' : 'none';
     G.ref.setAttribute('x1', PR.gx(0)); G.ref.setAttribute('y1', PR.gy(0)); G.ref.setAttribute('x2', PR.gx(3)); G.ref.setAttribute('y2', PR.gy(3 * hc));
@@ -224,8 +236,9 @@ function draw() {
     G.slope.style.display = sl === null ? 'none' : '';
     if (sl !== null) G.slope.innerHTML = `기록 점 기울기 ${svgNum(sl)} eV·μm`;
   }
-  $('ival').innerHTML = tex(`I = ${texNum(i * 1000)}\\ \\mathrm{mA}`);
-  $('lval').innerHTML = `분광기 ${tex(lm ? `\\textcolor{#840025}{\\lambda = ${texNum(lm)}\\ \\mathrm{nm}}` : '\\lambda = \\text{—}')}`;
+  $('ival').innerHTML = tex(`I = ${i * 1000 < 1e-3 ? '0' : texNum(i * 1000)}\\ \\mathrm{mA}`);
+  $('lval').innerHTML = lm ? `분광기 ${tex(`\\textcolor{#840025}{\\lambda = ${texNum(lm)}\\ \\mathrm{nm}}`)}` : '분광기 센 광자 없음';
+  const w = why(); $('rec').disabled = !!w; $('why').textContent = w;
   $('egval').style.display = $('show').checked ? '' : 'none';
   $('egval').innerHTML = $('show').checked ? tex(`E_g = ${g.toFixed(2)}\\ \\mathrm{eV}`) : '';
   $('emfval').innerHTML = tex(`${e.toFixed(2)}\\ \\mathrm{V}`);
@@ -254,14 +267,14 @@ function step(dt) {
   for (const ph of photons) ph.s += PHOTON_V * dt;
   photons = photons.filter(ph => ph.s < (S ? (ph.dir > 0 ? S.reachR : S.cl - S.slitX - 60 * S.q) : 150));
 }
-function reset() { seedAll(); clearSpec(); trace = LEDS.map(() => new Map()); rec = []; von = 1.0; addTrace(); for (let j = 0; j < 30; j++) step(0.05); draw(); }
+function reset() { $('emf').value = 2.5; $('led').value = '1'; $('ref').checked = false; $('show').checked = false; seedAll(); clearSpec(); trace = LEDS.map(() => new Map()); rec = []; von = 1.0; addTrace(); for (let j = 0; j < 30; j++) step(0.05); draw(); }
 clock({ step(dt) { step(dt); draw(); return true; }, reset });
 $('emf').addEventListener('input', () => { if (I() < 1e-5) photons = []; addTrace(); draw(); });
 $('led').addEventListener('change', () => { photons = []; clearSpec(); addTrace(); draw(); });
 for (const id of ['ref', 'show']) $(id).addEventListener('change', draw);
 $('rec').addEventListener('click', () => {
   const lm = lamMeas();
-  if (!lm) return;
+  if (!lm || why()) return;
   rec = rec.filter(p => p.led !== led());
   rec.push({ led: led(), lam: lm, V: von });
   draw();

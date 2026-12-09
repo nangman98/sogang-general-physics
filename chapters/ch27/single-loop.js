@@ -6,7 +6,10 @@
 // 가까운 끝으로 비킨다. 전압계는 V(+) − V(−)를 보인다. 두 탐침이 한 부품의 양 끝에 있으면 오른쪽 위 고리 표에 그 부품을
 // 시계 방향으로 지날 때의 전위 변화를 적고, 세 칸이 차면 합을 적는다. ℰ, r, R을 바꾸면 표를 비운다.
 // "기록"은 (전류계 i, 전압계 V)를 오른쪽 아래 그래프에 찍는다. 같은 ℰ, r인 점이 둘 이상이면 최소제곱 직선의 기울기와 절편을 적고
-// 식 (27.1.13) 직선 V = ℰ − ir을 기준선으로 겹친다. 재생하면 전하 운반자(노란 점)가 전류 방향으로 i에 비례해 움직인다. ↺는 기록을 지운다.
+// 식 (27.1.13) 직선 V = ℰ − ir을 기준선으로 겹친다(체크로 켬, 처음에 꺼 둠). 재생하면 전하 운반자(노란 점)가 전류 방향으로 i에 비례해 움직인다.
+// ↺는 설정과 탐침 자리를 처음으로 돌리고 기록과 표를 지운다.
+// (2026-12-09) 두 탐침은 처음에 R 아래 도선과 아래 도선(둘 다 마디 a)에 있어 전압계가 0을 보인다. "기록"은 + 탐침이 b, − 탐침이 a에 있어
+// 전압계가 단자 전위차를 잴 때만 켜지고, 그 밖에는 단추를 흐리게 하고 이유를 짧게 적는다.
 import { singleLoop } from './circuit.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
@@ -83,7 +86,7 @@ stage($('scene'), k => {
   S = { k, el, K, sq, loop, marks, am, vm, jp, jm, leads, flow, li, dn };
   const piece = (a, b) => { const pts = [pointAt(loop, a)]; for (let i = 1; i < loop.length; i++) { const si = nearestS(loop, loop[i]); if (si > a && si < b) pts.push(loop[i]); } pts.push(pointAt(loop, b)); return { pts, off: -a }; };
   S.pieces = [piece(0, marks.bat[0]), piece(marks.bat[1], marks.r[0]), piece(marks.r[1], marks.R[0]), piece(marks.R[1], marks.L)];
-  probe.p ??= sOf(X0, Y0 + 0.06 * H);   // + 탐침은 b, − 탐침은 a에서 시작한다(단자 전위차)
+  probe.p ??= sOf(X1, Y0 + 0.86 * H);   // 두 탐침 모두 마디 a(R 아래 도선, 아래 도선)에서 시작한다
   probe.m ??= sOf(X0 + 0.25 * (X1 - X0), Y1);
   // 탐침 손잡이(끝이 도선에 닿는 바늘). 끌면 고리 위 가장 가까운 곳으로 붙는다.
   const tip = c => { const b = el('g'); el('path', { d: `M0,0 L${-5 * K},${-14 * K} L${-5 * K},${-40 * K} L${5 * K},${-40 * K} L${5 * K},${-14 * K} Z`, fill: c, stroke: '#1a1a1a', 'stroke-width': 1, transform: 'rotate(25)' }, b); return b; };
@@ -91,7 +94,7 @@ stage($('scene'), k => {
   S.gp = grip(k, ORANGE, { name: '전압계 + 탐침, 끌어서 도선에 댐', K, ring: false, body: S.bp, move: (x, y) => { probe.p = snapOff(nearestS(loop, [x, y])); draw(); }, key: (dx, dy) => { probe.p = snapOff(probe.p + 12 * K * (dx - dy)); draw(); } });
   S.gm = grip(k, INK, { name: '전압계 − 탐침, 끌어서 도선에 댐', K, ring: false, body: S.bm, move: (x, y) => { probe.m = snapOff(nearestS(loop, [x, y])); draw(); }, key: (dx, dy) => { probe.m = snapOff(probe.m + 12 * K * (dx - dy)); draw(); } });
   probe.p = snapOff(probe.p); probe.m = snapOff(probe.m);
-  S.home = { p: snapOff(sOf(X0, Y0 + 0.06 * H)), m: snapOff(sOf(X0 + 0.25 * (X1 - X0), Y1)) };
+  S.home = { p: snapOff(sOf(X1, Y0 + 0.86 * H)), m: snapOff(sOf(X0 + 0.25 * (X1 - X0), Y1)) };
   draw();
 });
 
@@ -113,7 +116,8 @@ stage($('graphs'), k => {
   const T = ty + rowH * 5 + 8 + 46;
   G.P = recPlot(k, { L: 66, T, R: w - 18, B: h - 48, xname: `${italic('i')} (A)`, yname: `전압계 ${italic('V')} (V)`, id: 'clip27a' });
   G.slope = halo(el('text', { x: 76, y: h - 60, 'font-size': 14, fill: INK }), 3);
-  legend(k, w - 18, T - 16, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: '식 (27.1.13)' }]);
+  legend(k, w - 18, T - 16, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = legend(k, w - 148, T - 16, [{ kind: 'line', color: GREEN, text: '식 (27.1.13)' }]);
   drawGraph();
 });
 
@@ -125,7 +129,9 @@ function drawGraph() {
   const { i } = singleLoop(E(), r(), R()), same = recs.filter(c => c.E === E() && c.r === r());
   const imax = upTo(Math.max(E() / (r() + 0.5), ...recs.map(c => c.i), 0.1) * 1.05);
   const vals = [E(), meterV(), ...recs.map(c => c.V)], vmax = upTo(Math.max(...vals, 1) * 1.05), vmin = Math.min(...vals) < -1e-9 ? -upTo(-Math.min(...vals) * 1.05) : 0;
-  G.P.draw({ xr: [0, imax], yr: [vmin, vmax], curves: [{ f: x => E() - x * r(), color: GREEN }],
+  const on = $('ref').checked;
+  G.refKey.style.display = on ? '' : 'none';
+  G.P.draw({ xr: [0, imax], yr: [vmin, vmax], curves: on ? [{ f: x => E() - x * r(), color: GREEN }] : [],
     pts: recs.map(c => ({ x: c.i, y: c.V, on: c.E === E() && c.r === r() })), cur: { x: i, y: meterV() } });
   const fit = same.length >= 2 && new Set(same.map(c => c.i)).size >= 2 ? lineFit(same.map(c => [c.i, c.V])) : null;
   G.slope.style.display = fit ? '' : 'none';
@@ -151,7 +157,8 @@ function draw() {
   // 탐침과 선(전압계 단자에서 탐침까지 늘어진 선)
   leads.replaceChildren();
   for (const [u, jack, body, gr, c] of [[probe.p, S.jp, S.bp, S.gp, ORANGE], [probe.m, S.jm, S.bm, S.gm, '#2b2b2b']]) {
-    const [x, y] = pointAt(loop, u), mx = (x + jack[0]) / 2, my = Math.max(y, jack[1]) + 40 * K;
+    // 선은 탐침이 단자보다 아래면 둘 사이에서 처지고(아래 도선 밑으로 내려가 i 글자를 지나지 않게) 위면 단자 아래로 늘어진다.
+    const [x, y] = pointAt(loop, u), mx = (x + jack[0]) / 2, my = y > jack[1] ? (y + jack[1]) / 2 + 24 * K : Math.max(y, jack[1]) + 40 * K;
     el('path', { d: `M${jack[0]},${jack[1]} Q${mx},${my} ${x},${y}`, fill: 'none', stroke: c, 'stroke-width': 2.4 * K, 'stroke-opacity': 0.85 }, leads);
     body.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); gr.at(x, y);
   }
@@ -159,8 +166,12 @@ function draw() {
   const np = nodeAt(probe.p), nm = nodeAt(probe.m), comp = { 'a,c': ['bat', 'a', 'c'], 'b,c': ['r', 'c', 'b'], 'a,b': ['R', 'b', 'a'] }[[np, nm].sort().join(',')];
   if (comp) { const [key, from] = comp; table[key] = nm === from ? meterV() : -meterV(); }
   fill();
+  const why = aimed();
+  $('rec').disabled = !!why; $('why').textContent = why;
   drawGraph();
 }
+// 전압계가 전지 단자 전위차 V_b − V_a를 재는 자리인가. 아니면 이유 글.
+function aimed() { return S && nodeAt(probe.p) === 'b' && nodeAt(probe.m) === 'a' ? '' : '+ 탐침을 b, − 탐침을 a에 대야 기록됨'; }
 
 clock({
   step(dt) {
@@ -169,10 +180,12 @@ clock({
     draw();
     return true;
   },
-  reset() { phase = 0; for (const key in START) $(key).value = START[key]; recs = []; table = {}; probe = { p: null, m: null }; if (S) probe = { ...S.home }; draw(); },
+  reset() { phase = 0; for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; table = {}; probe = { p: null, m: null }; if (S) probe = { ...S.home }; draw(); },
 });
 for (const id of ['E', 'r', 'R']) $(id).addEventListener('input', () => { table = {}; draw(); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
+  if (aimed()) return;
   const c = { E: E(), r: r(), R: R(), i: singleLoop(E(), r(), R()).i, V: meterV() };
   if (!recs.some(d => d.E === c.E && d.r === c.r && d.R === c.R && Math.abs(d.V - c.V) < 1e-12)) recs.push(c);
   drawGraph();

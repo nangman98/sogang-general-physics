@@ -67,7 +67,8 @@ stage($('scene'), k => {
 stage($('graphs'), k => {
   const { w, h } = k, T = 54;
   G = { k, P: recPlot(k, { L: 76, T, R: w - 18, B: h - 50, xname: `${italic('ϕ')} (°)`, yname: `잰 ${italic('F', 'B')} (N)`, id: 'clip28f' }) };
-  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `|${italic('q')}|${italic('v')}${italic('B')} sin ${italic('ϕ')} (28.1.3)` }]);
+  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = legend(k, w - 148, T - 32, [{ kind: 'line', color: GREEN, text: `|${italic('q')}|${italic('v')}${italic('B')} sin ${italic('ϕ')} (28.1.3)` }]);
   drawGraph();
 });
 
@@ -75,7 +76,9 @@ function drawGraph() {
   if (!G) return;
   const { q } = P(), m = meas(), key = c => c.kind === $('kind').value && c.v === v() && c.B === B();
   const top = Math.max(Math.abs(q) * v() * B(), ...recs.map(c => c.F));
-  G.P.draw({ xr: [0, 180], yr: [0, upTo((top || 1e-12) * 1.1)], curves: [{ f: x => forceMag(q, v(), B(), x), color: GREEN }],
+  const on = $('ref').checked;
+  G.refKey.style.display = on ? '' : 'none';
+  G.P.draw({ xr: [0, 180], yr: [0, upTo((top || 1e-12) * 1.1)], curves: on ? [{ f: x => forceMag(q, v(), B(), x), color: GREEN }] : [],
     pts: recs.map(c => ({ x: c.phi, y: c.F, on: key(c) })), cur: { x: phi(), y: m.F } });
 }
 
@@ -134,17 +137,18 @@ function draw() {
   const sci = x => numTxt(x);
   S.mt[0].textContent = `Δt  = ${sci(m.dt)} s`;
   S.mt[1].textContent = `|Δv| = ${sci(m.dv)} m/s`;
-  S.mt[2].textContent = `F = m|Δv|/Δt = ${sci(m.F)} N`;
+  S.mt[2].textContent = `m = ${sci(P().m)} kg`;   // 잰 힘 F = m|Δv|/Δt는 읽기 칸에 적는다
   for (const e of [S.trail, S.dot.g, S.labels, S.grip, S.meter]) e.parentNode.appendChild(e);
   declutter([S.lF, S.lB, S.lv, S.lphi], [readoutRect(), S.meter.getBoundingClientRect(), S.grip.lastChild.getBoundingClientRect()]);
 }
 
 clock({
   step(dt) { s += dt * SMAX / LAP; if (s > SMAX + HOLD * SMAX / LAP) s = 0; draw(); return true; },
-  reset() { for (const id of ['phi', 'kind', 'v', 'B']) $(id).value = START[id]; cam.yaw = START.yaw; cam.pitch = START.pitch; s = 0; recs = []; draw(); },
+  reset() { for (const id of ['phi', 'kind', 'v', 'B']) $(id).value = START[id]; cam.yaw = START.yaw; cam.pitch = START.pitch; $('ref').checked = false; s = 0; recs = []; draw(); },
 });
 for (const id of ['phi', 'v', 'B']) $(id).addEventListener('input', () => { s = 0; draw(); });
 $('kind').addEventListener('change', () => { s = 0; draw(); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const c = { kind: $('kind').value, v: v(), B: B(), phi: phi(), F: meas().F };
   if (!recs.some(d => d.kind === c.kind && d.v === c.v && d.B === c.B && d.phi === c.phi)) recs.push(c);

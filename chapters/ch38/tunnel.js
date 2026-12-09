@@ -2,23 +2,27 @@
 // 장벽에 닿은 전자는 투과 계수 T ≈ e^{−2bL} (38.9.1), b = √(8π²m(U_b − E)/h²) (38.9.2)의 확률로 장벽을 지나고 나머지는 되돌아간다.
 // 지나간 전자는 처음 에너지 E 그대로 같은 높이로 간다. 위 칸은 퍼텐셜 에너지 그림, 아래 칸은 같은 x축의 확률 밀도 |ψ|²다.
 // |ψ|²는 들어오는 파동의 진폭을 1로 둔 사각 장벽의 정상 상태 해(quantum.js barrier)로 그리고 세로축은 장벽 앞의 가장 큰 값에 맞춘다.
-// 오른쪽 그래프는 지금 U_b, E에서 두께 L에 따른 T를 로그 눈금으로 그린 직선, 지금 두께의 점, 쏜 전자 가운데 지나간 비율이다.
-// 재생(쏘기)하면 1배속에서 초당 4개를 쏜다. 무엇을 바꾸든 개수를 처음으로 돌린다. E는 U_b − 0.1 eV를 넘지 않게 맞춘다.
+// 학생이 알아내는 것 하나 "투과 확률은 장벽 두께가 늘면 지수 함수로 줄어 로그 눈금에서 직선이 된다."
+// 재생(쏘기)하면 1배속에서 초당 4개를 쏜다. 센 비율 k/N이 투과 계수의 측정값이다. 지나간 전자가 5개를 넘으면 진한 빨강으로 보이고
+// "기록"이 켜져 (L, k/N) 점을 오른쪽 로그 그래프에 남긴다. 그 전에는 회색으로 두고 기록을 막는다.
+// "식 (38.9.1) 직선"을 켜면(처음에는 꺼 둔다) 지금 U_b, E에서의 직선 e^{−2bL}과 b 값을 겹친다. 무엇을 바꾸든 개수를 처음으로 돌리고,
+// U_b나 E를 바꾸면 직선이 달라지므로 기록도 지운다. E는 U_b − 0.1 eV를 넘지 않게 맞춘다. ↺는 설정과 기록을 처음으로 돌린다.
 import { bOf, transmission, barrier } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
-import { clamp, halo, it, sub, text, plotFrame, texNum, qname, cardBox } from './scenery.js';
+import { clamp, halo, it, sub, text, plotFrame, texNum, svgNum, qname, cardBox } from './scenery.js';
 
-const X0 = -1.2e-9, X1 = 2.6e-9, V = 1.4e-9, GAP = 0.25, UMAX = 10.5;   // 보이는 x(m), 화면 속력(m/s, 1배속), 쏘는 간격(s), 에너지 축 끝(eV)
+const X0 = -1.2e-9, X1 = 2.6e-9, V = 1.4e-9, GAP = 0.25, UMAX = 11.5, KMIN = 5;   // 보이는 x(m), 화면 속력(m/s, 1배속), 쏘는 간격(s), 에너지 축 끝(eV)
 const $ = id => document.getElementById(id);
 const L = () => Number($('L').value) * 1e-9, Ub = () => Number($('Ub').value), En = () => Number($('E').value);
-let S = null, G = null, el2 = [], shot = 0, passed = 0, acc = GAP;
+let S = null, G = null, el2 = [], shot = 0, passed = 0, acc = GAP, recs = [];
 let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 function reads() {
-  $('bval').innerHTML = tex(`b = ${texNum(bOf(Ub(), En()))}\\ \\mathrm{m^{-1}}`);
-  $('Tval').innerHTML = tex(`\\textcolor{#840025}{T = ${texNum(transmission(Ub(), En(), L()))}}`);
-  $('cnt').textContent = `통과 ${passed} / 쏜 전자 ${shot}`;
+  const ok = passed > KMIN, T = `T = k/N = ${shot ? texNum(passed / shot) : '0'}`;
+  $('cnt').innerHTML = `통과 ${tex(`k = ${passed}`)}, 쏜 전자 ${tex(`N = ${shot}`)}`;
+  $('Tval').innerHTML = ok ? tex(`\\textcolor{#840025}{${T}}`) : `${tex(`\\textcolor{#8a8a8a}{${T}}`)} <span style="color:#8a8a8a">세는 중</span>`;
+  $('rec').disabled = !ok; $('why').textContent = ok ? '' : `지나간 전자가 ${KMIN}개를 넘으면 기록`;
   $('Lv').innerHTML = tex(`${texNum(L() * 1e9)}\\ \\mathrm{nm}`);
   $('Uv').innerHTML = tex(`${texNum(Ub())}\\ \\mathrm{eV}`);
   $('Ev').innerHTML = tex(`${texNum(En())}\\ \\mathrm{eV}`);
@@ -103,19 +107,24 @@ function graph() {
   const step = lo <= -12 ? 4 : 2, yt = []; for (let v = 0; v >= lo; v -= step) yt.push(v);
   const F = plotFrame(kk, { x: 0, y: 10, w, h: Math.min(h - 10, 0.85 * w), xr: [0, 1], yr: [lo, 0], K: Kg, yticks: yt, yfmt: pow, xticks: [0, 0.25, 0.5, 0.75, 1],
     xname: qname('L', 'nm'), yname: qname('T', '') });
-  el('line', { x1: F.gx(0), y1: F.gy(0), x2: F.gx(1), y2: F.gy(-2 * b * 1e-9 / Math.LN10), stroke: '#000000', 'stroke-width': 2.4 * Kg }, F.g);
-  el('circle', { cx: F.gx(L() * 1e9), cy: F.gy(Math.log10(transmission(Ub(), En(), L()))), r: 6.5 * Kg, fill: '#840025', stroke: '#ffffff', 'stroke-width': 1.5 }, F.g);
-  if (passed > 0) {   // 쏜 전자 가운데 지나간 비율
+  const ref = $('ref').checked;
+  if (ref) el('line', { x1: F.gx(0), y1: F.gy(0), x2: F.gx(1), y2: F.gy(-2 * b * 1e-9 / Math.LN10), stroke: '#009E73', 'stroke-width': 2.4 * Kg }, F.g);
+  for (const [x, t] of recs) el('rect', { x: F.gx(x) - 6 * Kg, y: F.gy(Math.log10(t)) - 6 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 }, F.g);
+  if (passed > 0) {   // 지금 센 비율(빈 네모)
     const yv = F.gy(Math.log10(passed / shot));
-    el('rect', { x: F.gx(L() * 1e9) - 6 * Kg, y: yv - 6 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 }, F.g);
+    el('rect', { x: F.gx(L() * 1e9) - 7 * Kg, y: yv - 7 * Kg, width: 14 * Kg, height: 14 * Kg, fill: 'none', stroke: '#000000', 'stroke-width': 2.2 }, F.g);
   }
   F.frame();
   // 범례. 오른쪽 위
-  const lx = F.R - 150 * Kg, ly = F.T + 20 * Kg;
-  el('circle', { cx: lx, cy: ly - 5 * Kg, r: 6 * Kg, fill: '#840025' });
-  text(el, `${it('T')} ≈ ${it('e')}<tspan baseline-shift="super" font-size="0.75em">−2${it('bL')}</tspan>`, { x: lx + 12 * Kg, y: ly, 'font-size': 15 * Kg, fill: COLOR.ink });
-  el('rect', { x: lx - 6 * Kg, y: ly + 16 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 });
-  text(el, '통과 / 쏜 전자', { x: lx + 12 * Kg, y: ly + 27 * Kg, 'font-size': 15 * Kg, fill: COLOR.ink });
+  const lx = F.R - 210 * Kg, ly = F.T + 20 * Kg;
+  el('rect', { x: lx - 6 * Kg, y: ly - 11 * Kg, width: 12 * Kg, height: 12 * Kg, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1.2 });
+  text(el, `기록한 ${it('k')}/${it('N')}`, { x: lx + 12 * Kg, y: ly, 'font-size': 15 * Kg, fill: COLOR.ink });
+  el('rect', { x: lx - 7 * Kg, y: ly + 14 * Kg, width: 14 * Kg, height: 14 * Kg, fill: 'none', stroke: '#000000', 'stroke-width': 2.2 });
+  text(el, `지금 센 ${it('k')}/${it('N')}`, { x: lx + 12 * Kg, y: ly + 26 * Kg, 'font-size': 15 * Kg, fill: COLOR.ink });
+  if (ref) {
+    el('line', { x1: lx - 10 * Kg, x2: lx + 6 * Kg, y1: ly + 47 * Kg, y2: ly + 47 * Kg, stroke: '#009E73', 'stroke-width': 2.4 * Kg });
+    text(el, `${it('e')}<tspan baseline-shift="super" font-size="0.75em">−2${it('bL')}</tspan>, ${it('b')} = ${svgNum(b)} m<tspan baseline-shift="super" font-size="0.75em">−1</tspan>`, { x: lx + 12 * Kg, y: ly + 52 * Kg, 'font-size': 15 * Kg, fill: COLOR.ink });
+  }
 }
 
 function zero() { el2 = []; shot = 0; passed = 0; acc = GAP; reads(); draw(); graph(); }
@@ -135,8 +144,18 @@ clock({
     el2 = el2.filter(b => b.x <= X1 && b.x >= X0);
     draw();
   },
-  reset: zero,
+  reset() {
+    for (const [id, v] of [['L', 0.2], ['Ub', 6.8], ['E', 5.1]]) $(id).value = v;
+    $('ref').checked = false; recs = []; zero(); build();
+  },
 });
 function clampE() { const m = +(Ub() - 0.1).toFixed(1); if (En() > m) $('E').value = m; }
-for (const id of ['L', 'Ub', 'E']) $(id).addEventListener('input', () => { clampE(); zero(); build(); });
+for (const id of ['L', 'Ub', 'E']) $(id).addEventListener('input', () => { clampE(); if (id !== 'L') recs = []; zero(); build(); });
+$('ref').addEventListener('change', graph);
+$('rec').addEventListener('click', () => {
+  if (passed <= KMIN) return;
+  const x = L() * 1e9, j = recs.findIndex(r => Math.abs(r[0] - x) < 1e-9);
+  if (j >= 0) recs.splice(j, 1);
+  recs.push([x, passed / shot]); graph();
+});
 zero();

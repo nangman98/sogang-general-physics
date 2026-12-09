@@ -11,6 +11,10 @@
 #N { width: 120px; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 470px; } }
 @media (max-width: 500px) { .readout { font-size: 16px; } }
+@media (max-width: 860px) { .page.screen svg.graphs { height: 640px; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { color: #777777; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -22,16 +26,18 @@
 <p class="next"><a href="energy-transfer.html">다음 → 유도와 에너지 전달</a></p>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="세로로 선 막대자석과 그 아래 반지름 3 cm인 도체 코일, 자석의 자기장선, 자석 속도 v, 코일의 유도 전류 i와 유도 자기장 B_ind. 자석을 위아래로 끌어 움직임" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="phival"></div><div class="read" id="emfval"></div></div></div>
+<div class="readout"><div class="read" id="phival"></div><div class="read" id="emfval"></div><div class="read" id="areaval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <span class="read" id="tval"></span>
+<button id="rec">기록</button><span class="why" id="why"></span>
 <label for="N">감은 수 <span data-tex="N"></span> <input type="range" id="N" min="1" max="100" step="1" value="20"> <span class="read" id="Nval"></span></label>
 <label for="flip"><input type="checkbox" id="flip"> 극 뒤집기</label>
 <label for="auto"><input type="checkbox" id="auto" checked> 자석 왕복</label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (30.1.5)</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 자기 선속 Φ_B와 유도 기전력 ℰ 그래프"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 자기 선속 Φ_B와 유도 기전력 ℰ 그래프(지금 옮김의 넓이를 칠함), 아래에 기록한 옮긴 시간 Δt와 |∫ℰ dt| 점, 기준선 N|ΔΦ_B|"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="faraday.js"></script>

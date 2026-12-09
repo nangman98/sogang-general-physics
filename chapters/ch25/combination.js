@@ -5,11 +5,11 @@
 // 오른쪽의 전압계와 전하계는 집게를 끌어 축전기에 물리면 그 축전기의 V_j와 +극판 전하 q_j를 잰다(집게를 빈 곳에 놓으면 제자리로 간다).
 // 전지 위 전선의 전하계는 전지가 내보낸 전하 q를 재고 읽기 칸은 q/V다. 축전기를 위아래로 끌거나 slider로 C_j를 0.5 μF 단위로 바꾼다.
 // "기록"은 (C_1, C_2, C_3, 연결, q/V)를 그래프에 찍는다. 가로축을 ΣC_j나 1/Σ(1/C_j)로 고르면 병렬 점과 직렬 점 가운데 한쪽만
-// 기준선(가로축 값 = q/V) 위에 온다. ↺는 기록을 지우고 처음 값으로 돌린다.
+// 기준선(가로축 값 = q/V, 체크로 켬, 처음에 꺼 둠) 위에 온다. ↺는 기록을 지우고 처음 값으로 돌린다.
 import { network, sig, sigText, parallel, series } from './capacitance.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
-import { paints, sym, draggable, cell, chargeDot, digiMeter, INK } from './scenery.js';
+import { paints, sym, draggable, cell, chargeDot, digiMeter, texMu, INK } from './scenery.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 
 const $ = id => document.getElementById(id);
@@ -50,7 +50,7 @@ function buildScene(k) {
     const [cx, cy] = S.dock[key], g = el('g');
     S.meters[key] = { g, lcd: digiMeter(el, g, cx, cy - mh / 2 - 8, mw, mh, key === 'v' ? 'V' : 'C'), mw };
     const clip = el('g');
-    el('rect', { x: -14, y: -9, width: 28, height: 18, rx: 5, fill: key === 'v' ? '#c0392b' : '#3b3f45', stroke: '#111', 'stroke-width': 1.2 }, clip);
+    el('rect', { x: -14, y: -9, width: 28, height: 18, rx: 5, fill: key === 'v' ? '#D55E00' : '#3b3f45', stroke: '#111', 'stroke-width': 1.2 }, clip);
     el('path', { d: 'M-8,-3 H8 M-8,3 H8', stroke: '#e8eaed', 'stroke-width': 1.4 }, clip);
     el('circle', { r: 16, fill: '#ffffff', 'fill-opacity': 0.01 }, clip);
     S.meters[key].clip = clip;
@@ -149,11 +149,11 @@ function draw() {
     if (c.at !== null && !c.drag) {
       const cap = S.caps[c.at];
       at = par ? [cap.pp[0] + 24, (cap.pp[1] + cap.pm[1]) / 2] : [(cap.pp[0] + cap.pm[0]) / 2, cap.pp[1] + 26];
-      el('path', { d: `M${at[0]},${at[1]} L${cap.pp[0]},${cap.pp[1]}`, stroke: '#c0392b', 'stroke-width': 2, fill: 'none' }, S.leads);
+      el('path', { d: `M${at[0]},${at[1]} L${cap.pp[0]},${cap.pp[1]}`, stroke: '#D55E00', 'stroke-width': 2, fill: 'none' }, S.leads);
       if (key === 'v') el('path', { d: `M${at[0]},${at[1]} L${cap.pm[0]},${cap.pm[1]}`, stroke: '#1f1f1f', 'stroke-width': 2, fill: 'none' }, S.leads);
     }
     const docked = c.at === null && !c.drag;
-    el('path', { d: docked ? `M${dx},${dy - 8} L${at[0]},${at[1]}` : `M${dx},${dy - 8} C${dx},${dy + 60} ${at[0] + 40},${at[1] + 60} ${at[0]},${at[1]}`, stroke: key === 'v' ? '#c0392b' : '#3b3f45', 'stroke-width': 2, fill: 'none', 'stroke-opacity': 0.8 }, S.leads);
+    el('path', { d: docked ? `M${dx},${dy - 8} L${at[0]},${at[1]}` : `M${dx},${dy - 8} C${dx},${dy + 60} ${at[0] + 40},${at[1] + 60} ${at[0]},${at[1]}`, stroke: key === 'v' ? '#D55E00' : '#3b3f45', 'stroke-width': 2, fill: 'none', 'stroke-opacity': 0.8 }, S.leads);
     S.k.set(m.clip, { transform: `translate(${at[0].toFixed(1)},${at[1].toFixed(1)})` });
     m.lcd.textContent = c.at === null || c.drag ? '—' : key === 'v' ? `${sigText(val.v(c.at))} V` : `${sigText(val.q(c.at))} μC`;
     m.lcd.setAttribute('font-size', 14); fit(m.lcd, m.mw - 18);
@@ -165,8 +165,8 @@ function fit(t, room) { const w = t.getBBox().width; if (w > room) t.setAttribut
 
 function texts() {
   const c = Ceq();
-  $('Cval').innerHTML = tex(c === null ? 'C_\\text{eq} = q/V = \\text{—}' : `\\textcolor{#840025}{C_\\text{eq} = q/V = ${sig(c * 1e6)}\\ \\mu\\mathrm{F}}`);
-  for (const j of [1, 2, 3]) $(`C${j}val`).innerHTML = tex(`${sig(Cs()[j - 1])}\\ \\mu\\mathrm{F}`);
+  $('Cval').innerHTML = c === null ? tex('C_\\text{eq} = q/V = \\text{—}') : texMu(`\\textcolor{#840025}{C_\\text{eq} = q/V = ${sig(c * 1e6)}\\ \\mathrm{ZZMU F}}`);
+  for (const j of [1, 2, 3]) $(`C${j}val`).innerHTML = texMu(`${sig(Cs()[j - 1])}\\ \\mathrm{ZZMU F}`);
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
   $('rec').disabled = c === null;
 }
@@ -182,8 +182,9 @@ function buildGraph(k) {
     ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
     ['직렬', (cx, cy, g) => el('rect', { x: cx - 5, y: cy - 5, width: 10, height: 10, fill: '#ffffff', stroke: INK, 'stroke-width': 1.6 }, g)],
     ['병렬', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
-    ['가로축 값 = q/V', (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
   ], { x: w - 22, y: 30, g: el('g') });
+  G.refKey = el('g');
+  legendRow(k, [['가로축 값 = q/V', (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 230, y: 30, g: G.refKey });
   drawGraph();
 }
 function drawGraph() {
@@ -193,7 +194,9 @@ function drawGraph() {
   const m = upTo(1.1 * Math.max(1, ...xs, ...ys));
   G.set(0, m, 0, m);
   G.xname.innerHTML = X.name;
-  G.curve(G.ref, x => x, 0, m, 2);
+  const on = $('ref').checked;
+  G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
+  if (on) G.curve(G.ref, x => x, 0, m, 2);
   G.pts.replaceChildren();
   for (const r of recs) {
     const x = G.gx(X.f(r.C)), y = G.gy(r.y);
@@ -207,6 +210,7 @@ function drawGraph() {
 for (const id of ['C1', 'C2', 'C3', 'V']) $(id).addEventListener('input', draw);
 $('mode').addEventListener('change', draw);
 $('axis').addEventListener('change', drawGraph);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const c = Ceq();
   if (c === null) return;
@@ -216,7 +220,7 @@ $('rec').addEventListener('click', () => {
 });
 $('reset').addEventListener('click', () => {
   for (const key of ['C1', 'C2', 'C3', 'V']) $(key).value = START[key];
-  $('mode').value = START.mode; recs = []; clips.v.at = clips.q.at = null; draw();
+  $('mode').value = START.mode; $('axis').value = 'sum'; $('ref').checked = false; recs = []; clips.v.at = clips.q.at = null; draw();
 });
 texts();
 stage($('scene'), buildScene);

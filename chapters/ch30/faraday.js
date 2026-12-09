@@ -2,13 +2,18 @@
 // 반지름 3 cm인 N바퀴 코일 위에서 움직인다. 고리 면 아래 방향을 고리의 방향으로 잡아 N극이 아래로 다가오면 선속 Φ_B가 +로 커진다.
 // 선속과 자기장선은 induction.js(두 극 모형)로 계산한다. 자기장선은 같은 선속 간격으로 그려서 고리를 지나는 선의 수가 Φ_B에 비례한다.
 // "자석 왕복"이면 자석 아래 끝 높이가 0.5–10 cm 사이를 4 s 주기로 오르내리고 멈추지 않는다. 자석을 끌면 왕복이 꺼지고 자석은 손을 따라간다(0.06 s 늦춤).
-// 유도 기전력 ℰ = −N dΦ_B/dt (30.1.5)는 dΦ_B/dh × (자석 높이 h가 바뀌는 빠르기)로 구한다. ℰ > 0이면 위에서 볼 때 시계 방향 전류다.
+// 유도 기전력 ℰ = −N dΦ_B/dt (30.1.5)는 화면 한 걸음 동안의 선속 변화 −N ΔΦ_B/Δt로 잰다. ℰ > 0이면 위에서 볼 때 시계 방향 전류다.
 // 코일 앞쪽 반의 점은 유도 전류를 따라 움직이고(빠르기 ∝ ℰ) 코일 오른쪽의 B_ind는 ℰ에 비례해 선속 변화를 거스르는 쪽을 향한다.
-// 오른쪽 그래프는 같은 시간축의 Φ_B와 ℰ이고 8 s가 지나면 0부터 다시 그린다. ℰ 축은 넘치면 넓어진다.
+// 오른쪽 위 그래프는 같은 시간축의 Φ_B와 ℰ이고 8 s가 지나면 0부터 다시 그린다. ℰ 축은 넘치면 넓어진다.
+// 기록(2026-12-09 더함). 자석이 한 끝(아래 끝 높이 10 cm 또는 0.5 cm)을 떠나 다른 끝에 닿는 한 번의 옮김마다 걸린 시간 Δt와
+// 그동안 쌓은 ∫ℰ dt(ℰ 그래프에서 칠한 넓이)를 잰다. 다른 끝에 닿아야 "기록"이 켜지고 (Δt, |∫ℰ dt|)를 오른쪽 아래 그래프에 찍는다.
+// 빠르게 옮기든 느리게 옮기든 점이 같은 높이 N|ΔΦ_B|에 오는 것(기전력의 넓이는 선속 변화로만 정해진다)을 학생이 찾는다.
+// 그 기준선 N|Φ_B(0.5 cm) − Φ_B(10 cm)|는 체크로 켠다(처음에는 꺼 둠). ↺는 설정을 처음 값으로 돌리고 기록을 지운다.
 import { magnetFlux, magnetPsi, magnetB } from './induction.js';
 import { sig } from './fieldlines.js';
 import { tex, fmt } from '../../core/simkit.js';
-import { stage, clock, timeGraphs, bigArrow, span, qty } from '../../core/simshell.js';
+import { stage, clock, timeGraphs, bigArrow, span, qty, nice } from '../../core/simshell.js';
+import { recPanel, legend } from './recplot.js';
 import { paints, board, sym, note, draggable, chevron, fieldLines, BF, INK } from './scenery.js';
 
 const Q = 2e-4, LEN = 8, A = 3, HW = 1, G0 = 0.5, G1 = 10, PER = 4, T_END = 8, VEL = '#0072B2';   // cm, s
@@ -20,6 +25,11 @@ const autoGap = t => (G0 + G1) / 2 + (G1 - G0) / 2 * Math.cos(2 * Math.PI * t / 
 const autoVel = t => -(G1 - G0) / 2 * 2 * Math.PI / PER * Math.sin(2 * Math.PI * t / PER);   // cm/s
 const PHI_NAME = '<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">Φ</tspan><tspan font-style="italic" font-family="Times New Roman, serif" font-size="0.75em" dy="0.3em">B</tspan><tspan dy="-0.3em"> (μWb)</tspan>';
 let t = 0, gap = G1, vg = 0, target = G1, phase = 0, hist = [];
+// 옮김 한 번. from: 떠난 끝(G0 또는 G1, 끝에 있지 않으면 null), t0: 떠난 시각, area: 쌓은 ∫ℰ dt (mV·s), done: 다른 끝에 닿은 옮김 { dt, area }
+let stroke = { from: null, t0: 0, tt: 0, area: 0, done: null }, recs = [], GK = null;
+const END_TOL = 0.05;   // cm
+const endOf = g => (Math.abs(g - G0) < END_TOL ? G0 : Math.abs(g - G1) < END_TOL ? G1 : null);
+const fullArea = () => N() * Math.abs(flux(G0) - flux(G1)) * 1e3;   // mV·s (= mWb)
 let S = null, G = null;
 const R = { phi: [0, 1], E: [-1, 1] };
 
@@ -43,7 +53,9 @@ function setRanges(fresh) {
   R.E = fresh ? want : [Math.min(R.E[0], want[0]), Math.max(R.E[1], want[1])];
   if (G) for (const key in R) G.range(key, ...R[key]);
 }
-const emfNow = () => -N() * dflux(gap) * vg / 100 * 1e3;   // mV (vg는 cm/s)
+// 지금 기전력(mV). 한 걸음 동안의 선속 변화로 ℰ = −N ΔΦ_B/Δt를 잰다(걸음이 커도 넓이가 선속 변화와 맞는다). 멈춰 있으면 0
+let Enow = 0;
+const emfNow = () => Enow;
 
 function draw() {
   if (!S || !G || !hist.length) return;
@@ -79,7 +91,7 @@ function draw() {
   S.li.style.display = on ? '' : 'none';
   set(S.li, { x: cx - 0.45 * rx, y: cy + ry + (nT - 1) / 2 * sp + 26 * K });
   // B_ind. 코일 오른쪽, 길이 ∝ ℰ(축 끝값이 2.5 cm). ℰ > 0이면 고리 방향(아래), < 0이면 위.
-  const Lb = on ? Math.abs(E) / big * 2.5 * s : 0, xb = X(A + 1.7), dir = E > 0 ? 1 : -1;
+  const Lb = on ? Math.max(0.8, Math.abs(E) / big * 2.5) * s : 0, xb = X(A + 1.7), dir = E > 0 ? 1 : -1;
   S.Bi.set(xb, cy - dir * Lb / 2, xb, cy + dir * Lb / 2);
   S.lBi.style.display = Lb >= 1 ? '' : 'none';
   set(S.lBi, { x: xb + 26 * K, y: cy + 7 * K });
@@ -89,36 +101,87 @@ function draw() {
   S.lV.style.display = Lv >= 1 ? '' : 'none';
   set(S.lV, { x: xv + 20 * K, y: mid + 7 * K });
   G.draw({ phi: hist.map(p => [p.t, p.phi]), E: hist.map(p => [p.t, p.E]) }, t);
+  drawArea(); drawRec();
   $('tval').innerHTML = tex(`t = ${fmt(t, 2)}\\ \\mathrm{s}`);
   $('Nval').innerHTML = tex(String(N()));
   $('phival').innerHTML = tex(`\\Phi_B = ${sig(phi)}\\ \\mu\\mathrm{Wb}`);
   $('emfval').innerHTML = tex(`\\textcolor{#840025}{\\mathcal{E} = -N\\,d\\Phi_B/dt = ${sig(E)}\\ \\mathrm{mV}}`);
+  const dn = stroke.done;
+  $('areaval').innerHTML = '지난 옮김 ' + tex(`|\\textstyle\\int\\mathcal{E}\\,dt| = ${dn ? sig(dn.area) : '\\text{—}'}\\ \\mathrm{mV\\cdot s}`);
+  const why = stroke.done ? '' : '자석을 한 끝에서 다른 끝까지 옮긴 뒤 기록';
+  $('rec').disabled = !!why; $('why').textContent = why;
 }
-
+// ℰ 칸에서 지금 옮김이 쌓은 넓이를 칠한다(8 s 창 안의 부분만)
+function drawArea() {
+  if (!GK) return;
+  const moving = stroke.from !== null && stroke.tt > 0, t0 = moving ? stroke.t0 : stroke.done?.t0, t1 = moving ? t : stroke.done?.t1, on = moving || stroke.done;
+  const pts = on ? hist.filter(p => p.t >= t0 - 1e-9 && p.t <= t1 + 1e-9) : [];
+  if (pts.length < 2) { GK.area.setAttribute('points', ''); return; }
+  const y0 = GK.gyE(0);
+  GK.area.setAttribute('points', [`${GK.gx(pts[0].t).toFixed(1)},${y0.toFixed(1)}`, ...pts.map(p => `${GK.gx(p.t).toFixed(1)},${GK.gyE(p.E).toFixed(1)}`), `${GK.gx(pts[pts.length - 1].t).toFixed(1)},${y0.toFixed(1)}`].join(' '));
+}
+// 기록 그래프. 가로 Δt (s), 세로 |∫ℰ dt| (mV·s). 점은 지금 N, 극과 같으면 채운다
+function drawRec() {
+  if (!GK?.P) return;
+  const P = GK.P, fa = fullArea(), same = r => r.N === N() && r.flip === $('flip').checked;
+  const xm = nice(Math.max(4, ...recs.map(r => r.dt * 1.05)), 1), ym = nice(Math.max(fa * 1.25, ...recs.map(r => r.area * 1.05)), 1);
+  P.set(xm, ym);
+  P.curve(GK.line, () => fa, 2);
+  for (const e of [GK.line, GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
+  P.dots(recs.map(r => ({ x: r.dt, y: r.area, fill: same(r) ? INK : '#ffffff', stroke: INK })));
+  const cur = stroke.from !== null && stroke.tt > 0 ? { dt: stroke.tt, area: stroke.area } : stroke.done;
+  GK.now.style.display = cur ? '' : 'none';
+  if (cur) GK.k.set(GK.now, { cx: Math.min(P.R, P.gx(cur.dt)), cy: Math.max(P.T, P.gy(Math.abs(cur.area))) });
+}
+// 한 걸음 뒤 옮김 상태를 고친다. 끝(±0.05 cm 안)에서 그 끝 쪽으로 오거나 멈춰 있는 동안은 출발 전이고, 다른 끝 근처에서 멈추거나(|v| < 0.05 cm/s)
+// 되돌아서면 옮김이 끝난다. 그래서 두 끝 사이를 모두 지난 넓이를 잰다
+function trackStroke(dt, E, vPrev) {
+  const e = endOf(gap), still = Math.abs(vg) < 0.05;
+  if (stroke.from === null) { if (e !== null && still) stroke = { ...stroke, from: e, t0: t, tt: 0, area: 0 }; return; }
+  const toward = stroke.from === G1 ? vg >= 0 : vg <= 0;
+  if (e === stroke.from && (toward || still)) { stroke.t0 = t; stroke.tt = 0; stroke.area = 0; return; }
+  stroke.tt += dt; stroke.area += E * dt;   // mV × s
+  if (e !== null && e !== stroke.from && (still || Math.sign(vg) !== Math.sign(vPrev))) {
+    stroke.done = { dt: stroke.tt, area: Math.abs(stroke.area), t0: stroke.t0, t1: t }; stroke.from = e; stroke.t0 = t; stroke.tt = 0; stroke.area = 0;
+  }
+}
 function record() { hist.push({ t, phi: flux(gap) * 1e6, E: emfNow() }); }
 function reset() {
-  t = 0; phase = 0;
+  t = 0; phase = 0; Enow = 0; stroke = { from: null, t0: 0, tt: 0, area: 0, done: null };
   if ($('auto').checked) { gap = autoGap(0); vg = 0; } else vg = 0;
-  target = gap; hist = []; record();
+  target = gap; hist = []; record(); stroke.from = endOf(gap);
   setRanges(true); drawLines(); draw();
 }
 const ck = clock({
   step(dt) {
     if (dt <= 0) return true;
+    const v0 = vg, g0 = gap;
     if ($('auto').checked) { gap = autoGap(t + dt); vg = autoVel(t + dt); }
-    else { const g0 = gap; gap += (target - gap) * (1 - Math.exp(-dt / 0.06)); vg = (gap - g0) / dt; }
+    else { gap += (target - gap) * (1 - Math.exp(-dt / 0.06)); vg = (gap - g0) / dt; }
+    Enow = -N() * (flux(gap) - flux(g0)) / dt * 1e3;
     t += dt;
-    if (t >= T_END) { t -= T_END; hist = []; }   // 8 s마다 그래프를 0부터 다시
+    if (t >= T_END) { t -= T_END; hist = []; if (stroke.done) stroke.done.t0 = stroke.done.t1 = -1; stroke.t0 -= T_END; }   // 8 s마다 그래프를 0부터 다시
     const E = emfNow();
+    trackStroke(dt, E, v0);
     if (Math.abs(E) > Math.max(-R.E[0], R.E[1])) { const w = span(-Math.abs(E), Math.abs(E), 1e-6); R.E = [Math.min(R.E[0], w[0]), Math.max(R.E[1], w[1])]; G?.range('E', ...R.E); }
     phase += dt * 2 * Math.PI * 0.8 * E / Math.max(-R.E[0], R.E[1]);
     record(); drawLines(); draw();
     return true;
   },
-  reset,
+  reset() {
+    for (const [id, v] of [['N', '20'], ['speed', '1']]) $(id).value = v;
+    $('flip').checked = false; $('auto').checked = true; $('ref').checked = false; recs = []; reset();
+  },
 });
-$('N').addEventListener('input', () => { setRanges(true); draw(); });
-$('flip').addEventListener('change', () => { setRanges(true); hist = []; record(); drawLines(); draw(); });
+$('ref').addEventListener('change', drawRec);
+$('rec').addEventListener('click', () => {
+  if (!stroke.done) return;
+  const r = { dt: stroke.done.dt, area: stroke.done.area, N: N(), flip: $('flip').checked }, last = recs[recs.length - 1];
+  if (last && last.dt === r.dt && last.area === r.area) return;
+  recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
+});
+$('N').addEventListener('input', () => { setRanges(true); Enow = 0; stroke = { from: endOf(gap), t0: t, tt: 0, area: 0, done: null }; draw(); });
+$('flip').addEventListener('change', () => { setRanges(true); hist = []; Enow = 0; stroke = { from: endOf(gap), t0: t, tt: 0, area: 0, done: null }; record(); drawLines(); draw(); });
 $('auto').addEventListener('change', () => { if ($('auto').checked) { gap = autoGap(t); target = gap; } else { vg = 0; target = gap; } drawLines(); draw(); });
 stage($('scene'), k => {
   const { el, w, h } = k;
@@ -144,10 +207,22 @@ stage($('scene'), k => {
   drawLines(); draw();
 });
 stage($('graphs'), k => {
-  G = timeGraphs(k, { x: 0, y: 0, w: k.w, h: k.h, tEnd: T_END, panels: [
+  const h1 = Math.round(0.58 * k.h);
+  G = timeGraphs(k, { x: 0, y: 0, w: k.w, h: h1, tEnd: T_END, panels: [
     { key: 'phi', name: PHI_NAME, color: BF },
     { key: 'E', name: qty('ℰ', 'mV'), color: '#840025' },
   ] });
+  // timeGraphs와 같은 칸 배치로 ℰ 칸 좌표를 다시 만들어 넓이를 칠한다
+  const L = 58, Rt = k.w - 24, top = 24, bottom = h1 - 40, ph = (bottom - top - 30) / 2, TE = top + ph + 30;
+  GK = { k, gx: u => L + (Rt - L) * u / T_END, gyE: v => { const [a, b] = R.E, pad = 0.08 * (b - a); return TE + ph - ph * (v - a + pad) / (b - a + 2 * pad); } };
+  GK.area = k.el('polygon', { fill: '#E69F00', 'fill-opacity': 0.45, stroke: '#1a1a1a', 'stroke-width': 0.8 });
+  const T2 = h1 + 34, B2 = k.h - 44;
+  GK.P = recPanel(k, { L, T: T2, R: Rt, B: B2, xname: qty('Δt', 's'), yname: `|∫${'<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">ℰ</tspan>'} d${'<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">t</tspan>'}| (mV·s)` });
+  GK.line = k.el('polyline', { fill: 'none', stroke: '#840025', 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
+  GK.now = k.el('circle', { r: 7, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 });
+  // 범례는 칸 아래쪽(점과 기준선은 위쪽 3/4 높이에 온다)
+  legend(k, L + 10, B2 - 60, [{ dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: '#D55E00', text: '지금 옮김' }]);
+  GK.lg = legend(k, L + 150, B2 - 39, [{ color: '#840025', dash: '7 5', text: `${'<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">N</tspan>'}|ΔΦ<tspan font-size="0.75em" dy="0.3em">B</tspan><tspan dy="-0.3em">| (30.1.5)</tspan>` }]);
   for (const key in R) G.range(key, ...R[key]);
   draw();
 });

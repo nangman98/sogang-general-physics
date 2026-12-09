@@ -10,6 +10,7 @@
 .bar label .read { display: inline-block; min-width: 4.4em; }
 #C1, #C2, #C3, #V { width: 84px; }
 .bar { gap: 6px 12px; }
+#scene { user-select: none; -webkit-user-select: none; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 380px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
@@ -19,7 +20,7 @@
 <div class="page screen">
 <div class="sim-head">
 <a class="back" href="combination.html">← 축전기의 병렬연결과 직렬연결</a>
-<h1>축전기 연결 시뮬레이션</h1>
+<h1>축전기의 병렬연결과 직렬연결 시뮬레이션</h1>
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C_\text{eq} = \sum_{j=1}^{n} C_j}"></div></div>
 <p class="next"><a href="dielectric.html">다음 → 유전체가 있는 축전기</a></p>
 </div>
@@ -34,6 +35,7 @@
 <label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
 <button id="rec">기록</button>
 <label for="axis">가로축 <select id="axis"><option value="sum" selected>ΣCⱼ</option><option value="inv">1/Σ(1/Cⱼ)</option></select></label>
+<label for="ref"><input type="checkbox" id="ref"> 기준선</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 세로축은 전지가 내보낸 전하로 구한 q/V, 가로축은 ΣC_j나 1/Σ(1/C_j), 병렬 점과 직렬 점, 같은 값 기준선"></svg>
 </div>

@@ -12,6 +12,7 @@
 #tval { display: inline-block; min-width: 110px; }
 .readout { font-size: 18px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (max-width: 860px) { .bar input[type=range] { width: 110px; } .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 640px; } .readout { font-size: 15px; } }
 </style>
 </head>
@@ -33,6 +34,7 @@
 <label for="kind">소자 <select id="kind"><option value="R">저항</option><option value="C" selected>축전기</option><option value="L">인덕터</option></select></label>
 <label for="wd">구동 각진동수 <span data-tex="\omega_d"></span> <input type="range" id="wd" min="50" max="2000" step="1" value="377"> <span class="read" id="wval"></span></label>
 <label for="Em">기전력 진폭 <span data-tex="\mathcal{E}_m"></span> <input type="range" id="Em" min="1" max="50" step="1" value="36"> <span class="read" id="Eval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 곡선</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="같은 시간축의 소자 양단 전위차 v와 전류 i 그래프, 아래에 기록한 구동 각진동수 ω_d와 잰 전류 진폭 I의 점, 저항, 축전기, 인덕터의 식 곡선"></svg>
 </div>

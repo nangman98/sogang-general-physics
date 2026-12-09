@@ -155,3 +155,14 @@ function collideAll(g) {
     }
   }
 }
+
+// 그리지 않는 분자끼리의 충돌을 대신한다. 분자마다 확률 p로 속력은 그대로 두고 방향만 고르게 다시 고른다.
+// 에너지는 그대로이고 세 성분 사이의 치우침이 풀린다(분자끼리 부딪치는 기체처럼).
+export function scatter(g, p, rand = Math.random) {
+  const v = g.v;
+  for (let i = 0; i < g.N; i++) {
+    if (rand() >= p) continue;
+    const sp = Math.hypot(v[3 * i], v[3 * i + 1], v[3 * i + 2]), c = 2 * rand() - 1, sn = Math.sqrt(1 - c * c), f = 2 * Math.PI * rand();
+    v[3 * i] = sp * sn * Math.cos(f); v[3 * i + 1] = sp * sn * Math.sin(f); v[3 * i + 2] = sp * c;
+  }
+}

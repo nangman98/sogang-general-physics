@@ -5,7 +5,7 @@
 // 오른쪽 상을 좌우로 끌어 θ를 바꾼다(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
 //   "겨우 구별되는 각(한 상의 중심이 다른 상의 첫 어두운 고리에 놓이는 각)은 λ/d에 비례하고 비례 상수는 1.22다."
 // 읽기 칸은 θ를 λ/d 단위로 적은 값, 광원 1 상 중심에 광원 2가 보낸 세기, 두 봉우리 사이 골 깊이다(모두 무늬를 더해 잰 값).
-// "기록"은 (λ/d, θ)를 오른쪽 그래프에 찍고 레일리 기준 θ_R = 1.22 λ/d (36.3.3) 직선을 기준선으로 겹친다. 기록 점이 둘 이상이면
+// "기록"은 (λ/d, θ)를 오른쪽 그래프에 찍고 체크를 켜면 레일리 기준 θ_R = 1.22 λ/d (36.3.3) 직선을 겹친다(처음에는 끔). 기록 점이 둘 이상이면
 // 원점을 지나는 직선으로 맞춘 기울기를 적는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { rayleigh, airy, pairDip } from './diffraction.js';
 import { spectral, css, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
@@ -50,10 +50,11 @@ stage($('scene'), k => {
     el('line', { x1: X, y1: gy1, x2: X, y2: gy1 + 5, stroke: COLOR.ink });
     el('text', { x: X, y: gy1 + 18 * K, 'text-anchor': 'middle', 'font-size': 13 * K, fill: '#444' }).textContent = String(v).replace('-', '−');
   }
-  el('text', { x: px1, y: gy1 + 34 * K, 'text-anchor': 'end', 'font-size': 14 * K }).innerHTML = '각 (10<tspan font-size="0.7em" dy="-6">−4</tspan><tspan dy="6"> rad)</tspan>';
+  el('text', { x: px1, y: gy1 + 37 * K, 'text-anchor': 'end', 'font-size': 14 * K }).innerHTML = '각 (10<tspan font-size="0.7em" dy="-6">−4</tspan><tspan dy="6"> rad)</tspan>';
   el('text', { x: px0 + 6, y: gy0 - 8 * K, 'font-size': 15 * K }).innerHTML = '<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan>/<tspan font-style="italic" font-family="Times New Roman, serif">I</tspan><tspan font-size="0.7em" dy="3">m</tspan>';
-  const c1 = el('polyline', { fill: 'none', stroke: COLOR.a, 'stroke-width': 1.8, 'stroke-dasharray': '6 4' }), c2 = el('polyline', { fill: 'none', stroke: COLOR.b, 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
+  // 합 실선을 먼저 그리고 각 광원 점선을 그 위에 얹는다(점선이 실선에 가려 안 보이던 것, 2026-12-09).
   const sum = el('polyline', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
+  const c1 = el('polyline', { fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2, 'stroke-dasharray': '6 4' }), c2 = el('polyline', { fill: 'none', stroke: COLOR.b, 'stroke-width': 2.2, 'stroke-dasharray': '6 4' });
   const brk = { th: el('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }) };
   const lab = { th: sym(el, '#ffffff', 'θ', '', 18 * K), d: sym(el, '#ffffff', 'd', '', 18 * K), th2: sym(el, '#ffffff', 'θ', '', 18 * K) };
   lab.th.setAttribute('stroke', '#1a1a1a'); lab.d.setAttribute('stroke', '#1a1a1a'); lab.th2.setAttribute('stroke', '#1a1a1a');
@@ -122,22 +123,23 @@ stage($('graphs'), k => {
   const { el, w, h } = k;
   const P = plotPanel(k, { L: 62, T: 74, R: w - 18, B: h - 56, xr: [0, 4], yr: [0, 6], xticks: [0, 1, 2, 3, 4], yticks: [0, 1, 2, 3, 4, 5, 6],
     xname: `${it('λ')}/${it('d')} (10<tspan dy="-6" font-size="10">−4</tspan><tspan dy="6">)</tspan>`, yname: `${it('θ')} (10<tspan dy="-6" font-size="10">−4</tspan><tspan dy="6"> rad)</tspan>` });
-  el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(4), y2: P.gy(4.88), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
-  G = { k, P };
+  const ref = el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(4), y2: P.gy(4.88), stroke: BLUE, 'stroke-width': 2.5 }, P.g);
+  G = { k, P, ref };
   G.pts = el('g', {}, P.g);
   G.cur = el('circle', { r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, P.g);
   G.slope = el('text', { x: P.R - 10, y: P.B - 14, 'text-anchor': 'end', 'font-size': 15, fill: INK, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
   legend(k, [
     [(x, y, g) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, g), '지금'],
     [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
-    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), '식 (36.3.3)'],
-  ], P.R, P.T - 40);
+  ], P.R, P.T - 46);
+  G.refKey = legend(k, [[(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), '식 (36.3.3)']], P.R, P.T - 22);
   drawGraph();
 });
 
 function drawGraph() {
   if (!G) return;
   const { k, P } = G, x = lam() / dm() * 1e4, y = sep() * 1e4;
+  G.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
   k.set(G.cur, { cx: P.gx(x), cy: P.gy(y) });
@@ -165,5 +167,6 @@ $('rec').addEventListener('click', () => {
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
   drawGraph();
 });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; update(); });
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; update(); });
+$('ref').addEventListener('change', drawGraph);
 update();

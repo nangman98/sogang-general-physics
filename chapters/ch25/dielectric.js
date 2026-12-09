@@ -5,18 +5,23 @@
 // 전지에 이어 있으면 V = 12.0 V, q = CV이고, 스위치를 열면 그때의 q가 그대로 남아 V = q/C가 된다(전위차계 바늘).
 // 극판 사이 전기장은 어디서나 E = V/d라 전기력선 간격(초록)은 V에 반비례하고 두 영역에서 같다. 극판의 자유 전하 알갱이는
 // 빈 곳에서 선마다 하나, 유전체 위에서는 κ배로 촘촘하다. 유전체 윗면과 아랫면의 유도 전하는 그 차이(κ − 1배)만큼 작은 알갱이로 그린다.
-// 읽기 칸은 C(빨간 식), q, V다.
-import { partlyFilled, parallelPlate, SOLIDS, sig } from './capacitance.js';
+// 읽기 칸은 V(전위차계), q, C = q/V(빨간 식)다.
+// 학생이 알아내는 것 하나(2026-12-09 기록 더함) "전지를 떼고 유전체를 끝까지 넣으면 V가 1/κ로 줄어 C가 κ배가 된다."
+// "기록"은 (넣은 길이 x, 전위차계 V)를 그래프에 찍는다. 같은 유전체, 같은 연결 상태(떼었으면 같은 q)의 점은 채워 그리고 나머지는 흐리게 둔다.
+// 같은 묶음에 x = 0과 x = 10 cm 점이 있으면 두 V의 비를 그래프에 적는다. 식 (25.5.2) 기준선은 처음에 꺼 두고, 켜면 지금 q로 구한 V(x) = q/C(x)를 그린다.
+// ↺는 설정을 처음 값(파이렉스, x = 0, 전지 연결)으로 돌리고 기록을 지운다.
+import { partlyFilled, parallelPlate, SOLIDS, sig, sigText } from './capacitance.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, valText, draggable, cell, knifeSwitch, chargeDot, headAt, EFLD, INK } from './scenery.js';
+import { recPanel, legendRow, upTo, it, BLUE } from './recplot.js';
 
 const AREA = 0.01, GAP = 0.005, V0 = 12, SIDE = 10;   // m², m, V, cm
 const LOOK = { polystyrene: ['#fbfbf8', '#dcdcd4'], paper: ['#f7efd9', '#e1d2a8'], pyrex: ['#e3f1f4', '#b5d3da'], mica: ['#e9cfc4', '#b88d7e'], porcelain: ['#ffffff', '#d9dde3'] };
 const $ = id => document.getElementById(id);
 $('mat').innerHTML = SOLIDS.map(s => `<option value="${s.key}"${s.key === 'pyrex' ? ' selected' : ''}>${s.name}</option>`).join('');
 const mat = () => SOLIDS.find(s => s.key === $('mat').value), f = () => Number($('x').value) / SIDE, on = () => $('on').checked;
-let qHeld = 0, S = null;
+let qHeld = 0, S = null, G = null, recs = [];
 function state() {
   const C = partlyFilled(mat().kappa, f(), AREA, GAP), q = on() ? C * V0 : qHeld;
   return { C, q, V: q / C, Cair: parallelPlate(AREA, GAP) };
@@ -37,7 +42,7 @@ stage($('scene'), k => {
   const deskY = Math.min(yB + 12 + 58, h - 8);
   el('rect', { x: 0, y: deskY, width: w, height: h, fill: 'url(#desk25)' });
   el('line', { x1: 0, y1: deskY, x2: w, y2: deskY, stroke: '#9c8a6c', 'stroke-width': 2 });
-  const Yw = narrow ? top + 14 : Math.max(rb.bottom - box.top + 48, yB - gap - 12 - 30);
+  const Yw = narrow ? top + 40 : Math.max(rb.bottom - box.top + 48, yB - gap - 12 - 30);
   S = { k, el, w, h, xb, xm, x0, L, gap, yB, yT: yB - gap, deskY, Yw, narrow, T: 12, fs: narrow ? 13 : 15, dyn: el('g') };
   S.grab = el('rect', { fill: '#ffffff', 'fill-opacity': 0.01 });
   let p0 = 0, x00 = 0;
@@ -66,15 +71,16 @@ function meter(g, cx, cy, r, V) {
     const a = Math.PI * (1 - i / 10), r0 = i % 5 ? 0.82 * r : 0.72 * r;
     el('line', { x1: cx + r0 * Math.cos(a), y1: cy - r0 * Math.sin(a), x2: cx + 0.94 * r * Math.cos(a), y2: cy - 0.94 * r * Math.sin(a), stroke: '#333', 'stroke-width': i % 5 ? 0.8 : 1.4 }, g);
   }
-  for (const i of [0, 5, 10]) {
-    const a = Math.PI * (1 - i / 10) + (i === 0 ? -0.35 : i === 10 ? 0.35 : 0);
-    el('text', { x: cx + 0.52 * r * Math.cos(a), y: cy - 0.52 * r * Math.sin(a) + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#333' }, g).textContent = String(full * i / 10);
-  }
   const a = Math.PI * (1 - Math.min(1, V / full));
   el('line', { x1: cx, y1: cy, x2: cx + 0.9 * r * Math.cos(a), y2: cy - 0.9 * r * Math.sin(a), stroke: '#000000', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+  // 눈금 숫자는 바늘 위에 흰 테두리로 그려 바늘이 지나가도 읽힌다.
+  for (const i of [0, 5, 10]) {
+    const b = Math.PI * (1 - i / 10) + (i === 0 ? -0.35 : i === 10 ? 0.35 : 0);
+    el('text', { x: cx + 0.52 * r * Math.cos(b), y: cy - 0.52 * r * Math.sin(b) + 4, 'text-anchor': 'middle', 'font-size': r < 30 ? 9 : 11, fill: '#333', stroke: '#fbf8ef', 'stroke-width': 3, 'paint-order': 'stroke' }, g).textContent = String(full * i / 10);
+  }
   el('circle', { cx, cy, r: 4, fill: '#111' }, g);
   el('text', { x: cx, y: cy + 17, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#e8eaed' }, g).textContent = 'V';
-  el('circle', { cx: cx - r + 2, cy: cy - r - 12, r: 4.5, fill: '#c0392b', stroke: '#111' }, g);
+  el('circle', { cx: cx - r + 2, cy: cy - r - 12, r: 4.5, fill: '#D55E00', stroke: '#111' }, g);
   el('circle', { cx: cx + r - 2, cy: cy - r - 12, r: 4.5, fill: '#222', stroke: '#111' }, g);
   return { top: cy - r - 12, bottom: cy + 22 };
 }
@@ -89,7 +95,7 @@ function draw() {
   const batH = Math.min(140, (Y2 - Yw) * 0.55), batTop = (Yw + Y2) / 2 - batH / 2, batBot = batTop + batH;
   const wire = { fill: 'none', stroke: '#000000', 'stroke-width': 2.6, 'stroke-linejoin': 'round' };
   const sx1 = S.xb + (S.xm - S.xb) * 0.25, sx2 = sx1 + Math.min(44, (S.xm - S.xb) * 0.45);
-  const mr = S.narrow ? 24 : 40, mcy = (Yw + Y2) / 2 + mr / 2;
+  const mr = S.w < 560 ? 24 : S.narrow ? 32 : 40, mcy = (Yw + Y2) / 2 + mr / 2;
   el('path', { d: `M${S.xb},${batTop} V${Yw} H${sx1} M${sx2},${Yw} H${xL} V${yT - T / 2} H${x0}`, ...wire }, g);
   el('path', { d: `M${S.xb},${batBot} V${Y2} H${xL2} V${yB + T / 2} H${x0}`, ...wire }, g);
   el('path', { d: `M${S.xm - mr + 2},${Yw} V${mcy - mr - 12} M${S.xm + mr - 2},${Y2} V${mcy + 22}`, ...wire }, g);
@@ -120,24 +126,67 @@ function draw() {
   el('rect', { x: sx + L - 2, y: yT + gap / 2 - 14, width: 14, height: 28, rx: 4, fill: '#ffffff', stroke: INK, 'stroke-width': 2 }, g);
   S.k.set(S.grab, { x: sx + L * 0.5, y: yT + dy, width: L * 0.5 + dx + 14, height: gap - dy });
   // 넓이, 간격 글
-  valText(el, x0 + L / 2 + dx / 2, yT - T + dy / 2 + 5, 'A', '', ` = ${sig(AREA * 1e4)} cm²`, fs + 2, g, 'middle');
+  valText(el, x0 + L / 2 + dx, yT - T + dy - 8, 'A', '', '', fs + 4, g, 'middle');
   const xd = x0 - 12;
   el('line', { x1: xd, y1: yT + 1, x2: xd, y2: yB - 1, stroke: INK, 'stroke-width': 1.4 }, g);
   headAt(el, g, xd, yT + 5, 0, -1, INK, 5); headAt(el, g, xd, yB - 5, 0, 1, INK, 5);
-  valText(el, xd - 8, (yT + yB) / 2 + 6, 'd', '', ` = ${sig(GAP * 1e3)} mm`, fs + 2, g, 'end');
+  valText(el, xd - 8, (yT + yB) / 2 + 6, 'd', '', '', fs + 4, g, 'end');
   readout();
+  drawGraph();
 }
 
 function readout() {
   const st = state();
-  $('Cval').innerHTML = tex(`\\textcolor{#840025}{C = ${sig(st.C * 1e12)}\\ \\mathrm{pF}}`);
+  $('Cval').innerHTML = tex(`\\textcolor{#840025}{C = q/V = ${sig(st.C * 1e12)}\\ \\mathrm{pF}}`);
   $('qval').innerHTML = tex(`q = ${sig(st.q * 1e9)}\\ \\mathrm{nC}`);
   $('Vval').innerHTML = tex(`V = ${sig(st.V)}\\ \\mathrm{V}`);
   $('xval').innerHTML = tex(`${sig(Number($('x').value))}\\ \\mathrm{cm}`);
-  $('kconst').innerHTML = tex(`\\kappa = ${sig(mat().kappa, 2)}`);
+  $('kconst').innerHTML = tex(`A = ${sig(AREA * 1e4)}\\ \\mathrm{cm^2},\\ d = ${sig(GAP * 1e3)}\\ \\mathrm{mm},\\ \\kappa = ${sig(mat().kappa, 2)}`);
 }
+// 기록 그래프. 가로 x (cm), 세로 전위차계 V (V).
+const group = () => `${$('mat').value}|${on() ? 'on' : sig(qHeld * 1e9)}`;
+const Vof = (x, q, on_) => (on_ ? V0 : q / partlyFilled(mat().kappa, x / SIDE, AREA, GAP));
+stage($('graphs'), k => {
+  const { el, w, h } = k;
+  G = recPanel(k, { L: 62, T: 52, R: w - 22, B: h - 56, id: 'clip25e' });
+  G.k = k;
+  G.yname.innerHTML = `전위차계 ${it('V')} (V)`;
+  G.xname.innerHTML = `넣은 길이 ${it('x')} (cm)`;
+  G.refKey = el('g');
+  legendRow(k, [
+    ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
+    ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
+  ], { x: w - 22, y: 30, g: el('g') });
+  legendRow(k, [['식 (25.5.2)', (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 170, y: 30, g: G.refKey });
+  drawGraph();
+});
+function drawGraph() {
+  if (!G) return;
+  const st = state(), x = Number($('x').value), grp = group(), on_ = on();
+  G.set(0, SIDE, 0, upTo(1.1 * Math.max(V0, st.V, ...recs.map(r => r.V))));
+  const ref = $('ref').checked;
+  G.ref.style.display = G.refKey.style.display = ref ? '' : 'none';
+  if (ref) G.curve(G.ref, u => Vof(u, st.q, on_), 0, SIDE, 100);
+  G.pts.replaceChildren();
+  for (const r of recs) { const m = r.grp === grp; G.dot(r.x, r.V, { fill: m ? INK : null, op: m ? 1 : 0.55 }); }
+  G.k.set(G.cur, { cx: G.gx(x), cy: G.gy(st.V) });
+  const same = recs.filter(r => r.grp === grp), a = same.find(r => r.x === 0), b = same.find(r => r.x === SIDE);
+  G.slope.style.display = a && b ? '' : 'none';
+  if (a && b) G.slope.innerHTML = `기록 점 ${it('V')}(0)/${it('V')}(10 cm) = ${sigText(a.V / b.V)}`;
+}
+
 $('x').addEventListener('input', draw);
 $('mat').addEventListener('change', draw);
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  const r = { x: Number($('x').value), V: state().V, grp: group() };
+  recs = recs.filter(o => !(o.grp === r.grp && o.x === r.x));
+  recs.push(r);
+  drawGraph();
+});
+$('reset').addEventListener('click', () => {
+  $('mat').value = 'pyrex'; $('x').value = 0; $('on').checked = true; $('ref').checked = false; qHeld = 0; recs = []; draw();
+});
 $('on').addEventListener('change', () => {
   if (!on()) qHeld = partlyFilled(mat().kappa, f(), AREA, GAP) * V0;   // 떼는 순간의 전하
   draw();

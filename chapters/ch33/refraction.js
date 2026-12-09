@@ -5,7 +5,8 @@
 // 레이저를 끌면 입사각 θ1이 바뀐다(1° 단위). 반사 광선은 θ1′ = θ1 (33.5.1), 굴절 광선은 n2 sin θ2 = n1 sin θ1 (33.5.2)로 꺾인다.
 // 측정: 굴절 쪽 매질에 반원 각도기가 있고 학생이 각도기 팔(0.5° 단위)을 끌어 굴절 광선에 맞추면 팔의 각을 읽는다.
 // "기록"은 (sin θ1, sin θ팔)을 오른쪽 그래프에 찍는다. 굴절 광선이 없으면(전반사) 기록하지 않는다. 같은 매질 기록이 둘 이상이면
-// 원점을 지나는 직선으로 맞춘 기울기와 그 역수(n2/n1)를 적는다. 식 (33.5.2) 직선은 미지 물질일 때 숨긴다. ↺는 기록을 지운다.
+// 원점을 지나는 직선으로 맞춘 기울기와 그 역수(n2/n1)를 적는다. 식 (33.5.2) 직선은 미지 물질일 때 숨긴다. ↺는 설정을 처음 값으로 돌리고 기록을 지운다.
+// 팔이 굴절 광선에서 1° 넘게 벗어나 있으면 팔 값을 회색 "맞추기 전"으로 보이고 기록을 막는다(2026-12-09).
 import { MEDIA, refractAngle, criticalAngle, sig } from './em.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
@@ -58,6 +59,8 @@ function draw() {
   for (const [id, m] of [['mt', top], ['mb', bot]]) { document.getElementById(id + '0').setAttribute('stop-color', FILL[m][0]); document.getElementById(id + '1').setAttribute('stop-color', FILL[m][1]); }
   const { n1, n2 } = media(), a = th1(), b = refractAngle(n1, n2, a), same = n1 === n2;
   S.layer.replaceChildren(); S.prot.replaceChildren();
+  // 각도기가 위 매질에 서면 읽기 칸을 오른쪽 아래로 옮겨 각도기 눈금을 가리지 않는다.
+  $('scene').parentNode.querySelector('.readout').classList.toggle('br', !up);
   const g = el('g', {}, S.layer), sg = up ? -1 : 1;
   const LL = 96 * K, LW = 24 * K, R = Math.max(40, Math.min(0.5 * h - LL * 0.75 - 14, 0.38 * w)), dir = (ang, side) => [Math.sin(ang * RAD), side * Math.cos(ang * RAD)];
   const far = d => { let t = Infinity; if (d[0] > 1e-9) t = Math.min(t, (w - OX) / d[0]); if (d[0] < -1e-9) t = Math.min(t, -OX / d[0]); if (d[1] > 1e-9) t = Math.min(t, (h - AY) / d[1]); if (d[1] < -1e-9) t = Math.min(t, -AY / d[1]); return [OX + d[0] * t, AY + d[1] * t]; };
@@ -112,12 +115,16 @@ function draw() {
   drawGraph();
 }
 
+// 팔이 굴절 광선에서 1° 안(각도기 눈금 한 칸)이면 맞춘 것으로 본다. 맞추기 전에는 팔 값을 회색으로 두고 기록을 막는다.
+function aligned(b) { return b !== null && Math.abs(arm - b) <= 1; }
 function readout(a, b) {
-  const s1 = Math.sin(a * RAD), s2 = Math.sin(arm * RAD);
+  const s1 = Math.sin(a * RAD), s2 = Math.sin(arm * RAD), ok = aligned(b);
   $('th1val').innerHTML = tex(`${a}^\\circ`);
   $('r1').innerHTML = tex(`\\theta_1 = ${a}^\\circ`);
-  $('r2').innerHTML = `각도기 ${tex(`\\textcolor{#840025}{\\theta_2 = ${sig(arm)}^\\circ}`)}`;
-  $('r3').innerHTML = b === null ? `굴절 광선 없음 (전반사)` : tex(`\\sin\\theta_1/\\sin\\theta_2 = ${s2 > 1e-9 && s1 > 1e-9 ? sig(s1 / s2) : '—'}`);
+  $('r2').innerHTML = ok ? `각도기 ${tex(`\\textcolor{#840025}{\\theta_2 = ${sig(arm)}^\\circ}`)}` : `<span class="gray">각도기 ${tex(`\\theta_2 = ${sig(arm)}^\\circ`)} 맞추기 전</span>`;
+  $('r3').innerHTML = b === null ? `굴절 광선 없음 (전반사)` : !ok ? `<span class="gray">팔을 굴절 광선에 맞추면 기록</span>`
+    : s1 > 1e-9 && s2 > 1e-9 ? tex(`\\sin\\theta_1/\\sin\\theta_2 = ${sig(s1 / s2)}`) : `수직 입사`;
+  $('rec').disabled = !ok;
 }
 
 // 그래프. 가로 sin θ1, 세로 sin θ2 (팔로 잰 값)
@@ -170,12 +177,12 @@ dragHub($('scene'), () => S.k.toSvg, {
 });
 for (const id of ['top', 'bot', 'side', 'th1', 'ref']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
 $('rec').addEventListener('click', () => {
-  if (S.tir) return;
+  if (!aligned(S.b)) return;
   recs.push({ s1: Math.sin(th1() * RAD), s2: Math.sin(arm * RAD), key: setKey() });
   if (recs.length > 40) recs.shift();
   drawGraph();
 });
 $('reset').addEventListener('click', () => {
   for (const id of ['top', 'bot', 'side', 'th1']) $(id).value = START[id];
-  $('ref').checked = true; arm = START.arm; recs = []; draw();
+  $('ref').checked = false; arm = START.arm; recs = []; draw();
 });

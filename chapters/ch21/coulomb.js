@@ -54,7 +54,7 @@ stage($('scene'), k => {
     el('rect', { x: bx, y: by, width: bw, height: bh, rx: 5 * q, fill: 'url(#sens21)', stroke: '#1f2327', 'stroke-width': 1.2 }, g);
     el('rect', { x: -7 * q, y: by - 5 * q, width: 14 * q, height: 6 * q, rx: 2, fill: '#8a9198', stroke: '#1f2327', 'stroke-width': 1 }, g);   // 막대 집게
     el('rect', { x: bx + 7 * q, y: by + 7 * q, width: bw - 14 * q, height: bh - 14 * q, rx: 3 * q, fill: 'url(#lcd21)', stroke: '#1f2327', 'stroke-width': 1 }, g);
-    el('path', { d: `M${-4 * q},${by + bh} h${8 * q} l${-4 * q},${6 * q} z`, fill: '#d62b2b' }, g);   // 눈금 읽는 표시
+    el('path', { d: `M${-4 * q},${by + bh} h${8 * q} l${-4 * q},${6 * q} z`, fill: '#D55E00' }, g);   // 눈금 읽는 표시
     const t = el('text', { x: bx + bw - 12 * q, y: by + bh / 2 + 5 * q, 'text-anchor': 'end', 'font-size': 14 * q, 'font-family': MONO, fill: '#1a1a1a' }, g);
     return { g, t, room: bw - 24 * q, size: 14 * q };
   };
@@ -208,8 +208,8 @@ function drawGraph() {
 }
 
 function texts() {
-  $('q1val').innerHTML = tex(`${num(q1(), true)}\\ \\text{μC}`);
-  $('q2val').innerHTML = tex(`${num(q2(), true)}\\ \\text{μC}`);
+  $('q1val').innerHTML = tex(`${num(q1(), true)}\\ \\mathrm{μC}`);
+  $('q2val').innerHTML = tex(`${num(q2(), true)}\\ \\mathrm{μC}`);
   $('rval').innerHTML = tex(`${num(r())}\\ \\mathrm{cm}`);
   $('Fread').innerHTML = tex(`\\textcolor{#840025}{F = ${num(Fnow())}\\ \\mathrm{N}}`);
   $('rread').innerHTML = tex(`r = ${num(r())}\\ \\mathrm{cm}`);
@@ -222,4 +222,4 @@ $('rec').addEventListener('click', () => {
   if (!rec.some(c => c.q1 === p.q1 && c.q2 === p.q2 && c.r === p.r)) rec.push(p);
   drawGraph();
 });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; rec = []; sc = 0; draw(); });
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('axis').value = 'r'; $('ref').checked = false; rec = []; sc = 0; draw(); });

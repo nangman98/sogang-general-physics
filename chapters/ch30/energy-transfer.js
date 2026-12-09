@@ -1,12 +1,15 @@
 // 30장 "유도와 에너지 전달" 시뮬레이션(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
 //   "일정한 힘으로 고리를 끌면 고리가 종단 속력 v = FR/B²L²에 이르고, 그때 손이 하는 일률 Fv가 모두 열 i²R가 된다."
-// 위에서 본 판에서 x < 0은 종이 면으로 들어가는 균일한 자기장 B의 영역이다. 폭 L = 10.0 cm, 길이 D = 10 cm, 질량 m = 20.0 g인 구리 고리가
+// 위에서 본 판에서 x < 0은 종이 면으로 들어가는 균일한 자기장 B의 영역이다. 폭 L = 10.0 cm, 길이 D = 10 cm, 질량 m = 2.00 g인 구리 고리가
 // 처음에 멈춰 있고 오른쪽 변이 경계에 있다. 손이 일정한 힘 F로 오른쪽으로 끈다. 고리가 경계를 지나는 동안 i = BLv/R가 흐르고
 // 자기장 안 왼쪽 변이 힘 F_1 = iLB를 왼쪽으로 받는다(30.2.4, 30.2.7). 운동은 m dv/dt = F − F_1을 그대로 풀어서 생긴다(induction.js pullStep).
-// 고리가 다 나오면 막는 힘이 없어 F/m로 빨라지고, 왼쪽 변이 경계를 2 cm 지나거나 10 s가 되면 끝난다.
+// 왼쪽 변이 경계에 닿거나(고리가 다 나오기 직전) 10 s가 되면 끝난다. 다 나온 뒤 F/m로 빨라지는 구간은 두지 않는다(그 속력이 기록되던 문제).
 // 오른쪽 위는 같은 시간축의 v(종단 속력 FR/B²L² 점선)와 일률 P(손의 일률 Fv 진한 빨강, 열이 생기는 빠르기 i²R 검은 점선)다.
 // 오른쪽 아래는 기록 그래프다. "기록"은 지금 (F, v)를 찍고 지금 B, R의 v = FR/B²L² 직선을 겹친다. B, R가 지금과 같은 점은 채우고 다른 점은 속을 비운다.
-// slider를 바꾸면 고리를 처음 자리로 돌린다. ↺는 기록도 지운다.
+// 기록은 고리가 경계를 지나는 동안(끝난 뒤 포함) 속력이 자리 잡았을 때만 된다(2026-12-09 점검 상 1건). 질량을 2.00 g으로 두어
+// 가장 느리게 자리 잡는 설정(F 10 mN, B 0.4 T, R 0.05 Ω, τ = mR/B²L² = 62.5 ms)에서도 고리가 다 나오기 전에 종단 속력에 이른다.
+// 교재 식 기준선(시간 그래프 점선, 기록 그래프 직선)은 체크로 켜며 처음에는 꺼 둔다.
+// slider를 바꾸면 고리를 처음 자리로 돌린다. ↺는 slider를 처음 값으로 돌리고 기록도 지운다.
 import { pull, pullStep, terminalV } from './induction.js';
 import { sig } from './fieldlines.js';
 import { tex, fmt } from '../../core/simkit.js';
@@ -14,10 +17,11 @@ import { stage, clock, timeGraphs, bigArrow, span, nice, qty } from '../../core/
 import { paints, sym, chevron, BF, INK } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
 
-const D = 10, Lw = 10, M = 0.02, X_END = D + 2, T_END = 10, FORCE = '#D55E00', VEL = '#0072B2', RED = '#840025';
+const D = 10, Lw = 10, M = 0.002, X_END = D, T_END = 10, FORCE = '#D55E00', VEL = '#0072B2', RED = '#840025';
 const $ = id => document.getElementById(id);
 const Fn = () => Number($('F').value), Bf = () => Number($('B').value), Rr = () => Number($('R').value);
 const par = () => ({ F: Fn() * 1e-3, m: M, B: Bf(), L: Lw / 100, R: Rr(), D: D / 100 });
+const refOn = () => $('ref').checked;
 const vt = () => terminalV(Fn() * 1e-3, Bf(), Lw / 100, Rr());
 let t = 0, st = { xr: 0, v: 0 }, hist = [], phase = 0, S = null, G = null, GK = null, recs = [];
 
@@ -97,8 +101,11 @@ function draw() {
   GK.heat.setAttribute('points', hist.map(p => `${GK.gx(p.t).toFixed(1)},${GK.gyP(p.heat).toFixed(1)}`).join(' '));
   const yv0 = GK.gyV(vt() * 100);
   for (const a of [GK.vt]) { a.setAttribute('y1', yv0.toFixed(1)); a.setAttribute('y2', yv0.toFixed(1)); }
-  GK.vt.style.display = vt() * 100 <= GK.vhi ? '' : 'none';
+  GK.vt.style.display = refOn() && vt() * 100 <= GK.vhi ? '' : 'none';
+  for (const e of [GK.line, GK.lg1, GK.lg2]) e.style.display = refOn() ? '' : 'none';
   drawRec();
+  const why = recWhy();
+  $('rec').disabled = !!why; $('why').textContent = why;
   $('tval').innerHTML = tex(`t = ${fmt(t, 2)}\\ \\mathrm{s}`);
   $('Fvalb').innerHTML = tex(`${sig(Fn())}\\ \\mathrm{mN}`);
   $('Bval').innerHTML = tex(`${sig(Bf())}\\ \\mathrm{T}`);
@@ -119,6 +126,12 @@ function drawRec() {
   GK.k.set(GK.now, { cx: P.gx(Fn()), cy: P.gy(Math.min(st.v * 100, P.ym * 1.05)) });
 }
 
+// 기록을 막는 이유(없으면 빈 글). 자리 잡음은 지금 가속도로 판단한다. |F − F_1|/m 동안 τ = m/k에 바뀔 속력이 v의 1% 아래
+function recWhy() {
+  if (st.xr <= 0) return '▶로 끌기 시작';
+  const k = (Bf() * Lw / 100) ** 2 / Rr(), dv = Math.abs(Fn() * 1e-3 - k * st.v) / k;
+  return dv > 0.01 * st.v ? '속력이 아직 바뀌는 중' : '';
+}
 function record() { const q = now(); hist.push({ t, v: st.v * 100, P: q.Fv * 1e3, heat: q.heat * 1e3 }); }
 // 세로축 끝값. 끝날 때까지 미리 풀어 가장 큰 v와 P를 본다.
 function setRanges() {
@@ -134,11 +147,10 @@ const ck = clock({
     dt = Math.min(dt, T_END - t);
     const n = Math.max(1, Math.ceil(dt / 0.01));
     for (let j = 0; j < n && !done(); j++) {
-      const h = dt / n, x0 = st.xr;
+      const h = dt / n;
       st = pullStep(st, par(), h); t += h;
-      if (st.xr > X_END / 100) st.xr = X_END / 100;
-      // 경계를 다 나오는 순간을 그래프에 곧게 남긴다
-      if (x0 < D / 100 && st.xr >= D / 100) { const keep = st; st = { xr: D / 100 - 1e-9, v: keep.v }; record(); st = keep; }
+      // 왼쪽 변이 경계에 닿는 순간(고리가 다 나오기 직전)에 멈춘다. 그때 v는 경계를 지나는 동안의 속력이다
+      if (st.xr >= D / 100) st.xr = D / 100 - 1e-9;
       record();
     }
     if (T_END - t < 1e-9) t = T_END;
@@ -156,7 +168,9 @@ $('rec').addEventListener('click', () => {
   recs.push(r); if (recs.length > 40) recs.shift();
   drawRec();
 });
-$('reset').addEventListener('click', () => { recs = []; drawRec(); });
+$('ref').addEventListener('change', draw);
+const init = Object.fromEntries(['F', 'B', 'R'].map(id => [id, $(id).value]));
+$('reset').addEventListener('click', () => { for (const id in init) $(id).value = init[id]; $('ref').checked = false; recs = []; reset(); });
 stage($('scene'), scene);
 stage($('graphs'), k => {
   const h1 = Math.round(0.56 * k.h);
@@ -172,14 +186,15 @@ stage($('graphs'), k => {
   GK.vt = k.el('line', { x1: L, x2: Rt, stroke: VEL, 'stroke-width': 1.6, 'stroke-dasharray': '7 5' });
   GK.heat = k.el('polyline', { fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '6 5' });
   const IT = s => `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">${s}</tspan>`;
-  legend(k, Rt - 236, top + 4, [{ color: VEL, dash: '7 5', text: `${IT('FR')}/${IT('B')}<tspan dy="-6" font-size="10">2</tspan><tspan dy="6">${IT('L')}</tspan><tspan dy="-6" font-size="10">2</tspan><tspan dy="6"> (30.2.7)</tspan>` }]);
+  GK.lg1 = legend(k, Rt - 236, top + 4, [{ color: VEL, dash: '7 5', text: `${IT('FR')}/${IT('B')}<tspan dy="-6" font-size="10">2</tspan><tspan dy="6">${IT('L')}</tspan><tspan dy="-6" font-size="10">2</tspan><tspan dy="6"> (30.2.7)</tspan>` }]);
   legend(k, Rt - 176, top + ph + 34, [{ color: RED, text: IT('Fv') }, { color: INK, dash: '6 5', text: `${IT('i')}<tspan dy="-6" font-size="10">2</tspan><tspan dy="6">${IT('R')}</tspan>` }]);
   // 기록 그래프
   const T2 = h1 + 34, B2 = k.h - 44;
   GK.P = recPanel(k, { L, T: T2, R: Rt, B: B2, xname: qty('F', 'mN'), yname: qty('v', 'cm/s'), color: VEL });
   GK.line = k.el('polyline', { fill: 'none', stroke: VEL, 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
   GK.now = k.el('circle', { r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
-  legend(k, L + 10, T2 + 8, [{ color: VEL, dash: '7 5', text: '종단 속력 (30.2.7)' }, { dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: FORCE, text: '지금' }]);
+  legend(k, L + 10, T2 + 8, [{ dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: FORCE, text: '지금' }]);
+  GK.lg2 = legend(k, L + 130, T2 + 8, [{ color: VEL, dash: '7 5', text: '종단 속력 (30.2.7)' }]);
   setRanges(); draw();
 });
 reset();

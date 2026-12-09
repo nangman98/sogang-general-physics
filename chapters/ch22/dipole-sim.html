@@ -25,12 +25,13 @@
 <p class="next"><a href="charge-in-field.html">다음 → 전기장 속의 점전하</a></p>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="쌍극자 축 위에 거리 d만큼 떨어진 −q와 +q, 쌍극자 모멘트 p, 끌어 옮기는 전기장 측정기와 그 점에서 +q가 만든 전기장 E_(+), −q가 만든 전기장 E_(−), 두 전기장의 합 E, 기록한 자리의 점" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="zread"></div><div class="read" id="Eread"></div><div class="read" id="Efar"></div></div></div>
+<div class="readout"><div class="read" id="zread"></div><div class="read" id="Eread"></div><div class="read" id="Efar"></div><div class="read" id="offaxis" style="color:#777777;font-size:0.85em">축 밖, 기록은 축 위에서</div></div></div>
 <div class="bar">
 <button id="reset" aria-label="처음으로">↺</button>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="1" max="10" step="0.5" value="5"> <span class="read" id="qval"></span></label>
 <label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="4" step="0.1" value="2"> <span class="read" id="dval"></span></label>
 <button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 교재 식</label>
 <label for="parts"><input type="checkbox" id="parts" checked> 각 전하의 전기장</label>
 <label for="lines"><input type="checkbox" id="lines"> 전기력선</label>
 </div>

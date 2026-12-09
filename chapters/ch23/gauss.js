@@ -2,6 +2,12 @@
 // 전하는 끌어 옮기고, 고른 전하의 크기와 부호(−5…5 nC)는 slider로 바꾼다. 전기력선은 세 전하의 전기장(3차원 쿨롱 장)을 단면 위에서 따라 그린다.
 // 알짜 선속 Φ는 3차원 가우스 면 전체에서 ∮E·dA를 적분해 구한다(gausslaw.js). ε0Φ가 면 안 전하의 합 q_enc와 같다 (23.2.1).
 // 점전하가 면 위에 놓이면 선속이 정해지지 않으므로 전하(공)는 면에 닿지 않게 둔다(닿으면 원래 있던 쪽으로 민다).
+// 학생이 알아내는 것 하나(2026-12-09 측정과 기록을 더함)
+//   "ε0Φ는 면 안 전하의 합 q_enc만 따른다. 면 밖 전하를 어디에 두든, 면 모양과 크기를 어떻게 바꾸든 같다."
+// 읽기 칸은 면 적분으로 잰 Φ와 ε0Φ 둘이다. q_enc는 학생이 전하 이름표를 보고 센다.
+// "기록"은 (가로축 값, ε0Φ)를 그래프에 찍는다. 가로축은 면 안 전하의 합 q_enc와 모든 전하의 합 가운데 고른다.
+// q_enc를 고르면 점이 한 직선에 서고, 모든 전하의 합을 고르면 흩어진다. "식 (23.2.1)"을 켜면 ε0Φ = q_enc 직선을 겹친다(처음에는 꺼 둔다).
+// ↺는 전하 자리와 크기, 면 모양과 크기를 처음으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { EPS0, netFlux, qEnclosed, inside } from './gausslaw.js';
@@ -10,9 +16,10 @@ import { C, num, paints, ball, sym, draggable, fieldLines, chevrons, poly } from
 const $ = id => document.getElementById(id);
 const GAP = 2.4;   // cm
 const band = () => (S ? 15 * S.K / S.s + 0.1 : 0.6);   // 전하 공 반지름 + 0.1 cm
-const Q = [{ q: 3, x: -2.5, y: 1 }, { q: -2, x: 10, y: -2.5 }, { q: 1, x: -11, y: -3.5 }];   // nC, cm
+const START = [{ q: 3, x: -2.5, y: 1 }, { q: -2, x: 10, y: -2.5 }, { q: 1, x: -11, y: -3.5 }];   // nC, cm
+const Q = START.map(c => ({ ...c })), QM = 15;   // 그래프 끝값(nC). 세 전하가 모두 ±5 nC일 때
 const shape = () => $('shape').value, size = () => Number($('size').value), who = () => Number($('who').value);
-let S = null;
+let S = null, G = null, rec = [];
 
 // 면에서 BAND 안에 든 전하를 원래 쪽으로 민다. wasIn은 민 뒤에 있을 쪽.
 function fix(c, wasIn = inside(shape(), 0, 0, size(), c.x, c.y)) {
@@ -90,15 +97,66 @@ function draw() {
   // 가우스 면 이름 S. 면 오른쪽 위 바깥.
   const lsx = sh === 'sphere' ? X(sz * 0.72) + 10 : X(sz / 2) + 12, lsy = sh === 'sphere' ? Y(sz * 0.72) - 6 : Y(sz / 2) - 6;
   const ls = sym(el, C.gauss, 'S', '', 22 * K, S.lab); S.set(ls, { x: lsx, y: lsy });
-  // 읽기와 막대
-  const qc = Q.map(c => ({ q: c.q * 1e-9, x: c.x / 100, y: c.y / 100 }));
-  const enc = qEnclosed(qc, sh, 0, 0, sz / 100), raw = netFlux(qc, sh, 0, 0, sz / 100), phi = Math.abs(raw) < 1e-3 ? 0 : raw;   // 수치 적분 잔차(10⁻⁸ N·m²/C 아래)는 0으로
-  $('ro').innerHTML = [`q_{\\mathrm{enc}} = ${num(enc * 1e9)}\\ \\mathrm{nC}`, `\\Phi = ${num(phi)}\\ \\mathrm{N\\cdot m^2/C}`,
-    `\\textcolor{#840025}{\\varepsilon_0\\Phi = ${num(EPS0 * phi * 1e9)}\\ \\mathrm{nC}}`].map(t => `<div class="read">${tex(t)}</div>`).join('');
+  // 읽기
+  const m = measure();
+  $('ro').innerHTML = [`\\Phi = ${num(m.phi)}\\ \\mathrm{N\\cdot m^2/C}`,
+    `\\textcolor{#840025}{\\varepsilon_0\\Phi = ${num(m.e0phi)}\\ \\mathrm{nC}}`].map(t => `<div class="read">${tex(t)}</div>`).join('');
   $('sizename').textContent = sh === 'sphere' ? '반지름' : '한 변';
   $('sval').innerHTML = tex(`${sz}\\ \\mathrm{cm}`);
   $('q').value = Q[who()].q;
   $('qval').innerHTML = tex(`${Q[who()].q > 0 ? '+' : ''}${String(Q[who()].q).replace('-', '−')}\\ \\mathrm{nC}`);
+  graph();
+}
+
+// 지금 배치에서 잰 값. Φ는 3차원 면 적분(gausslaw.js), q_enc와 전하 합은 nC
+function measure() {
+  const sh = shape(), sz = size(), qc = Q.map(c => ({ q: c.q * 1e-9, x: c.x / 100, y: c.y / 100 }));
+  const raw = netFlux(qc, sh, 0, 0, sz / 100), phi = Math.abs(raw) < 1e-3 ? 0 : raw;   // 수치 적분 잔차(10⁻⁸ N·m²/C 아래)는 0으로
+  return { phi, e0phi: EPS0 * phi * 1e9, enc: qEnclosed(qc, sh, 0, 0, sz / 100) * 1e9, tot: Q.reduce((a, c) => a + c.q, 0) };
+}
+
+// 기록 그래프. 가로축 q_enc 또는 모든 전하의 합(nC), 세로축 ε0Φ (nC), 둘 다 −15…15 nC
+function buildGraph(k) {
+  const { el, w, h } = k;
+  G = { k, el, set: k.set, L: 70, R: w - 24, T: 64, B: h - 56, g: el('g') };
+  draw();
+}
+function graph() {
+  if (!G) return;
+  const { el, L, R, T, B } = G, g = G.g, small = { 'font-size': 13, fill: '#555555' }, tot = $('axis').value === 'tot';
+  g.replaceChildren();
+  const gx = v => L + (R - L) * (v + QM) / (2 * QM), gy = v => B - (B - T) * (v + QM) / (2 * QM);
+  el('rect', { x: L, y: T, width: R - L, height: B - T, fill: '#ffffff', stroke: C.ink, 'stroke-width': 1.2 }, g);
+  for (let v = -QM; v <= QM; v += 5) {
+    el('line', { x1: gx(v), y1: T, x2: gx(v), y2: B, stroke: v ? '#ececec' : '#9a9a9a' }, g);
+    el('line', { x1: L, y1: gy(v), x2: R, y2: gy(v), stroke: v ? '#ececec' : '#9a9a9a' }, g);
+    el('line', { x1: gx(v), y1: B, x2: gx(v), y2: B + 5, stroke: C.ink }, g);
+    el('text', { x: gx(v), y: B + 19, 'text-anchor': 'middle', ...small }, g).textContent = String(v).replace('-', '−');
+    el('line', { x1: L - 5, y1: gy(v), x2: L, y2: gy(v), stroke: C.ink }, g);
+    el('text', { x: L - 9, y: gy(v) + 4, 'text-anchor': 'end', ...small }, g).textContent = String(v).replace('-', '−');
+  }
+  const I = t => `<tspan font-style="italic" font-family="Times New Roman, serif" font-size="1.15em">${t}</tspan>`;
+  el('text', { x: R, y: B + 40, 'text-anchor': 'end', 'font-size': 15, fill: C.ink }, g).innerHTML = tot ? '모든 전하의 합 (nC)' : `면 안 전하 ${I('q')}<tspan font-size="0.75em" dy="4">enc</tspan><tspan dy="-4"> (nC)</tspan>`;
+  el('text', { x: L - 4, y: T - 12, 'font-size': 15, fill: C.ink }, g).innerHTML = `${I('ε')}<tspan font-size="0.75em" dy="4">0</tspan><tspan dy="-4" font-family="Times New Roman, serif" font-size="1.15em">Φ</tspan><tspan> (nC)</tspan>`;
+  if ($('ref').checked && !tot) el('line', { x1: gx(-QM), y1: gy(-QM), x2: gx(QM), y2: gy(QM), stroke: C.A, 'stroke-width': 2.5 }, g);
+  for (const c of rec) {
+    const X = gx(tot ? c.tot : c.enc), Y = gy(c.e0phi);
+    if (c.sh === 'sphere') el('circle', { cx: X, cy: Y, r: 5, fill: C.ink, stroke: '#ffffff', 'stroke-width': 1.2 }, g);
+    else el('rect', { x: X - 5, y: Y - 5, width: 10, height: 10, fill: C.ink, stroke: '#ffffff', 'stroke-width': 1.2 }, g);
+  }
+  const m = measure();
+  el('circle', { cx: gx(tot ? m.tot : m.enc), cy: gy(m.e0phi), r: 7, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 }, g);
+  // 범례(그래프 위 한 줄, 오른쪽 끝에서 왼쪽으로)
+  const items = [['지금', (x, y) => el('circle', { cx: x, cy: y, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
+    ['기록(정육면체)', (x, y) => el('rect', { x: x - 5, y: y - 5, width: 10, height: 10, fill: C.ink }, g)],
+    ['기록(구)', (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: C.ink }, g)]];
+  if ($('ref').checked && !tot) items.push(['식 (23.2.1)', (x, y) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: C.A, 'stroke-width': 2.5 }, g)]);
+  let x = R;
+  const y = T - 40;
+  for (const [txt, mark] of items) {
+    const t = el('text', { x, y: y + 5, 'text-anchor': 'end', 'font-size': 14, fill: C.ink }, g); t.textContent = txt;
+    x -= t.getBBox().width + 8; mark(x - 9, y); x -= 30;
+  }
 }
 
 function readoutBox() {
@@ -126,4 +184,18 @@ $('shape').addEventListener('change', () => {
 $('size').addEventListener('input', () => { for (const c of Q) fix(c); draw(); });
 $('who').addEventListener('change', draw);
 $('q').addEventListener('input', () => { Q[who()].q = Number($('q').value); draw(); });
+$('axis').addEventListener('change', graph);
+$('ref').addEventListener('change', graph);
+$('rec').addEventListener('click', () => {
+  const m = measure(), c = { enc: m.enc, tot: m.tot, e0phi: m.e0phi, sh: shape() };
+  if (!rec.some(o => o.enc === c.enc && o.tot === c.tot && Math.abs(o.e0phi - c.e0phi) < 1e-6 && o.sh === c.sh)) rec.push(c);
+  graph();
+});
+$('reset').addEventListener('click', () => {
+  START.forEach((c, i) => Object.assign(Q[i], c));
+  $('shape').value = 'sphere'; Object.assign($('size'), { min: 1, max: 7, step: 0.5 }); $('size').value = 5;
+  $('who').value = 0; $('axis').value = 'enc'; $('ref').checked = false; rec = [];
+  draw();
+});
 stage($('scene'), build);
+stage($('graphs'), buildGraph);

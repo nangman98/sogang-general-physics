@@ -10,9 +10,11 @@
 .bar { gap: 6px 14px; }
 .bar input[type=range] { width: 120px; }
 .bar .read { display: inline-block; min-width: 80px; }
-#kind { max-width: 270px; }
-@media (max-width: 500px) { #kind { max-width: 250px; } }
+#kind { max-width: 340px; }
+@media (max-width: 500px) { #kind { max-width: 300px; } }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { font-size: 13px; color: #6b6b6b; }
+@media (min-width: 861px) { .readout { min-width: 270px; } }
 .bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 560px; } }
 </style>
@@ -28,11 +30,12 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위에서 내려다본 진공 상자와 종이 안쪽 방향의 자기장 영역, 들어와 원을 그리는 대전 입자와 그 궤적, 속도 v, 끌어 옮기는 자" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="tval"></div><div class="read" id="Tval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span id="why" class="why"></span>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <label for="kind">입자 <select id="kind"><option value="p" selected>양성자 (proton) +e, 1.67×10⁻²⁷ kg</option><option value="e">전자 (electron) −e, 9.11×10⁻³¹ kg</option></select></label>
 <label for="v">속력 <span data-tex="v"></span> <input type="range" id="v" min="0.5" max="10" step="0.5" value="6"> <span class="read" id="vv"></span></label>
 <label for="B">자기장 <span data-tex="B"></span> <input type="range" id="B" min="0.05" max="2" step="0.05" value="0.5"> <span class="read" id="Bv"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 속력 v와 잰 반지름 r 점과 식 (28.4.3) 직선, 기록한 v와 잰 한 바퀴 시간 T 점과 식 (28.4.4) 수평선"></svg>
 </div>

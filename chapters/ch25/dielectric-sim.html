@@ -8,8 +8,11 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 4.2em; }
-#x { width: 140px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 560px; } }
+#x { width: 120px; }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 380px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
 </style>
 </head>
@@ -21,12 +24,16 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{C = \kappa\varepsilon_0\mathscr{L} = \kappa C_\text{air}}"></div><span class="eq-no"><span data-tex="\varepsilon_0 = 8.85\times10^{-12}\ \mathrm{F/m}"></span><br><span id="kconst"></span></span></div>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전지와 칼날 스위치, 전위차계에 이은 평행판 축전기, 오른쪽에서 극판 사이로 밀어 넣는 유전체 판, 극판의 자유 전하와 유전체 면의 유도 전하, 극판 사이 전기력선, 판을 좌우로 끌면 넣은 길이가 바뀜" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="Cval"></div><div class="read" id="qval"></div><div class="read" id="Vval"></div></div></div>
+<div class="readout"><div class="read" id="Vval"></div><div class="read" id="qval"></div><div class="read" id="Cval"></div></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button>
 <label for="mat">유전체 <select id="mat"></select></label>
 <label for="x">넣은 길이 <input type="range" id="x" min="0" max="10" step="0.5" value="0"> <span class="read" id="xval"></span></label>
 <label for="on"><input type="checkbox" id="on" checked> 전지 연결</label>
+<button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 식 (25.5.2)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 가로축은 넣은 길이 x, 세로축은 전위차계로 읽은 V, 식 (25.5.2)로 구한 기준선"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="dielectric.js"></script>

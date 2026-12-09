@@ -25,6 +25,7 @@
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <label for="V">부피 <span data-tex="V"></span> <input type="range" id="V" min="0.007" max="0.03" step="0.0005" value="0.01"> <span class="read" id="Vval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 교재 식</label>
 </div>
 <svg id="graphs" class="graphs" role="group" aria-label="위 칸은 p-V 도표, 아래 칸은 T-V 도표. 두 실린더의 분자 운동에서 잰 상태가 그리는 선과 교재 식의 단열선 pV^γ = 일정, 400 K 등온선 점선" style="touch-action:none"></svg>
 </div>

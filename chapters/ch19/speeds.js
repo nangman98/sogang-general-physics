@@ -80,7 +80,9 @@ function buildGraph() {
     color: COLOR.c });
   const gP = P.g;
   const bars = Array.from({ length: BINS }, () => el('rect', { fill: '#56B4E9', 'fill-opacity': 0.75, stroke: COLOR.ink, 'stroke-width': 0.8 }, gP));
-  const band = el('path', { fill: '#E69F00', 'fill-opacity': 0.4, stroke: COLOR.ink, 'stroke-width': 0.8, style: 'cursor: grab' }, gP);
+  // 구간 띠는 주황 빗금(채움 전용 색을 불투명하게, 틈은 비움)이라 아래 막대 색과 섞이지 않는다.
+  el('defs').innerHTML = `<pattern id="band19" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="7" fill="#E69F00"/></pattern>`;
+  const band = el('path', { fill: 'url(#band19)', stroke: COLOR.ink, 'stroke-width': 0.8, style: 'cursor: grab' }, gP);
   const curve = el('polyline', { fill: 'none', stroke: COLOR.c, 'stroke-width': 3 * q, 'stroke-linejoin': 'round' }, gP);
   const lines = [0, 1, 2].map(() => el('polyline', { fill: 'none', stroke: COLOR.ink, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, gP));
   const edges = [0, 1].map(() => el('line', { stroke: COLOR.b, 'stroke-width': 2.5, style: 'cursor: ew-resize' }, gP));
@@ -189,7 +191,13 @@ function draw() {
   $('v2val').innerHTML = tex(`${b}\\ \\mathrm{m/s}`);
 }
 
-function reset() { newGas(); draw(); }
+// ↺는 설정(T, 기체, 처음 속력, 충돌, 구간 v_1·v_2)을 처음 값으로 돌리고 분자를 새로 놓는다.
+function reset() {
+  $('T').value = 300; $('start').value = 'same'; $('coll').checked = true;
+  if ($('gas').value !== 'N2') { $('gas').value = 'N2'; AX = axes(gas()); for (const id of ['v1', 'v2']) { $(id).max = AX.vmax; $(id).step = AX.vmax / 100; } buildGraph(); }
+  $('v1').value = 600; $('v2').value = 900;
+  newGas(); draw();
+}
 clock({
   step(dt) {
     step(g, dt * VIS, { collide: $('coll').checked });
@@ -204,7 +212,7 @@ clock({
 // 구간을 옮기면 아래 칸은 지금 비율에서 새로 시작한다.
 const bandMoved = () => { series = [[perMol(), inBand()]]; draw(); };
 $('T').addEventListener('input', () => { scaleVel(g, Math.sqrt(T() / Tnow)); Tnow = T(); bandMoved(); });
-$('start').addEventListener('input', reset);
+$('start').addEventListener('input', () => { newGas(); draw(); });
 $('gas').addEventListener('input', () => {
   const old = AX.vmax;
   scaleVel(g, Math.sqrt(Mnow / gas().M)); Mnow = gas().M; AX = axes(gas());

@@ -6,8 +6,10 @@
 // "기록"은 (n, ℰ/i)를 오른쪽 그래프에 찍는다. 같은 연결, 같은 R_1…R_4의 점은 채우고 나머지는 속 빈 점이다.
 // 기준선은 지금 저항 값으로 계산한 식 (27.2.7)(직렬이면 27.1.7)의 R_eq를 n마다 이은 선이고, 점선은 지금 이은 저항 가운데 가장 작은 값이다.
 // 재생하면 전하 운반자(노란 점)가 그 도선의 전류에 비례하는 빠르기로 움직인다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// (2026-12-09) 기준선은 체크로 켠다(처음에 꺼 둠). 직렬로 바꾸면 머리 빨간 식과 식 번호를 직렬 식 (27.1.7)로 바꾸고 "가장 작은 R_j" 점선은 뺀다.
 import { network } from './circuit.js';
 import { tex } from '../../core/simkit.js';
+import katex from '../../vendor/katex/katex.mjs';
 import { stage, clock } from '../../core/simshell.js';
 import { paints, scaleOf, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
 import { num, numTxt, upTo, halo, italic, lcd, recPlot, legend, readoutBox, GREEN, BLACK } from './lab.js';
@@ -25,7 +27,14 @@ stage($('scene'), k => { S = { k, w: k.w, h: k.h }; build(); });
 stage($('graphs'), k => {
   const { el, w, h } = k, T = 52;
   G = { k, P: recPlot(k, { L: 66, T, R: w - 18, B: h - 50, xname: `이은 저항 개수 ${italic('n')}`, yname: `${italic('R', 'eq')} = ℰ/${italic('i')} (Ω)`, id: 'clip27b' }) };
-  G.lg = () => { G.legend?.remove(); G.legend = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: mode() === 'parallel' ? '식 (27.2.7)' : '식 (27.1.7)' }, { kind: 'line', color: BLACK, dash: '6 5', text: `가장 작은 ${italic('R', 'j')}` }]); G.mode = mode(); };
+  G.lg = () => {
+    G.legend?.remove();
+    const par = mode() === 'parallel', on = $('ref').checked;
+    G.legend = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' },
+      ...(on ? [{ kind: 'line', color: GREEN, text: par ? '식 (27.2.7)' : '식 (27.1.7)' }] : []),
+      ...(par ? [{ kind: 'line', color: BLACK, dash: '6 5', text: `가장 작은 ${italic('R', 'j')}` }] : [])]);
+    G.mode = mode() + on;
+  };
   G.lg();
   drawGraph();
 });
@@ -105,7 +114,7 @@ function build() {
 function fill() {
   const nt = net(), req = `R_\\text{eq} = \\mathscr{E}/i = ${num(nt.Req)}\\ \\Omega`;
   $('ival').innerHTML = `전류계 ${tex(`i = ${num(nt.i)}\\ \\mathrm{A}`)}`;
-  $('Reqval').innerHTML = `등가 저항 ${tex(mode() === 'parallel' ? `\\textcolor{#840025}{${req}}` : req)}`;
+  $('Reqval').innerHTML = `등가 저항 ${tex(`\\textcolor{#840025}{${req}}`)}`;   // 머리 빨간 식이 연결에 따라 바뀐다
   IDS.forEach((id, j) => {
     $(id + 'val').innerHTML = tex(`${num(Number($(id).value))}\\ \\Omega`);
     $(id).closest('label').style.opacity = j < n() ? 1 : 0.4;
@@ -114,14 +123,14 @@ function fill() {
 
 function drawGraph() {
   if (!G) return;
-  if (G.mode !== mode()) G.lg();
+  if (G.mode !== mode() + $('ref').checked) G.lg();
   const R = Rall(), md = mode(), eq = m => network(EMF, R.slice(0, m), md).Req, cur = net();
   const key = c => c.mode === md && c.R.every((v, j) => j >= c.n || v === R[j]);
   const ys = [...[1, 2, 3, 4].map(eq), ...recs.map(c => c.Req)];
   const lo = Math.min(...R.slice(0, n()));
   G.P.draw({ xr: [0, 4.5], yr: [0, upTo(Math.max(...ys) * 1.08)],
-    curves: [{ f: u => u < 1 || u > 4 ? NaN : eq(Math.floor(u)) + (eq(Math.min(4, Math.floor(u) + 1)) - eq(Math.floor(u))) * (u - Math.floor(u)), color: GREEN },
-      { f: () => lo, color: BLACK, dash: '6 5', width: 1.6 }],
+    curves: [...($('ref').checked ? [{ f: u => u < 1 || u > 4 ? NaN : eq(Math.floor(u)) + (eq(Math.min(4, Math.floor(u) + 1)) - eq(Math.floor(u))) * (u - Math.floor(u)), color: GREEN }] : []),
+      ...(md === 'parallel' ? [{ f: () => lo, color: BLACK, dash: '6 5', width: 1.6 }] : [])],
     pts: recs.map(c => ({ x: c.n, y: c.Req, on: key(c) })), cur: { x: n(), y: cur.Req } });
 }
 
@@ -142,10 +151,17 @@ clock({
     draw();
     return true;
   },
-  reset() { ph = ph.map(() => 0); for (const key in START) $(key).value = START[key]; nn = 1; recs = []; build(); fill(); drawGraph(); },
+  reset() { ph = ph.map(() => 0); for (const key in START) $(key).value = START[key]; $('ref').checked = false; nn = 1; $('add').textContent = '가지 더하기'; recs = []; head(); build(); fill(); drawGraph(); },
 });
 for (const id of IDS) $(id).addEventListener('input', draw);
-$('mode').addEventListener('change', build);
+// 머리 빨간 식과 식 번호. 병렬이면 (27.2.7), 직렬이면 (27.1.7).
+function head() {
+  const par = mode() === 'parallel';
+  katex.render(par ? '\\textcolor{#840025}{\\dfrac{1}{R_\\text{eq}} = \\sum_{j=1}^{n}\\dfrac{1}{R_j}}' : '\\textcolor{#840025}{R_\\text{eq} = \\sum_{j=1}^{n} R_j}', document.querySelector('.sim-head .eq-tex'), { displayMode: true, throwOnError: true, output: 'html' });
+  $('eqno').textContent = par ? '(27.2.7)' : '(27.1.7)';
+}
+$('mode').addEventListener('change', () => { head(); build(); });
+$('ref').addEventListener('change', drawGraph);
 $('add').addEventListener('click', () => { nn = nn % 4 + 1; $('add').textContent = nn === 4 ? '1개로' : '가지 더하기'; build(); });
 $('rec').addEventListener('click', () => {
   const c = { mode: mode(), n: n(), R: Rall(), Req: EMF / net().i };

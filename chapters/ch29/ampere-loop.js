@@ -2,22 +2,26 @@
 // 전류 세 개: 1 cm 모눈 판 위에 종이 면에 수직인 도선 1, 2, 3(i > 0은 나오는 쪽 ⊙)과 육각형 앙페르 고리. 고리는 꼭짓점 순서대로(처음에는 반시계) 적분한다.
 //   꼭짓점과 도선을 끌어 옮긴다. 고리 변은 도선 중심에서 0.5 cm 안으로 들어올 수 없다(고리가 도선을 자르지 않게). 고리 위 20곳에 그 점의 B(보라)를 그린다.
 //   읽기 칸의 ∮B·ds는 고리 변마다 400칸으로 나눈 중점 합(수치 적분)이고 μ0 i_enc의 i_enc는 고리가 감은 횟수로 센 알짜 전류다(magfield.js).
-// 굵은 도선: 반지름 R = 2 cm인 도선에 전류 i가 고르게 흐른다. 반지름 r인 원형 고리(끌거나 slider)의 ∮B·ds = B(2πr)와 μ0 i_enc를 비교하고
-//   오른쪽 B–r 그래프에 안쪽 (29.3.7)과 바깥 (29.3.4) 곡선과 지금 점을 찍는다.
+// 굵은 도선: 반지름 R = 2 cm인 도선에 전류 i가 고르게 흐른다. 반지름 r인 원형 고리(끌거나 slider)의 ∮B·ds = B(2πr)와 i_enc를 보인다.
+// 기록(2026-12-09 더함). 오른쪽 그래프에 전류 세 개 장면은 (i_enc, 잰 ∮B·ds)를, 굵은 도선 장면은 (r, B)를 찍는다. 고리 모양, 도선 자리, 바깥 전류를
+//   바꿔 찍어도 점이 기울기 μ0인 한 직선 위에 오는 것을 학생이 찾는다. 기준선 μ0 i_enc (29.3.1)과 굵은 도선의 (29.3.7), (29.3.4) 곡선은 체크로 켠다(처음에는 꺼 둠).
+//   읽기 칸에는 μ0를 곱하지 않은 i_enc를 둔다. ↺는 장면, 전류, 도선과 고리 자리를 처음으로 돌리고 기록을 지운다.
 // 자기장선은 A가 일정한 선이고 선 간격이 1/B에 비례한다. B 화살표는 굵기가 작은 bigArrow이고 길이는 B에 비례하되 1.4 cm에서 자른다.
 import { wiresA, wiresB, loopIntegral, enclosed, segDist, thickB, thickEnc, circleIntegral, MU0 } from './magfield.js';
 import { sig } from './fieldlines.js';
 import { tex } from '../../core/simkit.js';
-import { stage, bigArrow, qty } from '../../core/simshell.js';
+import { stage, bigArrow } from '../../core/simshell.js';
+import { recPlot, legend, italic, GREEN } from './lab.js';
 import { paints, board, wireDot, sym, note, draggable, fieldLines, chevron, grip, BF, INK } from './scenery.js';
 
 const RW = 0.3, GAP = 0.5, MINW = 1.2, DA = 2e-7 * 5 * 0.3, RT = 2, RMAX = 6, BMAX = 100;
 const $ = id => document.getElementById(id);
 const mode = () => $('mode').value;
 const cur = () => [Number($('i1').value), Number($('i2').value), Number($('i3').value)];
-let wires = [{ x: -2, y: 0.5 }, { x: 1.5, y: -1 }, { x: 5.5, y: 1 }];
-let loop = [[-4.5, -2.5], [0.5, -3], [3.2, -1.8], [3, 2], [-0.5, 2.8], [-4.6, 1.8]];
-let S = null;
+const WIRES0 = [{ x: -2, y: 0.5 }, { x: 1.5, y: -1 }, { x: 5.5, y: 1 }], LOOP0 = [[-4.5, -2.5], [0.5, -3], [3.2, -1.8], [3, 2], [-0.5, 2.8], [-4.6, 1.8]];
+const START = { mode: 'three', i1: '5', i2: '-3', i3: '4', it: '10', r: '1' };
+let wires = WIRES0.map(q => ({ ...q })), loop = LOOP0.map(q => [...q]);
+let S = null, G = null, recs = [], now = null;   // now: 지금 기록할 점 { x, y }
 
 let KK = null;
 function build(k) {
@@ -28,6 +32,8 @@ function build(k) {
   S = { k, el, set: k.set, K, w, h };
   if (mode() === 'three') buildThree(); else buildThick();
   draw();
+  // 굵은 도선 배치는 읽기 칸 크기에 달려 있다. 장면을 바꾼 직후에는 읽기 칸이 앞 장면 글이므로 글을 채운 뒤 한 번 더 짓는다
+  if (mode() === 'thick') { const nb = readBox(); if (Math.abs(nb.r - S.rb.r) > 2 || Math.abs(nb.b - S.rb.b) > 2) { $('scene').lastChild.replaceChildren(); build(k); } }
 }
 const W = () => wires.map((q, j) => ({ ...q, i: cur()[j] }));
 function readBox() {
@@ -114,27 +120,27 @@ function drawThree() {
   });
   loop.forEach(([x, y], j) => set(S.vgrab[j], { cx: X(x), cy: Y(y) }));
   const I = loopIntegral(loop.map(([x, y]) => [x / 100, y / 100]), ws.map(q => ({ ...q, x: q.x / 100, y: q.y / 100 }))) * 1e6;
-  const enc = enclosed(loop, ws);
-  $('intval').innerHTML = tex(`\\textcolor{#840025}{\\oint\\vec B\\cdot d\\vec s = ${sig(I)}\\ \\mu\\mathrm{T\\cdot m}}`);
-  $('encval').innerHTML = tex(`\\textcolor{#840025}{\\mu_0 i_{enc} = \\mu_0(${sig(enc)}\\ \\mathrm{A}) = ${sig(MU0 * enc * 1e6)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  const enc = enclosed(loop, ws), Iz = Math.abs(I) < 1e-4 ? 0 : I;   // 감싼 전류가 0일 때 수치 적분의 찌꺼기(10⁻⁷ μT·m 꼴)는 0으로 적는다
+  $('intval').innerHTML = tex(`\\textcolor{#840025}{\\oint\\vec B\\cdot d\\vec s = ${sig(Iz)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('encval').innerHTML = tex(`i_{enc} = ${sig(enc)}\\ \\mathrm{A}`);
+  now = { x: enc, y: Iz, key: cur().join() };
+  drawGraph();
   $('bval').innerHTML = '';
   for (const j of [1, 2, 3]) $(`i${j}val`).innerHTML = tex(`${sig(cur()[j - 1])}\\ \\mathrm{A}`) + (cur()[j - 1] > 0 ? ' ' + tex('\\odot') : cur()[j - 1] < 0 ? ' ' + tex('\\otimes') : '');
 }
 
 // ── 굵은 도선 ──
 function buildThick() {
-  const { el, w, h, K, k } = S, rb = readBox();
-  const narrow = w < 700, fs = 14 * Math.sqrt(K);
-  let s, cx, cy, gx0, gx1, gy0, gy1;
-  if (!narrow) {   // 넓은 화면은 왼쪽 읽기 칸 아래에 그래프, 오른쪽에 도선(고리가 읽기 칸 밑으로 가지 않게)
-    s = Math.min((h - 24) / (2 * RMAX + 1), (w * 0.5 - 20) / (2 * RMAX + 1)); cx = w - 14 - (RMAX + 0.5) * s; cy = h / 2;
-    gx0 = 60; gx1 = Math.min(cx - (RMAX + 0.5) * s - 50, gx0 + 560); gy0 = Math.max(rb.b, 118 * Math.sqrt(K)) + 50; gy1 = h - 40 - 2 * fs;
-  } else {
-    s = Math.min((w - 30) / (2 * RMAX + 1), (h * 0.55 - rb.b) / (2 * RMAX + 1)); cx = w / 2; cy = rb.b + 14 + (RMAX + 0.5) * s;
-    gx0 = 60; gx1 = w - 20; gy0 = cy + (RMAX + 0.5) * s + 40; gy1 = h - 50;
+  const { el, w, h, K, k } = S, rb = readBox(), fs = 14 * Math.sqrt(K);
+  S.rb = rb;
+  // 도선을 장면 오른쪽 아래에 크게 둔다. 반지름 6 cm 고리와 그 위 B 화살표(약 0.4 cm)가 읽기 칸(왼쪽 위)에 닿지 않는 가장 큰 배율을 고른다
+  let s = Math.min((w - 24) / (2 * RMAX + 1), (h - 24) / (2 * RMAX + 1)), cx, cy;
+  for (; s > 4; s *= 0.98) {
+    cx = Math.max(w / 2, w - 12 - (RMAX + 0.5) * s); cy = Math.max(h / 2, h - 12 - (RMAX + 0.5) * s);
+    if (Math.hypot(Math.max(0, cx - rb.r - 20), Math.max(0, cy - rb.b)) >= (RMAX + 0.5) * s) break;
   }
   const X = x => cx + x * s, Y = y => cy - y * s;
-  Object.assign(S, { s, cx, cy, X, Y, gx0, gx1, gy0, gy1, fs });
+  Object.assign(S, { s, cx, cy, X, Y, fs });
   board(el, w, h, X, Y, -cx / s, (w - cx) / s, (cy - h) / s, cy / s);
   // 도선 단면. 구리 판에 고르게 흐르는 전류(작은 ⊙).
   el('circle', { cx: X(0), cy: Y(0), r: RT * s, fill: 'url(#cuflat29)', stroke: '#5a2c10', 'stroke-width': 1.5 });
@@ -150,21 +156,9 @@ function buildThick() {
     const r = Math.max(0, Math.min(RMAX, Math.round(Math.hypot(p.x - cx, p.y - cy) / s * 10) / 10));
     if (r !== Number($('r').value)) { $('r').value = r; draw(); }
   } });
-  // 그래프 틀
-  const g = el('g'), gx = r => gx0 + (gx1 - gx0) * r / RMAX, gy = b => gy1 - (gy1 - gy0) * b / BMAX;
-  S.gx = gx; S.gy = gy;
-  el('rect', { x: gx0, y: gy0, width: gx1 - gx0, height: gy1 - gy0, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 }, g);
-  for (let r = 0; r <= RMAX; r += 1) { el('line', { x1: gx(r), y1: gy1, x2: gx(r), y2: gy1 + 5, stroke: INK }, g); el('text', { x: gx(r), y: gy1 + 7 + fs, 'text-anchor': 'middle', 'font-size': fs, fill: '#555555' }, g).textContent = String(r); }
-  for (let b = 0; b <= BMAX; b += 25) { el('line', { x1: gx0 - 5, y1: gy(b), x2: gx0, y2: gy(b), stroke: INK }, g); el('text', { x: gx0 - 8, y: gy(b) + fs * 0.35, 'text-anchor': 'end', 'font-size': fs, fill: '#555555' }, g).textContent = String(b); }
-  el('text', { x: gx1, y: gy1 + 12 + 2.2 * fs, 'text-anchor': 'end', 'font-size': 15 * Math.sqrt(K) }, g).innerHTML = qty('r', 'cm');
-  el('text', { x: gx0, y: gy0 - 10, 'font-size': 15 * Math.sqrt(K) }, g).innerHTML = qty('B', 'μT');
-  el('line', { x1: gx(RT), y1: gy0, x2: gx(RT), y2: gy1, stroke: '#8a8a8a', 'stroke-dasharray': '5 4' }, g);
-  S.lRg = sym(el, '#555555', 'R', '', 17 * K, g); set2(S.lRg, gx(RT) + 12 * K, gy1 - 10 * K);
-  S.graph = el('g');
 }
-function set2(e, x, y) { S.set(e, { x, y }); }
 function drawThick() {
-  const { el, set, K, X, Y, s, gx, gy } = S, i = Number($('it').value), r = Number($('r').value);
+  const { el, set, K, X, Y, s } = S, i = Number($('it').value), r = Number($('r').value);
   const B = thickB(i, RT / 100, r / 100) * 1e6, enc = thickEnc(i, RT, r), I = r > 0 ? circleIntegral(i, RT / 100, r / 100) * 1e6 : 0;
   S.circ.replaceChildren(); S.barrows.replaceChildren();
   if (r > 0) {
@@ -181,20 +175,41 @@ function drawThick() {
   set(S.rgrip, { cx: X(r), cy: Y(0) });
   S.lr.style.display = r * s > 26 ? '' : 'none';
   set(S.lr, { x: X(r / 2), y: Y(0) - 8 * K });
-  // 그래프
-  S.graph.replaceChildren();
-  const pts = [];
-  for (let q = 0; q <= RMAX + 1e-9; q += 0.05) pts.push(`${gx(q).toFixed(1)},${gy(thickB(i, RT / 100, q / 100) * 1e6).toFixed(1)}`);
-  el('polyline', { points: pts.join(' '), fill: 'none', stroke: BF, 'stroke-width': 3 }, S.graph);
-  el('circle', { cx: gx(r), cy: gy(B), r: 6 * Math.sqrt(K), fill: '#840025', stroke: '#ffffff', 'stroke-width': 1.5 }, S.graph);
   $('intval').innerHTML = tex(`\\textcolor{#840025}{\\oint\\vec B\\cdot d\\vec s = B(2\\pi r) = ${sig(I)}\\ \\mu\\mathrm{T\\cdot m}}`);
-  $('encval').innerHTML = tex(`\\textcolor{#840025}{\\mu_0 i_{enc} = \\mu_0(${sig(enc)}\\ \\mathrm{A}) = ${sig(MU0 * enc * 1e6)}\\ \\mu\\mathrm{T\\cdot m}}`);
+  $('encval').innerHTML = tex(`i_{enc} = ${sig(enc)}\\ \\mathrm{A}`);
+  now = { x: r, y: B, key: String(i) };
+  drawGraph();
   $('bval').innerHTML = tex(`B = ${sig(B)}\\ \\mu\\mathrm{T}`);
   $('itval').innerHTML = tex(`${sig(i)}\\ \\mathrm{A}`);
   $('rval').innerHTML = tex(`${sig(r)}\\ \\mathrm{cm}`);
 }
 
 function draw() { if (!S) return; if (mode() === 'three') drawThree(); else drawThick(); }
+
+// 기록 그래프. 전류 세 개는 가로 i_enc (A), 세로 잰 ∮B·ds (μT·m). 굵은 도선은 가로 r (cm), 세로 B (μT)
+function buildGraph(k) {
+  const { w, h } = k, T = 54, three = mode() === 'three';
+  k.el('g').parentNode.replaceChildren();
+  G = { k, three, P: recPlot(k, { L: 70, T, R: w - 18, B: h - 50, id: 'clip29a',
+    xname: three ? `${italic('i', 'enc')} (A)` : `${italic('r')} (cm)`, yname: three ? `잰 ∮${italic('B')}·d${italic('s')} (μT·m)` : `${italic('B')} (μT)` }) };
+  const lg1 = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.lg = legend(k, lg1.getBBox().x - 14, T - 32, [{ kind: 'line', color: GREEN, text: three ? `${italic('μ')}<tspan font-size="0.75em" dy="0.3em">0</tspan><tspan dy="-0.3em">${italic('i')}</tspan><tspan font-size="0.75em" dy="0.3em">enc</tspan><tspan dy="-0.3em"> (29.3.1)</tspan>` : '식 (29.3.7), (29.3.4)' }]);
+  drawGraph();
+}
+function drawGraph() {
+  if (!G || !now) return;
+  if (G.three !== (mode() === 'three')) { buildGraph(G.k); return; }
+  const ref = $('ref').checked, mine = recs.filter(r => r.mode === mode());
+  G.lg.style.display = ref ? '' : 'none';
+  if (G.three) {
+    const m = Math.max(10, ...mine.map(r => Math.abs(r.x)), Math.abs(now.x));
+    const xm = m <= 10 ? 10 : m <= 20 ? 20 : 30, ym = xm * 1.25;
+    G.P.draw({ xr: [-xm, xm], yr: [-ym, ym], curves: ref ? [{ f: x => MU0 * x * 1e6, color: GREEN }] : [], pts: mine.map(r => ({ x: r.x, y: r.y })), cur: now });
+  } else {
+    const i = Number($('it').value);
+    G.P.draw({ xr: [0, RMAX], yr: [0, BMAX], curves: ref ? [{ f: r => thickB(i, RT / 100, r / 100) * 1e6, color: GREEN }] : [], pts: mine.map(r => ({ x: r.x, y: r.y, on: r.key === now.key })), cur: now });
+  }
+}
 // 장면을 바꾸면 조작 막대를 바꾸고 같은 층에 다시 짓는다.
 function rebuild() {
   for (const e of document.querySelectorAll('.m3')) e.hidden = mode() !== 'three';
@@ -205,7 +220,19 @@ function rebuild() {
   build(KK);
 }
 $('mode').addEventListener('change', rebuild);
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => {
+  if (!now) return;
+  const last = recs[recs.length - 1];
+  if (last && last.mode === mode() && last.x === now.x && last.y === now.y && last.key === now.key) return;
+  recs.push({ mode: mode(), ...now }); if (recs.length > 60) recs.shift(); drawGraph();
+});
+$('reset').addEventListener('click', () => {
+  for (const id in START) $(id).value = START[id];
+  $('ref').checked = false; wires = WIRES0.map(q => ({ ...q })); loop = LOOP0.map(q => [...q]); recs = []; rebuild();
+});
 for (const id of ['i1', 'i2', 'i3']) $(id).addEventListener('input', () => { if (mode() === 'three') { drawLines(); draw(); } });
 for (const id of ['it', 'r']) $(id).addEventListener('input', draw);
 $('bval').style.display = 'none';
 stage($('scene'), build);
+stage($('graphs'), buildGraph);

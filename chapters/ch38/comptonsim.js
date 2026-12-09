@@ -5,8 +5,9 @@
 // 풀어 구한다(quantum.js graphitePhoton). 느슨한 전자와 부딪친 광자는 파장이 늘고, 원자에 묶인 전자와 부딪친 광자는 탄소 원자 전체가 튕겨
 // 파장이 거의 그대로라 봉우리가 둘 생긴다. 학생은 두 표시선 λ, λ′을 끌어 두 봉우리에 맞추고 Δλ = λ′ − λ를 읽는다.
 // "기록"은 (1 − cos ϕ, Δλ)를 아래 그래프에 찍고 h/mc = 2.43 pm 기울기 직선 (38.3.5)을 기준선으로 겹친다. 팔을 끌거나 slider로 ϕ를 바꾸면
-// 스펙트럼을 새로 센다. ↺는 스펙트럼과 기록을 지운다.
-import { graphitePhoton, comptonWavelength, ME } from './quantum.js';
+// 스펙트럼을 새로 센다. 표시선이 두 봉우리에서 0.3 pm 안에 있고 광자를 150개 넘게 센 뒤에만 Δλ를 진한 빨강으로 보이고 기록을 받는다.
+// 직선 체크는 처음에 꺼 둔다. ↺는 ϕ, X선, 표시선, 체크를 처음 값으로 돌리고 스펙트럼과 기록을 지운다.
+import { graphitePhoton, comptonWavelength, scatterLambda, ME } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, nice } from '../../core/simshell.js';
 import { clamp, halo, it, text, dragger, setSlider, plotFrame, texNum, qname, cardBox } from './scenery.js';
@@ -17,13 +18,20 @@ const $ = id => document.getElementById(id);
 const phiDeg = () => Number($('phi').value), phi = () => phiDeg() * Math.PI / 180, lam0 = () => Number($('line').value);   // pm
 let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 let hist = new Array(NB).fill(0), count = 0, carry = 0, S = null, G = null, recs = [], fly = [];
+const TOL = 0.3, NMIN = 150;   // 맞춤 허용 오차(pm), 맞춤 판정 전에 셀 광자 수
 let cur = { a: lam0() - 2, b: lam0() + 6 };   // 두 표시선(pm)
+// 두 표시선이 두 봉우리(처음 파장 λ, 보존 법칙으로 늘어난 파장)에 맞았는가. 봉우리 자리는 식 (38.3.5)가 아니라 같은 보존 법칙 풀이에서 가져온다
+const peakB = () => scatterLambda(lam0() * 1e-12, phi(), ME) * 1e12;
+const fitted = () => count >= NMIN && Math.abs(cur.a - lam0()) <= TOL && Math.abs(cur.b - peakB()) <= TOL;
 const gdrag = dragger($('graphs')), sdrag = dragger($('scene'));
 
 function reads() {
   $('phival').innerHTML = tex(`${phiDeg()}^\\circ`);
   $('phval2').innerHTML = tex(`\\phi = ${phiDeg()}^\\circ,\\ 1 - \\cos\\phi = ${texNum(1 - Math.cos(phi()) + 0)}`);
-  $('dlval').innerHTML = tex(`\\textcolor{#840025}{\\Delta\\lambda = \\lambda' - \\lambda = ${texNum(cur.b - cur.a)}\\ \\mathrm{pm}}`);
+  const ok = fitted(), dl = `\\Delta\\lambda = \\lambda' - \\lambda = ${texNum(cur.b - cur.a)}\\ \\mathrm{pm}`;
+  $('dlval').innerHTML = tex(`\\textcolor{${ok ? '#840025' : '#8a8a8a'}}{${dl}}`);
+  $('rec').disabled = !ok;
+  $('why').textContent = ok ? '' : count < NMIN ? '스펙트럼을 더 센 뒤 기록' : '두 표시선을 봉우리에 맞추면 기록';
   $('nval').innerHTML = `센 광자 ${tex(String(count))}개`;
 }
 reads();
@@ -72,17 +80,19 @@ stage($('scene'), k => {
 stage($('graphs'), k => {
   const { el, w, h } = k, h1 = Math.round(0.52 * h);
   const P = plotFrame(k, { x: 0, y: 0, w, h: h1, xr: [0, 1], yr: [0, 1], xticks: [], yticks: [] });
-  const Q = plotFrame(k, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 2], yr: [0, 5], xticks: [0, 0.5, 1, 1.5, 2], yticks: [0, 1, 2, 3, 4, 5],
+  const Q = plotFrame(k, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 2], yr: [0, 5.5], xticks: [0, 0.5, 1, 1.5, 2], yticks: [0, 1, 2, 3, 4, 5],
     xname: `1 − cos ${qname('ϕ')}`, yname: `Δ${qname('λ', 'pm')}` });
   const hc = comptonWavelength(ME) * 1e12;
-  el('line', { x1: Q.gx(0), y1: Q.gy(0), x2: Q.gx(2), y2: Q.gy(2 * hc), stroke: REF, 'stroke-width': 2.5 }, Q.g);
+  const refG = el('g', {}, Q.g);
+  el('line', { x1: Q.gx(0), y1: Q.gy(0), x2: Q.gx(2), y2: Q.gy(2 * hc), stroke: REF, 'stroke-width': 2.5 }, refG);
   const dots = el('g', {}, Q.g), now = el('circle', { r: 7, fill: 'none', stroke: LOUT, 'stroke-width': 2.5 }, Q.g);
   Q.frame();
-  const lg = (y, mk, txt) => { mk(Q.L + 22, y); text(el, txt, { x: Q.L + 40, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
-  lg(Q.T + 16, (x, y) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: REF, 'stroke-width': 2.5 }), `기울기 ${it('h')}/${it('mc')} = 2.43 pm (38.3.5)`);
-  lg(Q.T + 38, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
-  lg(Q.T + 60, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: LOUT, 'stroke-width': 2.5 }), '지금 표시선 값');
-  G = { k, h1, P, Q, dots, now, spec: el('g') };
+  const refL = el('g');
+  const lg = (y, mk, txt, p) => { const g = el('g', {}, p); mk(Q.L + 22, y, g); text(el, txt, { x: Q.L + 40, y: y + 5, 'font-size': 14, fill: COLOR.ink }, g); return g; };
+  lg(Q.T + 16, (x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }, g), '기록');
+  lg(Q.T + 38, (x, y, g) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: LOUT, 'stroke-width': 2.5 }, g), '지금 표시선 값');
+  lg(Q.T + 60, (x, y, g) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: REF, 'stroke-width': 2.5 }, g), `기울기 ${it('h')}/${it('mc')} = 2.43 pm (38.3.5)`, refL);
+  G = { k, h1, P, Q, dots, now, spec: el('g'), refG, refL };
   drawGraphs();
 });
 
@@ -111,6 +121,7 @@ function drawGraphs() {
     const g = el('circle', { cx: X, cy: P.B - 14, r: 9, fill: '#ffffff', stroke: col, 'stroke-width': 3, style: 'cursor: ew-resize' });
     gdrag(g, X2 => { cur[key] = clamp(Math.round((l0 + LO + (X2 - P.L) / (P.R - P.L) * (HI - LO)) * 20) / 20, l0 + LO, l0 + HI); reads(); drawGraphs(); });
   }
+  for (const g of [G.refG, G.refL]) g.style.display = $('ref').checked ? '' : 'none';
   G.dots.replaceChildren();
   for (const r of recs) k.el('circle', { cx: Q.gx(r.x), cy: Q.gy(r.y), r: 5, fill: COLOR.ink, stroke: '#ffffff', 'stroke-width': 1 }, G.dots);
   k.set(G.now, { cx: Q.gx(1 - Math.cos(phi())), cy: Q.gy(clamp(cur.b - cur.a, -0.5, 5.5)) });
@@ -151,14 +162,19 @@ clock({
     fly = fly.filter(f => f.u < 1);
     reads(); draw(); drawGraphs();
   },
-  reset() { recs = []; reset(); },
+  reset() {
+    recs = []; $('phi').value = 90; $('line').value = '71.1'; $('ref').checked = false;
+    cur = { a: lam0() - 2, b: lam0() + 6, l0: lam0() }; reset();
+  },
 });
 $('phi').addEventListener('input', reset);
 $('line').addEventListener('change', () => { const d = lam0() - cur.l0; cur.a += d; cur.b += d; cur.l0 = lam0(); reset(); });
 cur.l0 = lam0();
+$('ref').addEventListener('change', drawGraphs);
 $('rec').addEventListener('click', () => {
   const x = 1 - Math.cos(phi()), y = cur.b - cur.a;
   if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
+  if (!fitted()) return;
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
   drawGraphs();
 });

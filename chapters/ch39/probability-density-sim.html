@@ -13,7 +13,10 @@
 #n, #x1, #x2 { width: 110px; }
 .bar label .read#nval { min-width: 1.4em; }
 .bar label .read { display: inline-block; min-width: 3.8em; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: #d9d9d9; color: #8a8a8a; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 360px; } .sim-head .eq { flex-wrap: wrap; flex-basis: 100%; } .sim-head .eq-tex { flex-basis: 100%; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } }
 </style>
 </head>
@@ -28,13 +31,15 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="폭 L = 100 pm인 무한 우물 속 전자의 확률 구름과 전자가 검출된 자리, 아래에 확률 밀도 ψn²(x) 곡선과 검출 자리를 쌓은 막대그래프, 끌어서 옮기는 검출 구간 x1–x2" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Pval"></div><div class="read" id="fval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <label for="n">양자수 <span data-tex="n"></span> <input type="range" id="n" min="1" max="15" step="1" value="2"> <span class="read" id="nval"></span></label>
 <label for="x1">구간 <span data-tex="x_1"></span> <input type="range" id="x1" min="0" max="100" step="1" value="0"> <span class="read" id="x1val"></span></label>
 <label for="x2"><span data-tex="x_2"></span> <input type="range" id="x2" min="0" max="100" step="1" value="25"> <span class="read" id="x2val"></span></label>
 <label for="N">검출 횟수 <select id="N"><option value="100">100</option><option value="1000" selected>1000</option><option value="10000">10⁴</option></select> <span class="read" id="Nval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (39.2.4)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="가로축 양자수 n, 세로축 구간 x1–x2에서 검출된 비율. 기록한 점과, 켜면 n마다 구간 확률 ∫ψn² dx와 균일 분포 (x2 − x1)/L 선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="probability-density.js"></script>

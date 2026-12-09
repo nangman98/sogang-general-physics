@@ -5,7 +5,8 @@
 // 화면 1초는 실제 1.00×10⁻¹³ s다. 그림의 열운동 빠르기와 떠밀림 빠르기는 보이도록 정한 값이고(실제 비율은 10¹⁰배쯤 다르다),
 // 잰 값은 모형의 충돌 기록에서 낸다. 평균 자유 시간은 (전자 수 × 시간)/(충돌 수), 유동 속력은 충돌 뒤 전기장이 더해 준 속도
 // a·(마지막 충돌 뒤 시간)의 평균이다. 읽기 칸은 잰 τ, 잰 v_d, 잰 τ로 구한 ρ = m/(e²nτ)다. 전류계는 i = neAv_d (26.2.4)를 보인다.
-// "기록"은 (V, i, 1/τ)를 i–V 그래프에 찍는다. 충돌 빈도가 지금과 같은 점은 채우고 기준선은 지금 충돌 빈도의 i = (ne²τA/mL)V다.
+// (2026-12-09) 충돌을 3000번 넘게 센 뒤에만 "기록"이 켜진다. 처음 나이(마지막 충돌 뒤 시간)는 평형 분포에서 뽑는다.
+// "기록"은 (V, i, 1/τ)를 i–V 그래프에 찍는다. 충돌 빈도가 지금과 같은 점은 채우고 기준선(체크로 켬, 처음에 꺼 둠)은 지금 충돌 빈도의 i = (ne²τA/mL)V다.
 // 충돌 빈도를 바꿔 기록하면 기울기(1/R)가 τ에 비례해 바뀐다. 설정을 바꾸면 측정을 처음부터 다시 한다. ↺는 기록도 지운다.
 import { N_CU, E_CHARGE, M_E, rhoFree, currentDensity, current, drudeGas, stepDrude, resetDrude, tauMeasured, driftMeasured, mulberry, sig, sigText } from './current.js';
 import { tex } from '../../core/simkit.js';
@@ -19,8 +20,8 @@ const START = { V: 0.05, rate: 4 };
 const $ = id => document.getElementById(id);
 const V = () => Number($('V').value), tau = () => 1e-13 / Number($('rate').value);
 const accel = () => E_CHARGE * (V() / LEN) / M_E;   // 크기, 전자는 −E 방향
-let S = null, G = null, gas = drudeGas({ tau: tau() }), vis = [], trail = [], recs = [];
-const ready = () => gas.T >= 2e-13;
+let S = null, G = null, gas = drudeGas({ tau: tau() }), vis = [], trail = [], recs = [], vt = 0;   // vt 화면 시각(자취 길이에 쓴다)
+const ready = () => gas.T >= 2e-13 && gas.hits >= 3000;   // 충돌 3000번(전자마다 약 10번) 넘게 재야 잰 v_d가 5 % 안으로 든다
 const meas = () => {
   const tm = tauMeasured(gas), vd = driftMeasured(gas, accel());
   return tm === null ? null : { tau: tm, vd, rho: rhoFree(tm), i: Math.sign(V()) * current(currentDensity(N_CU, Math.abs(vd)), AREA) };
@@ -60,18 +61,18 @@ function visVel(p) {
 function advance(dt) {
   const n = Math.max(1, Math.ceil(dt * TS / (tau() / 6)));
   for (let j = 0; j < n; j++) {
-    stepDrude(gas, dt * TS / n);
+    stepDrude(gas, dt * TS / n); vt += dt / n;
     for (let i = 0; i < NV; i++) {
       const p = gas.P[i], v = vis[i], [vx, vy] = visVel(p);
       v.x += vx * dt / n; v.y += vy * dt / n;
-      if (i === 0) { trail.push([v.x, v.y, gas.T]); }
+      if (i === 0) { trail.push([v.x, v.y, vt]); }
       if (v.x < 0 || v.x > S.w || v.y < 0 || v.y > S.h) {
         v.x = (v.x + S.w) % S.w; v.y = (v.y + S.h) % S.h;
         if (i === 0) trail.push(null);
       }
     }
   }
-  while (trail.length && (trail[0] === null || gas.T - trail[0][2] > TRAIL * TS)) trail.shift();
+  while (trail.length && (trail[0] === null || vt - trail[0][2] > TRAIL)) trail.shift();
 }
 
 function draw() {
@@ -81,7 +82,13 @@ function draw() {
   // 굵게 그린 전자의 자취(꺾인 곳이 충돌)
   let seg = [];
   const flush = () => { if (seg.length > 1) el('polyline', { points: seg.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '), fill: 'none', stroke: '#000000', 'stroke-width': 1.8, 'stroke-opacity': 0.75, 'stroke-linejoin': 'round' }, S.trailG); seg = []; };
-  for (const p of trail) { if (p === null) flush(); else seg.push(p); }
+  // 장면 경계를 넘어 반대편으로 옮겨진 곳(null)과 한 걸음에 40 px 넘게 뛴 곳에서는 선을 끊는다.
+  for (const p of trail) {
+    if (p === null) { flush(); continue; }
+    const q = seg[seg.length - 1];
+    if (q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 40) flush();
+    seg.push(p);
+  }
   flush();
   for (let i = 1; i < NV; i++) chargeDot(el, S.dots, vis[i].x, vis[i].y, -1, 4.5);
   chargeDot(el, S.dots, vis[0].x, vis[0].y, -1, 7.5);
@@ -103,8 +110,9 @@ function texts() {
   $('vval').innerHTML = tex(m ? `v_d = ${sig(Math.abs(m.vd))}\\ \\mathrm{m/s}` : 'v_d = \\text{—}');
   $('rhoval').innerHTML = tex(m ? `\\textcolor{#840025}{\\rho = ${sig(m.rho)}\\ \\Omega{\\cdot}\\mathrm{m}}` : '\\textcolor{#840025}{\\rho = \\text{—}}');
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
-  $('rateval').innerHTML = tex(`${sig(Number($('rate').value))}\\times10^{13}\\ \\mathrm{s^{-1}}`);
+  $('rateval').innerHTML = tex(`${sig(Number($('rate').value) * 1e13)}\\ \\mathrm{s^{-1}}`);
   $('rec').disabled = !ready();
+  $('why').textContent = ready() ? '' : gas.T > 0 ? '더 오래 재야 기록됨' : '';
 }
 
 // i–V 그래프
@@ -117,8 +125,9 @@ function buildGraph(k) {
   legendRow(k, [
     ['지금', (cx, cy, g) => el('circle', { cx, cy, r: 6, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.5 }, g)],
     ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
-    [`${it('i')} = (${it('ne', '1em')}²${it('τA', '1em')}/${it('mL', '1em')})${it('V', '1em')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
   ], { x: w - 22, y: 30, g: el('g') });
+  G.refKey = el('g');
+  legendRow(k, [[`${it('i')} = (${it('ne', '1em')}²${it('τA', '1em')}/${it('mL', '1em')})${it('V', '1em')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 150, y: 30, g: G.refKey });
   drawGraph();
 }
 function drawGraph() {
@@ -126,7 +135,9 @@ function drawGraph() {
   const rate = Number($('rate').value), slope = N_CU * E_CHARGE ** 2 * tau() * AREA / (M_E * LEN), m = ready() ? meas() : null;
   const ym = upTo(1.1 * Math.max(1, ...recs.map(r => Math.abs(r.i)), slope * V_MAX));
   G.set(-V_MAX, V_MAX, -ym, ym);
-  G.curve(G.ref, x => slope * x, -V_MAX, V_MAX, 2);
+  const on = $('ref').checked;
+  G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
+  if (on) G.curve(G.ref, x => slope * x, -V_MAX, V_MAX, 2);
   G.pts.replaceChildren();
   for (const r of recs) { const s = r.rate === rate; G.dot(r.V, r.i, { fill: s ? INK : null, op: s ? 1 : 0.55 }); }
   G.cur.style.display = m ? '' : 'none';
@@ -140,16 +151,17 @@ clock({
   step(dt) { if (!S) return true; advance(dt); draw(); return true; },
   reset() {
     for (const key in START) $(key).value = START[key];
-    recs = []; gas = drudeGas({ tau: tau() }); trail = [];
+    $('ref').checked = false; recs = []; gas = drudeGas({ tau: tau() }); trail = []; vt = 0;
     if (S) { const rnd = mulberry(5); vis = Array.from({ length: NV }, () => ({ x: rnd() * S.w, y: rnd() * S.h })); }
     draw();
   },
 });
 $('V').addEventListener('input', () => { resetDrude(gas); draw(); });
 $('rate').addEventListener('input', () => {   // 지수 분포는 기억이 없으므로 다음 충돌까지 시간을 새 τ로 다시 뽑는다
-  gas.tau = tau(); for (const p of gas.P) p.next = -Math.log(1 - gas.rnd()) * gas.tau;
+  gas.tau = tau(); for (const p of gas.P) { p.next = -Math.log(1 - gas.rnd()) * gas.tau; p.age = -Math.log(1 - gas.rnd()) * gas.tau; }   // 마지막 충돌 뒤 시간도 새 τ의 평형 분포로
   resetDrude(gas); draw();
 });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const m = meas();
   if (!ready() || !m) return;

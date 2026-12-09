@@ -4,7 +4,7 @@
 // F_app을 준다(천천히 옮겨 ΔK = 0). 끄는 길을 따라 W_app = −q∫E·ds를 쌓는다(칸에서 나올 때는 +x 쪽 1 km에서 곧게 데려온 일을 더한다).
 // 칸으로 되돌리면 그 전하를 무한히 먼 곳으로 데려가는 일을 더한다. 위 그래프 칸은 전하마다 손이 한 일 W_1, W_2, W_3과
 // 놓인 전하 짝으로 계산한 U = ΣU_ij (24.7.4), 운동 에너지 K 막대이고 점선이 W_app 합이다. 첫 전하는 일이 0이고 둘째부터 일이 생긴다.
-// "기록"은 (U, W_app)을 아래 칸에 찍는다. 놓는 순서를 바꿔 다시 놓아도 점은 W_app = U 직선 위에 온다.
+// "기록"은 (U, W_app)을 아래 칸에 찍는다. 놓는 순서를 바꿔 다시 놓아도 점은 W_app = U 직선 위에 온다(직선은 체크로 켬, 처음에는 꺼 둠).
 // ▶(놓기)를 누르면 손을 놓은 것이다. 전하(각 1.00 g)는 쿨롱 힘만 받아 움직이고 U가 줄어든 만큼 K가 생긴다(U + K = W_app).
 // 전하가 평면 밖으로 나가거나 서로 닿으면 멈춘다. 전하 크기는 칸에 있을 때만 바꿀 수 있다. ↺는 모두 칸으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
@@ -135,20 +135,25 @@ function draw() {
     const L = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]) || 1, nx = -(P[j][1] - P[i][1]) / L, ny = (P[j][0] - P[i][0]) / L, tw = 92 * K, th = 18 * K;
     let ok = false;
     const dn = Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2 + 6;
-    for (const [f, d] of [0.5, 0.35, 0.65, 0.25, 0.75].flatMap(f => [dn, -dn, dn + 14, -dn - 14].map(d => [f, d])).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]))) {
+    // 선 옆 가까운 자리부터 멀리까지 찾는다. 두 전하가 가까우면 선 옆이 공에 막히므로 더 멀리(공 바깥) 놓는다.
+    const ds = [0, 14, 28, 42, 56, 70].flatMap(e => [dn + e, -dn - e]);
+    for (const [f, d] of [0.5, 0.35, 0.65, 0.25, 0.75].flatMap(f => ds.map(d => [f, d])).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]))) {
       const x = P[i][0] + (P[j][0] - P[i][0]) * f + nx * d, y = P[i][1] + (P[j][1] - P[i][1]) * f + ny * d + 5 * K;
       const bb = { x0: x - tw / 2, x1: x + tw / 2, y0: y - th, y1: y + 4 };
       if (bb.x0 > 2 && bb.x1 < S.tx - 4 && bb.y0 > 2 && bb.y1 < S.h - 2 && !hit(bb)) { S.k.set(t, { x, y }); used.push(bb); ok = true; break; }
     }
-    if (!ok) t.remove();
+    if (!ok) {   // 그래도 자리가 없으면 장면 왼쪽 아래 축척 막대 위에 적는다(글자가 사라지지 않게)
+      const x = 16 + tw / 2, y = S.h - 34 - 22 * K * pairs.findIndex(([a2, b2]) => a2 === i && b2 === j);
+      S.k.set(t, { x, y }); used.push({ x0: x - tw / 2, x1: x + tw / 2, y0: y - th, y1: y + 4 });
+    }
   }
   texts();
   drawGraph();
 }
 
 function texts() {
-  $('Wread').innerHTML = tex(`\\textcolor{#840025}{W_\\mathrm{app} = ${num(Wtot() * 1e6)}\\ \\text{μJ}}`);
-  $('Kread').innerHTML = tex(`K = ${num(Know() * 1e6)}\\ \\text{μJ}`);
+  $('Wread').innerHTML = tex(`\\textcolor{#840025}{W_\\mathrm{app} = ${num(Wtot() * 1e6)}\\ \\mathrm{μJ}}`);
+  $('Kread').innerHTML = tex(`K = ${num(Know() * 1e6)}\\ \\mathrm{μJ}`);
   for (let i = 0; i < 3; i++) {
     const v = qv(i); $(`q${i + 1}val`).innerHTML = tex(`${v > 0 ? '+' : ''}${String(v).replace('-', '−')}\\ \\mathrm{nC}`);
     $(`q${i + 1}`).disabled = Q[i].on || released;
@@ -160,6 +165,9 @@ function texts() {
 function buildGraph(k) {
   const { el, w, h } = k, hA = Math.round(0.44 * h);
   G = { k, w, h, hA };
+  // 막대 채움. W는 채움 전용 노랑, U는 빗금, K는 점무늬(전하 공의 주황·하늘색과 겹치지 않게)
+  el('defs').innerHTML = `<pattern id="hatchU" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#000000" stroke-width="2.4"/></pattern>
+    <pattern id="dotK" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#ffffff"/><circle cx="3.5" cy="3.5" r="1.6" fill="#000000"/></pattern>`;
   G.A = { L: 66, R: w - 22, T: 40, B: hA - 40, g: el('g'), ticks: el('g') };
   el('text', { x: 62, y: 26, 'font-size': 15, fill: INK }).innerHTML = `에너지 (μJ)`;
   el('rect', { x: G.A.L, y: G.A.T, width: G.A.R - G.A.L, height: G.A.B - G.A.T, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 });
@@ -169,10 +177,9 @@ function buildGraph(k) {
   G.P.k = k;
   G.P.xname.innerHTML = `${it('U')} = Σ${it('U')}${subs('ij')} (μJ)`;
   G.P.yname.innerHTML = `${it('W')}${subs('app')} (μJ)`;
-  legendRow(k, [
-    ['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)],
-    [`${it('W')}${subs('app')} = ${it('U')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)],
-  ], { x: w - 22, y: hA + 24, g: el('g') });
+  G.refKey = el('g');
+  legendRow(k, [[`${it('W')}${subs('app')} = ${it('U')}`, (cx, cy, g) => el('line', { x1: cx - 12, x2: cx + 10, y1: cy, y2: cy, stroke: BLUE, 'stroke-width': 2.5 }, g)]], { x: w - 22, y: hA + 24, g: G.refKey });
+  legendRow(k, [['기록', (cx, cy, g) => el('circle', { cx, cy, r: 5, fill: INK }, g)]], { x: w - 190, y: hA + 24, g: el('g') });
   drawGraph();
 }
 function drawGraph() {
@@ -194,7 +201,7 @@ function drawGraph() {
   }
   A.g.replaceChildren();
   const names = [[`${it('W')}${subs(1)}`, Q[0].W * 1e6, '#F0E442'], [`${it('W')}${subs(2)}`, Q[1].W * 1e6, '#F0E442'], [`${it('W')}${subs(3)}`, Q[2].W * 1e6, '#F0E442'],
-    [it('U'), U, '#CC79A7'], [it('K'), Kk, BLUE]];
+    [it('U'), U, 'url(#hatchU)'], [it('K'), Kk, 'url(#dotK)']];
   const n = names.length, slot = (A.R - A.L) / (n + 0.6), bw = slot * 0.56;
   names.forEach(([nm, v, fill], i) => {
     const x = A.L + slot * (i + 0.8) + (i >= 3 ? slot * 0.3 : 0) - bw / 2, y0 = gy(Math.max(0, v)), y1 = gy(Math.min(0, v));
@@ -206,6 +213,7 @@ function drawGraph() {
   const P = G.P, pts = [...recs.map(r => [r.U, r.W]), [U, W]], mm = upTo(Math.max(1, ...pts.flat().map(Math.abs)) * 1.1);
   const neg = pts.some(([a, b]) => a < -1e-9 || b < -1e-9), pos = pts.some(([a, b]) => a > 1e-9 || b > 1e-9) || !neg;
   P.set(neg ? -mm : 0, pos ? mm : 0, neg ? -mm : 0, pos ? mm : 0);
+  P.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   P.curve(P.ref, x => x, P.x0, P.x1, 2);
   P.pts.replaceChildren();
   for (const r of recs) P.dot(r.U, r.W);
@@ -224,7 +232,7 @@ const ck = clock({
     const n = Math.max(1, Math.ceil(dt / 2e-4));
     for (let j = 0; j < n; j++) {
       stepCharges(ps, dt / n);
-      const close = ps.some((a, x) => ps.some((b, y) => x < y && Math.hypot(a.x - b.x, a.y - b.y) < 0.013));
+      const close = ps.some((a, x) => ps.some((b, y) => x < y && Math.hypot(a.x - b.x, a.y - b.y) < Math.max(0.013, 2 * 16 * S.K / S.s / 100)));   // 공 그림이 닿으면
       const out = ps.some(p => S.X(p.x * 100) < 14 || S.X(p.x * 100) > S.tx - 14 || S.Y(p.y * 100) < 14 || S.Y(p.y * 100) > S.h - 14);
       if (close || out) { ended = true; break; }
     }
@@ -235,11 +243,12 @@ const ck = clock({
   reset() {
     Q.forEach((c, i) => Object.assign(c, { on: false, x: 0, y: 0, W: 0, drag: null }));
     START_Q.forEach((v, i) => { $(`q${i + 1}`).value = v; });
-    released = false; ended = false; ps = null; recs = []; order = [];
+    released = false; ended = false; ps = null; recs = []; order = []; $('ref').checked = false;
     draw();
   },
 });
 for (let i = 1; i <= 3; i++) $(`q${i}`).addEventListener('input', draw);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   if (released || placed().length < 2) return;
   recs.push({ U: Unow() * 1e6, W: Wtot() * 1e6, order: order.join('') });

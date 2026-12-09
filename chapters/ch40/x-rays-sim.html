@@ -11,6 +11,8 @@
 .bar { gap: 6px 12px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .bar label .read { display: inline-block; min-width: 4.4em; }
+.bar button#rec:disabled { border-color: #d9d9d9; color: #8a8a8a; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
 .sim-head .eq-no { white-space: normal; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 420px; } .sim-head .eq { flex-wrap: wrap; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } #V, #th { width: 100px; } }
@@ -33,7 +35,7 @@
 <label for="target">표적 <select id="target"><option value="Cu">구리 (Cu)</option><option value="Mo" selected>몰리브데넘 (Mo)</option><option value="Ag">은 (Ag)</option></select></label>
 <label for="th">결정 각 <span data-tex="\theta"></span> <input type="range" id="th" min="2" max="30" step="0.2" value="2"> <span class="read" id="thval"></span></label>
 <label for="scan"><input type="checkbox" id="scan" checked> 자동 훑기</label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span class="why" id="why"></span>
 <label for="ref"><input type="checkbox" id="ref"> 식 (40.6.1)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="위 칸은 계수기가 센 계수율을 결정 각에서 구한 파장 λ에 따라 찍은 스펙트럼과 끌어 옮기는 차단 파장 커서, 앞선 설정의 스펙트럼. 아래 칸은 기록한 관 전압의 역수 1/V와 차단 파장 λ_min의 점, 기울기 hc/e 직선" style="touch-action:none"></svg>

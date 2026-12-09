@@ -6,6 +6,7 @@
 // 처음 배치는 q2 = +2 μC(−10, 0), q3 = +8 μC(10, 0), q4 = 0이라 두 전하 사이 축 위 x = −10/3 cm에서 F1,net이 0이 된다.
 // "기록"은 지금 입자 1의 자리와 |F1,net|을 판 위 점과 오른쪽 그래프(가로축 입자 1의 x)에 찍는다. 다른 입자 배치와 입자 1의 y가 지금과 같은 기록만
 // 채운 점이고 나머지는 속 빈 점이다. "식 (21.1.7)"을 켜면 입자 1이 놓인 가로줄 위에서 계산한 |F1,net| 기준선과 그 가장 작은 자리를 겹친다.
+// 읽기 칸은 F1,net과 θ 둘이다(2026-12-09 F12, F13, F14 줄을 뺌, 그 힘은 자유물체도 화살표로 본다).
 // 화살표 길이는 힘에 비례하고 눈금 막대 단위는 1·2·5다(가장 긴 화살표가 칸을 넘거나 아주 짧아질 때만 바꾼다). ↺는 기록을 지우고 처음 배치로 돌린다.
 import { netForce, lineMin } from './coulomblaw.js';
 import { tex } from '../../core/simkit.js';
@@ -240,11 +241,9 @@ function result0(x, y, q1, o) {
 }
 
 function texts(res = result()) {
-  const m = res.parts.map(f => Math.hypot(...f));
-  $('parts').innerHTML = tex(`F_{12} = ${num(m[0])},\\ F_{13} = ${num(m[1])},\\ F_{14} = ${num(m[2])}\\ \\mathrm{N}`);
   $('netval').innerHTML = tex(`\\textcolor{#840025}{F_{1,\\mathrm{net}} = ${num(res.mag)}\\ \\mathrm{N}}`);
   $('angval').innerHTML = tex(res.mag ? `\\theta = ${num(res.angle)}^\\circ` : '\\theta\\ \\text{없음}');
-  for (const id of ['q2', 'q3', 'q4']) $(`${id}val`).innerHTML = tex(`${num(Number($(id).value), true)}\\ \\text{μC}`);
+  for (const id of ['q2', 'q3', 'q4']) $(`${id}val`).innerHTML = tex(`${num(Number($(id).value), true)}\\ \\mathrm{μC}`);
 }
 
 for (const id of ['q2', 'q3', 'q4']) $(id).addEventListener('input', draw);

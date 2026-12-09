@@ -3,8 +3,8 @@
 // 장면 왼쪽은 위에서 본 폭 a인 슬릿이다. 빛 그림(캔버스)은 슬릿 안 점 파원들의 원형 파동을 더한 한 순간의 전기장이고 밝기는 E²에 비례한다.
 // 오른쪽 먼 스크린 C 위 빛 검출기 P를 끌어(또는 slider) 각 θ를 바꾼다. 검출기 옆 세기 그래프와 검출기 값은 닫힌 식이 아니라
 // 슬릿 속 점 파원 NS개의 위상자를 하나씩 더한 합으로 구한다(교재 36.2의 위상자 방법). 오른쪽 위 그래프는 그 위상자 사슬과 합 E_θ이고
-// 사슬이 한 바퀴 닫히면 합이 0이라 어둡다. "기록"은 지금 (λ/a, sin θ)를 아래 그래프에 찍고 식 (36.1.3)의 m = 1, 2, 3 직선을 겹친다.
-// 어두운 곳에서 찍은 점은 직선 위에 놓인다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// 사슬이 한 바퀴 닫히면 합이 0이라 어둡다. "기록"은 지금 (λ/a, sin θ)를 아래 그래프에 찍고 체크를 켜면 식 (36.1.3)의 m = 1, 2, 3 직선을 겹친다
+// (처음에는 끔). 검출기가 어두운 곳에서 벗어나 있으면 a sin θ를 회색으로 두고 기록을 막는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { slitSources, phasorSum, phasorChain } from './diffraction.js';
 import { spectral, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { tex } from '../../core/simkit.js';
@@ -22,7 +22,9 @@ stage($('scene'), k => {
   const { el, w, h } = k;
   const K = Math.max(1, Math.min(1.4, h / 420));
   const xw = Math.round(0.6 * w), xb = Math.round(0.17 * w), xs = Math.round(0.68 * w), sw = 22 * K, yc = h / 2;
-  const Sc = Math.min((h - 60) / (A_MAX + 1), (xw - xb) / 9);   // px/µm
+  // 가장 넓은 슬릿(a 10 µm)도 읽기 칸 아래에 들어가게 배율을 정한다(위 끝과 a 치수선이 읽기 칸에 가리던 것, 2026-12-09).
+  const rc = document.querySelector('.readout').getBoundingClientRect(), sv = $('scene').getBoundingClientRect(), cardB = rc.height ? rc.bottom - sv.top : 0;
+  const Sc = Math.min((h - 60) / (A_MAX + 1), (xw - xb) / 9, 2 * (h / 2 - cardB - 10) / A_MAX);   // px/µm
   const sT = 40 * K, sB = h - 34 * K, ysc = (sT + sB) / 2, Ys = deg => ysc - deg * (sB - sT) / 180;
   el('defs').innerHTML = `
     <clipPath id="s36-clip"><rect x="0" y="0" width="${xw}" height="${h}"/></clipPath>
@@ -87,21 +89,25 @@ stage($('graphs'), k => {
   G.Em = el('text', { x: G.ox + SL, y: G.oy + 20, 'text-anchor': 'end', 'font-size': 13, fill: '#666666' });
   G.Em.innerHTML = `중앙 극대의 합 ${it('E')}<tspan font-size="0.75em" dy="4">m</tspan>`;
   // 기록 칸
-  const P = plotPanel(k, { L: 62, T: h1 + 46, R: w - 18, B: h - 52, xr: [0, 1], yr: [0, 1], xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
+  const P = plotPanel(k, { L: 62, T: h1 + 46, R: w - 18, B: h - 52, xr: [0, 1], yr: [0, 1.05], xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
     xname: `${it('λ')}/${it('a')}`, yname: `sin ${it('θ')}` });
   G.P = P;
+  G.ref = el('g', {}, P.g);
   for (const m of [1, 2, 3]) {
-    el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(1 / m), y2: P.gy(1), stroke: BLUE, 'stroke-width': m === 1 ? 2.5 : 1.6, 'stroke-dasharray': m === 1 ? '' : '7 5' }, P.g);
-    const t = el('text', { x: m === 1 ? P.gx(0.92) + 4 : P.gx(1 / m) + 6, y: m === 1 ? P.gy(0.92) + 22 : P.gy(1) + 16, 'font-size': 13, fill: BLUE, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke' });
+    el('line', { x1: P.gx(0), y1: P.gy(0), x2: P.gx(1 / m), y2: P.gy(1), stroke: BLUE, 'stroke-width': m === 1 ? 2.5 : 1.6, 'stroke-dasharray': m === 1 ? '' : '7 5' }, G.ref);
+    const t = el('text', { x: m === 1 ? P.gx(0.92) + 4 : P.gx(1 / m) + 6, y: m === 1 ? P.gy(0.92) + 22 : P.gy(1) + 16, 'font-size': 13, fill: BLUE, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.ref);
     t.innerHTML = `${it('m')} = ${m}`;
   }
   G.pts = el('g', {}, P.g);
   G.cur = el('circle', { r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, P.g);
-  legend(k, [
-    [(x, y, g) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, g), '지금'],
-    [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
-    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), '식 (36.1.3)'],
-  ], P.R, P.T - 26);
+  G.leg = (on) => {
+    G.legG?.remove();
+    G.legG = legend(k, [
+      [(x, y, g) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: NOW, 'stroke-width': 2.5 }, g), '지금'],
+      [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
+      ...(on ? [[(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.5 }, g), '식 (36.1.3)']] : []),
+    ], P.R, P.T - 26);
+  };
   drawGraphs();
 });
 
@@ -156,6 +162,9 @@ function drawGraphs() {
   G.Elab.style.display = L < 12 ? 'none' : '';
   const nx = L ? -(ey - oy) / L : 0, ny = L ? (ex - ox) / L : 1, s = ny > 0 ? 1 : -1;
   k.set(G.Elab, { x: (ox + ex) / 2 + nx * 18 * s, y: (oy + ey) / 2 + ny * 18 * s + 6 });
+  const on = $('ref').checked;
+  if (G.legOn !== on) { G.legOn = on; G.leg(on); }
+  G.ref.style.display = on ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
   const x = lam() / a(), y = Math.abs(Math.sin(thP()));
@@ -194,7 +203,14 @@ function texts() {
   $('thval').innerHTML = tex(`${sig(thDeg())}{}^\\circ`);
   $('thread').innerHTML = tex(`\\theta = ${sig(thDeg())}{}^\\circ`);
   $('Iread').innerHTML = tex(`I/I_m = ${I < 1e-7 ? '0' : sig(I)}`);
-  $('rread').innerHTML = tex(`\\textcolor{#840025}{a\\sin\\theta = ${sig(r)}\\,\\lambda}`);
+  $('rread').innerHTML = dark() ? tex(`\\textcolor{#840025}{a\\sin\\theta = ${sig(r)}\\,\\lambda}`)
+    : `<span class="gray">${tex(`a\\sin\\theta = ${sig(r)}\\,\\lambda`)} 어두운 곳 밖</span>`;
+  $('rec').disabled = !dark();
+}
+// 검출기가 어두운 곳(a sin θ = mλ, m ≥ 1)에서 a sin θ/λ로 0.03 안이면 맞춘 것으로 본다. 그 밖에서는 기록을 막는다.
+function dark() {
+  const r = Math.abs(a() * Math.sin(thP()) / lam()), m = Math.round(r);
+  return m >= 1 && Math.abs(r - m) <= 0.03 && lam() / a() <= 1.02;
 }
 
 function update() {
@@ -204,12 +220,13 @@ function update() {
 }
 
 clock({ step(dt) { t += dt; draw(); return true; }, reset() {
-  t = 0; recs = []; for (const key in START) $(key).value = START[key]; update();
+  t = 0; recs = []; for (const key in START) $(key).value = START[key]; $('ref').checked = false; update();
 } });
+$('ref').addEventListener('change', drawGraphs);
 for (const id of ['a', 'lam', 'th']) $(id).addEventListener('input', update);
 $('rec').addEventListener('click', () => {
   const x = lam() / a(), y = Math.abs(Math.sin(thP()));
-  if (x > 1.02 || recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
+  if (!dark() || recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
   drawGraphs();
 });

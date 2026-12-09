@@ -8,7 +8,8 @@
 // 속도는 맥스웰 분포에서 뽑은 뒤 세 성분 제곱합을 같게 맞추고 rms가 √(3RT/M)이 되게 한다(kinetic.js와 gasmd.js isotropize).
 // T를 바꾸면 모든 속도에 √(T_new/T_old)를, 기체를 바꾸면 √(M_old/M_new)를 곱한다. 오른쪽 벽을 끌거나 slider로 부피를 바꾸면
 // 점의 가로 자리만 같은 비율로 옮긴다(속도는 그대로). 무엇이든 바꾸면 측정을 처음부터 다시 한다.
-// 오른쪽 위 칸은 압력의 시간 그래프, 아래 칸은 "기록"으로 찍은 점(측정 p 대 v_rms² 또는 nMv_rms²/3V)과 식 (19.3.4) 기준선이다.
+// 오른쪽 위 칸은 압력의 시간 그래프, 아래 칸은 "기록"으로 찍은 점(측정 p 대 v_rms² 또는 nMv_rms²/3V)이다. "식 (19.3.4)"를 켜면
+// 두 칸에 기준선(위 nRT/V, 아래 p = nMv_rms²/3V)을 겹친다(처음에는 꺼 둔다).
 // 분자는 실제 속력으로 실제 크기의 상자를 움직이고 시간만 느리게 돌린다(화면 1 s = 실제 1 ms, t 읽기는 실제 시간).
 import { GASES, R, vrms, rng } from './kinetic.js';
 import { makeGas, place, maxwellVel, isotropize, scaleVel, step, sumV2 } from './gasmd.js';
@@ -18,6 +19,8 @@ import { paints, box, cubeBack, cubeFront, thermometer, dragger, setSlider, plot
 
 const LY = 0.3, LZ = 0.3, A = LY * LZ, DOT = 0.01, SLOW = 1e-3, WIN = 5e-4, T_END = 0.06, LX_MAX = 0.6;
 const $ = id => document.getElementById(id);
+// 유효숫자 3자리(0은 0.0). 1000 kPa 넘으면 10 단위로 반올림
+const sig3 = x => { if (x === 0) return '0.0'; const d = 2 - Math.floor(Math.log10(Math.abs(x))); return d >= 0 ? fmt(x, d) : fmt(Math.round(x * 10 ** d) / 10 ** d, 0); };
 const T = () => Number($('T').value), nMol = () => Number($('n').value), Vol = () => Number($('V').value), gas = () => GASES.find(g => g.key === $('gas').value);
 const Lx = () => Vol() / A;
 let g = null, Tnow = T(), Mnow = gas().M, t = 0, J = 0, hits = [], series = [], recs = [];
@@ -147,7 +150,9 @@ function buildGraphs() {
     const t = el('text', { x: x + 27 * Kg, y: P1.T - 0.65 * P1.big, 'font-size': 13 * Kg, fill: '#333333' }); t.innerHTML = html; return t;
   };
   let lx = P1.R;
-  for (const [color, dash, html] of [[COLOR.ink, true, `${it('nRT')}/${it('V')}`], [COLOR.b, false, '처음부터 평균'], [COLOR.a, false, '0.5 ms 평균']].map(x => x)) {
+  const on = $('ref').checked;
+  ref.style.display = on ? '' : 'none';
+  for (const [color, dash, html] of [[COLOR.ink, true, `${it('nRT')}/${it('V')}`], [COLOR.b, false, '처음부터 평균'], [COLOR.a, false, '0.5 ms 평균']].filter(x => on || !x[1])) {
     const tmp = lg(0, color, dash, html), wd = tmp.getBBox().width + 27 * Kg; tmp.previousSibling.remove(); tmp.remove();
     lx -= wd; lg(lx, color, dash, html); lx -= 14 * Kg;
   }
@@ -165,6 +170,7 @@ function buildGraphs() {
   const lineLab = halo(el('text', { 'font-size': 14 * Kg, fill: '#333333' }, P2.g));
   lineLab.innerHTML = `${it('p')} = ${it('nM')}${it('v')}<tspan baseline-shift="sub" font-size="0.7em">rms</tspan><tspan baseline-shift="super" font-size="0.7em">2</tspan>/3${it('V')}`;
   // 이름은 칸 왼쪽 위 구석. 기준선과 점들은 원점에서 오른쪽 위로 가므로 이 자리와 겹치지 않는다.
+  line.style.display = lineLab.style.display = on ? '' : 'none';
   lineLab.setAttribute('text-anchor', 'start'); lineLab.setAttribute('x', (P2.L + 10 * Kg).toFixed(1)); lineLab.setAttribute('y', (P2.T + 22 * Kg).toFixed(1));
   // v_rms² 축에서는 지금과 nM/V가 같은 점만 채우고 나머지는 속 빈 점이다(기준선의 기울기 nM/3V가 다르다).
   const key = nMol() * gas().M / Vol();
@@ -224,8 +230,8 @@ function draw() {
   G.mark.setAttribute('cx', P2.gx(Math.min(xm, G.X2)).toFixed(1)); G.mark.setAttribute('cy', P2.gy(Math.min(c.p / 1000, G.yMax)).toFixed(1));
   // 읽기
   $('vval').innerHTML = tex(`\\textcolor{#840025}{v_{rms} = ${fmt(vNow(), 0)}\\ \\mathrm{m/s}}`);
-  $('pval').innerHTML = `벽 충격량으로 잰 ${tex(`p = ${fmt(c.p / 1000, 1)}\\ \\mathrm{kPa}`)}`;
-  $('rval').innerHTML = tex(`nRT/V = ${fmt(pRef() / 1000, 1)}\\ \\mathrm{kPa}`);
+  $('pval').innerHTML = `벽 충격량으로 잰 ${tex(`p = ${sig3(c.p / 1000)}\\ \\mathrm{kPa}`)}`;
+  $('rval').innerHTML = tex(`nRT/V = ${sig3(pRef() / 1000)}\\ \\mathrm{kPa}`);
   $('tval').innerHTML = tex(`t = ${fmt(t * 1000, 2)}\\ \\mathrm{ms}`);
   $('Tval').innerHTML = tex(`${T()}\\ \\mathrm{K}`);
   $('nval').innerHTML = tex(`${fmt(nMol(), 2)}\\ \\mathrm{mol}`);
@@ -235,7 +241,13 @@ function draw() {
 
 // 측정을 처음부터. 점들은 그대로 둔다.
 function restart() { t = 0; J = 0; hits = []; series = []; kick = null; if (S) for (const f of S.flashes) f.age = 9; }
-function reset() { restart(); recs = []; newGas(); S && buildDial(); buildGraphs(); draw(); }
+// ↺는 설정(T, n, V, 기체, 가로축, 기준선)을 처음 값으로 돌리고 기록을 지운다.
+const START = { T: 300, n: 1, V: 0.027, gas: 'N2', axis: 'v2' };
+function reset() {
+  for (const id in START) $(id).value = START[id];
+  $('ref').checked = false;
+  restart(); recs = []; newGas(); S && buildBox(); S && buildDial(); buildGraphs(); draw();
+}
 
 clock({
   step(dt) {
@@ -275,6 +287,6 @@ $('V').addEventListener('input', () => {
   g.L[0] = Lx();
   S && buildBox(); changed();
 });
-$('axis').addEventListener('input', () => { buildGraphs(); });
+for (const id of ['axis', 'ref']) $(id).addEventListener('input', () => { buildGraphs(); });
 $('rec').addEventListener('click', () => { if (t > 0) { recs.push(now()); buildGraphs(); } });
 reset();

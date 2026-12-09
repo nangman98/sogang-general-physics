@@ -5,6 +5,7 @@
 // 상은 그려 주지 않는다. 반사 광선이 실제로 모이면 거울 앞에, 연장선(점선, 거울 뒤)만 모이면 거울 뒤에 상이 있다.
 // 측정: 상 찾는 도구를 광학대 따라 끈다. 거울 앞에서는 흰 스크린이라 광선이 닿은 점이 찍히고 거울 뒤에서는 핀이라 연장선이 지나는 점이 찍힌다.
 // 점들이 한 점으로 모이는 자리(읽기 칸의 흐림 폭이 가장 작은 자리)가 상이다. 도구 자리로 i를 읽고(거울 앞 +, 뒤 −) "기록"으로 (p, i)를 찍는다.
+// 도구가 상 자리에서 1 cm 넘게 벗어나 있으면 i를 회색 "맞추기 전"으로 두고 기록을 막는다(2026-12-09).
 // 촛불을 끌면 p, F를 끌면 r가 바뀐다. 평면 거울은 r가 무한대다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { mirrorFocal, imageDistance, mirrorRays, heightsAt, spreadAt, bestFocus, sig } from './optics.js';
 import { tex } from '../../core/simkit.js';
@@ -111,6 +112,11 @@ function setVal(id, v) {
   if (v !== +e.value) { e.value = v; draw(); }
 }
 
+function fitted() {
+  const i = imageDistance(p(), f());
+  return Number.isFinite(i) && Math.abs(-xt - i) <= 1 + 1e-9;
+}
+
 function readout() {
   const plane = kind() === 'plane';
   $('pval').innerHTML = tex(`${p()}\\ \\mathrm{cm}`);
@@ -118,8 +124,12 @@ function readout() {
   $('rval').innerHTML = tex(plane ? '\\infty' : `${r()}\\ \\mathrm{cm}`);
   $('fval').innerHTML = tex(plane ? 'f = \\infty' : `f = ${sig(f())}\\ \\mathrm{cm}`);
   $('pread').innerHTML = tex(`p = ${p()}\\ \\mathrm{cm}`);
-  $('iread').innerHTML = `${xt < 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(-xt)}\\ \\mathrm{cm}}`)}`;
-  $('wread').innerHTML = `흐림 폭 ${tex(`${Number.isFinite(S.spread) ? sig(S.spread) : '—'}\\ \\mathrm{cm}`)}`;
+  // 도구가 상 자리에서 1 cm(광학대 눈금 한 칸) 안이면 맞춘 것으로 본다. 맞추기 전에는 i를 회색으로 두고 기록을 막는다.
+  const ok = fitted();
+  $('iread').innerHTML = ok ? `${xt < 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(-xt)}\\ \\mathrm{cm}}`)}`
+    : `<span class="gray">${xt < 0 ? '스크린' : '핀'} 자리 ${tex(`i = ${sig(-xt)}\\ \\mathrm{cm}`)} 상에 맞추기 전</span>`;
+  $('rec').disabled = !ok;
+  $('wread').innerHTML = Number.isFinite(S.spread) ? `흐림 폭 ${tex(`${sig(S.spread)}\\ \\mathrm{cm}`)}` : '흐림 폭 없음';
 }
 
 // 그래프. 가로 p 0–100 cm, 세로 i −100…100 cm
@@ -160,11 +170,12 @@ for (const id of ['kind', 'p', 'r']) $(id).addEventListener('input', () => { con
 $('kind').addEventListener('change', () => { const [lo, hi] = toolRange(); xt = Math.max(lo, Math.min(hi, xt)); draw(); });
 $('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
+  if (!fitted()) return;
   recs.push({ p: p(), i: -xt, key: `${kind()}|${r()}` });
   if (recs.length > 40) recs.shift();
   drawGraph();
 });
 $('reset').addEventListener('click', () => {
   for (const id of ['kind', 'p', 'r']) $(id).value = START[id];
-  $('ref').checked = true; xt = START.xt; recs = []; draw();
+  $('ref').checked = false; xt = START.xt; recs = []; draw();
 });

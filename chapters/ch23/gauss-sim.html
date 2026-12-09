@@ -9,7 +9,10 @@
 <style>
 #qval { display: inline-block; min-width: 70px; }
 #sval { display: inline-block; min-width: 62px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
+.bar { gap: 6px 14px; }
+.bar input[type=range] { width: 96px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .page.screen svg.graphs { height: 420px; } }
 </style>
 </head>
 <body>
@@ -23,11 +26,15 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="단면으로 본 가우스 면과 그 안팎에 놓인 점전하 셋, 점전하들이 만드는 전기력선. 전하는 끌어 옮긴다" style="touch-action:none"></svg>
 <div class="readout" id="ro"></div></div>
 <div class="bar">
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
 <label for="shape">가우스 면 <select id="shape"><option value="sphere" selected>구</option><option value="cube">정육면체</option></select></label>
 <label for="size"><span id="sizename">반지름</span> <input type="range" id="size" min="1" max="7" step="0.5" value="5"> <span class="read" id="sval"></span></label>
 <label for="who">전하 <select id="who"><option value="0" selected>q₁</option><option value="1">q₂</option><option value="2">q₃</option></select></label>
 <label for="q">크기와 부호 <input type="range" id="q" min="-5" max="5" step="1" value="3"> <span class="read" id="qval"></span></label>
+<label for="axis">가로축 <select id="axis"><option value="enc" selected>면 안 전하</option><option value="tot">모든 전하의 합</option></select></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (23.2.1)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 세로축은 면 적분으로 잰 ε0Φ, 가로축은 면 안 전하의 합 q_enc 또는 모든 전하의 합. 구 면은 둥근 점, 정육면체 면은 네모 점. 켜면 식 (23.2.1)의 직선 ε0Φ = q_enc"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="gauss.js"></script>

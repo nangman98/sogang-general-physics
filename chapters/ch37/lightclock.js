@@ -190,11 +190,12 @@ stage($('graphs'), k => {
     xname: qname('β'), yname: `${qname('Δt')}/${qname('Δt')}<tspan baseline-shift="sub" font-size="0.7em">0</tspan>` });
   const pts = [];
   for (let i = 0; i <= 400; i++) { const b = 0.995 * i / 400; pts.push(`${P.gx(b).toFixed(1)},${P.gy(Math.min(9, gamma(b))).toFixed(1)}`); }
-  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, P.g);
-  G = { k, P, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: LIGHT, 'stroke-width': 2.5 }, P.g) };
+  const refG = el('g', {}, P.g), refL = el('g');
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, refG);
+  G = { k, P, refG, refL, dots: el('g', {}, P.g), now: el('circle', { r: 7, fill: 'none', stroke: LIGHT, 'stroke-width': 2.5 }, P.g) };
   P.frame();
-  const lg = (x, y, mark, txt) => { mark(x, y); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
-  lg(P.L + 18, P.T + 20, (x, y) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }), `${it('γ')} = 1/√(1 − ${it('β')}²) (37.1.8)`);
+  const lg = (x, y, mark, txt, p) => { mark(x, y, p); text(el, txt, { x: x + 16, y: y + 5, 'font-size': 14, fill: COLOR.ink }, p); };
+  lg(P.L + 18, P.T + 20, (x, y, p) => el('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: COLOR.vel, 'stroke-width': 2.5 }, p), `${it('γ')} = 1/√(1 − ${it('β')}²) (37.1.8)`, refL);
   lg(P.L + 18, P.T + 44, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
   lg(P.L + 18, P.T + 68, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: LIGHT, 'stroke-width': 2.5 }), '지금 잰 값');
   drawGraph();
@@ -202,6 +203,7 @@ stage($('graphs'), k => {
 function drawGraph() {
   if (!G) return;
   const { k, P } = G, lc = S?.lc;
+  for (const g of [G.refG, G.refL]) g.style.display = $('ref').checked ? '' : 'none';
   G.dots.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.b), cy: P.gy(r.r), r: 5, fill: COLOR.ink, stroke: '#ffffff', 'stroke-width': 1 }, G.dots);
   G.now.style.display = done && lc ? '' : 'none';
@@ -216,9 +218,10 @@ const ck = clock({
     else tau = Math.min(end, tau + dt / WALL);
     draw();
   },
-  reset() { recs = []; reset(); },
+  reset() { recs = []; $('beta').value = 0.6; $('ref').checked = false; build(); reset(); },
 });
 $('beta').addEventListener('input', () => { tau = 0; rest = 0; done = false; build(); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const lc = S?.lc; if (!done || !lc) return;
   const b = beta(); if (recs.some(r => r.b === b)) return;

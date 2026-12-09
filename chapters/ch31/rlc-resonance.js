@@ -5,14 +5,15 @@
 // 처음에는 과도 진동이 섞이고 시간이 지나면 잦아들어 전류가 구동 진동수로 고르게 진동한다. 위 도선의 교류 전류계는
 // 지난 한 구동 주기 동안 잰 |i|의 가장 큰 값을 보인다. 오른쪽 신호 발생기의 손잡이를 돌리면(또는 slider) ω_d가 바뀌고 회로는 이어서 돈다.
 // 오른쪽 위는 i-t 그래프(창을 다 쓰면 다음 창), 오른쪽 아래는 기록 그래프다. "기록"은 (ω_d, 잰 I)를 찍는다. R, L, C가 같은 기록끼리
-// 같은 색이고 지금 R, L, C의 식 31.4.9 곡선을 같은 색 점선으로 겹친다. R을 바꾸고 다시 찍으면 새 색이다. ↺는 회로와 기록을 처음으로 돌린다.
+// 같은 색이고 체크를 켜면 지금 R, L, C의 식 31.4.9 곡선을 같은 색 점선으로 겹친다(처음에는 꺼 둠). R을 바꾸고 다시 찍으면 새 색이다.
+// ↺는 slider, 회로, 기록을 처음으로 돌린다.
 import { rlcRun, omegaLC, rlc } from './ac.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, span } from '../../core/simshell.js';
 import { paints, wire, inductor, resistor, generator, halo, num, numText, clamp, scope, niceUp, setSlider, ammeter, meterPaint, peakMeter, CUR, SERIF, it } from './scenery.js';
 import { recPanel } from './recplot.js';
 
-const EM = 10, WMIN = 100, WMAX = 4000, INK = '#1a1a1a', SER = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#000000'];
+const EM = 10, WMIN = 100, WMAX = 4000, INK = '#1a1a1a', SER = ['#0072B2', '#009E73', '#CC79A7', '#000000'], START = { wd: '800', R: '20', L: '100', C: '10' };   // 기록 색에서 i-t 곡선의 주황은 뺀다
 const $ = id => document.getElementById(id);
 const par = () => ({ wd: +$('wd').value, R: +$('R').value, L: +$('L').value * 1e-3, C: +$('C').value * 1e-6 });
 const meter = peakMeter();
@@ -110,17 +111,21 @@ function drawRec() {
   P.set(WMAX, niceUp(Math.max(0.2, EM / p.R, ...recs.map(r => r.I)) * 1.05));
   P.curve(GK.curve, w => (w > 0 ? rlc(EM, p.R, p.L, p.C, w).I : NaN), 500, 20);
   GK.curve.setAttribute('stroke', c);
+  const ref = $('ref').checked;
+  for (const e of [GK.curve, GK.w0]) e.style.display = ref ? '' : 'none';
   const w0 = omegaLC(p.L, p.C);
   GK.k.set(GK.w0, { x1: P.gx(w0), x2: P.gx(w0), y1: P.T, y2: P.B });
   P.dots(recs.map(r => ({ x: r.wd, y: r.I, fill: colorOf(r.key), stroke: r.key === key ? INK : '#ffffff', r: r.key === key ? 5.5 : 4.5 })));
   const I = meter.read(per());
   GK.now.style.display = Number.isFinite(I) ? '' : 'none';
+  $('rec').disabled = !Number.isFinite(I);   // 전류계가 한 주기를 잴 때까지
   if (Number.isFinite(I)) GK.k.set(GK.now, { cx: P.gx(p.wd), cy: Math.max(P.T, P.gy(I)), stroke: c });
   // 범례: 식 곡선, 1/√(LC) 점선, 기록 묶음(R, L, C)
   const el = GK.k.el, g = GK.lg; g.replaceChildren();
-  const rows = [[c, '7 5', `지금 ${it('R')}, ${it('L')}, ${it('C')}의 식 (31.4.9)`], ['#8a8a8a', '2 4', `${it('ω')} = 1/√(${it('LC')}) (31.4.13)`]];
+  const rows = ref ? [[c, '7 5', `지금 ${it('R')}, ${it('L')}, ${it('C')}의 식 (31.4.9)`], ['#8a8a8a', '2 4', `${it('ω')} = 1/√(${it('LC')}) (31.4.13)`]] : [];
   const keys = series.slice(-4);
   const x0 = P.R - 300, y0 = P.T + 8, H = 10 + (rows.length + keys.length) * 20;
+  if (!rows.length && !keys.length) return;
   el('rect', { x: x0, y: y0, width: 292, height: H, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' }, g);
   rows.forEach(([col, dash, txt], j) => {
     const y = y0 + 20 + j * 20;
@@ -162,10 +167,11 @@ clock({
     if (G && hist.length > 6000) hist = hist.filter(x => x.t >= G.t0 - G.win / 20);
     draw(); return true;
   },
-  reset() { recs = []; series = []; restart(); },
+  reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; series = []; restart(); },
 });
 // ω_d를 바꾸면 회로는 그대로 이어 돌고 전류계만 다시 잰다. R, L, C를 바꿔도 이어 돈다(새 과도 진동이 생긴다).
 for (const id of ['wd', 'R', 'L', 'C']) $(id).addEventListener('input', () => { meter.clear(t); ranges(); draw(); });
+$('ref').addEventListener('change', drawRec);
 $('rec').addEventListener('click', () => {
   const p = par(), I = meter.read(per()); if (!Number.isFinite(I)) return;
   const key = keyOf(p);

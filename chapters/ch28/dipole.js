@@ -1,31 +1,31 @@
-// 28장 "자기 쌍극자 모멘트" 시뮬레이션(공용 틀 core/simshell.js, 장면 도우미 view.js, 측정 도우미 lab.js, 계산 magnet.js, 2026-12-08 고침).
-// 학생이 알아내는 것: 전류 고리는 쌍극자 모멘트 μ = NiA (28.8.1)를 B 쪽으로 돌리는 토크를 받아 흔들리기만 하고, 반 바퀴마다 전류를
-// 뒤집어야 한 방향으로 계속 돈다(전동기). 그리고 최대 토크는 N, i, A를 어떻게 바꾸든 곱 NiA에 비례한다(τ = μB, 28.8.2).
+// 28장 "자기 쌍극자 모멘트" 시뮬레이션(공용 틀 core/simshell.js, 장면 도우미 view.js, 측정 도우미 lab.js, 계산 magnet.js, 2026-12-09 줄임).
+// 학생이 알아내는 것: 전류 고리는 쌍극자 모멘트 μ = NiA (28.8.1)를 B 쪽으로 돌리는 토크를 받고, 최대 토크(θ = 90°)는 N, i, A를 어떻게 바꾸든
+// 곱 NiA에 비례한다(τ = μB sin θ, 28.8.2).
 // 장면: 비스듬히 본 자석의 두 극 사이에 +x 방향의 균일한 자기장 B가 있고 세로(z) 축에 한 변 √A인 정사각형 코일(감은 수 N, 전류 i)이 걸려 있다.
 // 코일 면의 법선이 x축과 이루는 각을 α라 하면 μ(초록 화살표)는 법선 방향이고 μ와 B 사이 각이 θ다. 세로 변 1, 3이 받는 힘(주황) F = NisB(s = √A)가
 // 짝힘이 되어 축 둘레 토크(검정 화살표)를 만든다. 토크계(읽기 칸)는 이 두 힘과 팔 길이 (s/2)sin θ로 구한 τ다.
-// 재생하면 코일이 I α̈ = τ_z − cω (I = 5.00×10⁻³ kg·m², 축 마찰 c = 5.00×10⁻³ N·m·s)로 움직인다. "전류 뒤집기" 단추를 누르면 그 순간 전류가 반대가 된다.
-// 학생이 μ가 B를 지나는 순간마다 눌러 주면 코일이 빨라진다. "정류자"를 켜면 축 아래 갈라진 고리가 sin α의 부호가 바뀔 때마다 저절로 뒤집는다.
-// 오른쪽 위 그래프는 지난 20 s의 회전 빠르기(바퀴/s), 오른쪽 아래는 "최대 토크 기록"으로 찍은 (NiA, θ = 90°에서 토크계가 잰 τ) 점과
-// 기준선 τ = μB (28.8.2)다. 같은 B인 점은 채운다. 코일을 옆으로 끌면 돌릴 수 있다. 빈 곳을 끌면 시점이 돈다. ↺는 기록을 지우고 처음으로 돌린다.
+// 재생하면 코일이 I α̈ = τ_z − cω (I = 5.00×10⁻³ kg·m², 축 마찰 c = 5.00×10⁻³ N·m·s)로 μ가 B 쪽을 지나며 흔들리다 멎는다.
+// 오른쪽 그래프는 "기록"으로 찍은 (NiA, 토크계 τ) 점과 기준선 τ = μB (28.8.2, 체크로 켬, 처음에 꺼 둠)다. 같은 B인 점은 채운다.
+// "기록"은 θ가 90° ± 1° 안일 때만 켜진다(처음 θ = 60°). 코일을 옆으로 끌거나 θ slider로 돌린다. 빈 곳을 끌면 시점이 돈다.
+// ↺는 설정을 처음 값으로 돌리고 기록을 지운다. (2026-12-09 전동기 부분, 곧 전류 뒤집기, 정류자, 회전 빠르기 그래프를 뺐다. 점검 요약의 "줄여도 됨")
 import { dipoleMoment, coilTorqueFromSides, sigTex } from './magnet.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
-import { num, numTxt, numShort, upTo, italic, recPlot, legend, GREEN as REF } from './lab.js';
+import { num, upTo, italic, recPlot, legend, GREEN as REF } from './lab.js';
 import { camera, orbit, scaleOf, sym, place, block, arrow3, ptsAttr, halo, rad, deg, declutter, readoutRect, BFLD, FORCE, INK } from './view.js';
 
-const INERTIA = 5e-3, FRIC = 5e-3, GAP = 0.15, FACE = 0.11, Z0 = -0.16, WMAX = 400, MU = COLOR.water, WIN = 20;
+const INERTIA = 5e-3, FRIC = 5e-3, GAP = 0.15, FACE = 0.11, Z0 = -0.16, WMAX = 400, MU = COLOR.water, TOL = 1;   // TOL 기록 허용 각(°)
 const $ = id => document.getElementById(id);
-const N = () => Number($('N').value), I = () => Number($('i').value), A = () => Number($('A').value) * 1e-4, B = () => Number($('B').value), flip = () => $('flip').checked;
+const N = () => Number($('N').value), I = () => Number($('i').value), A = () => Number($('A').value) * 1e-4, B = () => Number($('B').value);
 const cam = camera({ yaw: 20, pitch: 18 });
-let S = null, G = null, al = rad(60), w = 0, sgn = 1, tNow = 0, hist = [], recs = [];   // α (rad), 각속도, 전류 부호(뒤집기), 시각, 빠르기 기록, 토크 기록
+let S = null, G = null, al = rad(60), w = 0, recs = [];   // α (rad), 각속도, 토크 기록
+const sgn = 1;   // 전류 방향(뒤집지 않는다)
 
 const mu = () => dipoleMoment(N(), I(), A());
 const theta = () => Math.round(deg(Math.acos(Math.max(-1, Math.min(1, sgn * Math.cos(al))))) * 1e6) / 1e6;   // μ = sgn·μ n과 B 사이 각
 const tauZ = () => -sgn * mu() * B() * Math.sin(al);
 // 토크계. 세로 변 1, 3이 받는 힘 F = N i s B(28.6.3, 도선 N가닥)와 팔 길이 (s/2)|sin θ|의 곱 두 개(28.8.2와 같은 값이 나온다)
 const meterTau = th => coilTorqueFromSides(N(), I(), A(), B(), th);
-const revs = () => w / (2 * Math.PI);
 
 fill();
 stage($('scene'), k => {
@@ -46,7 +46,7 @@ stage($('scene'), k => {
   S.grab.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); ck.stop(); id = ev.pointerId; x0 = ev.clientX; a0 = al; S.grab.setPointerCapture(id); });
   S.grab.addEventListener('pointermove', ev => {
     if (ev.pointerId !== id) return;
-    al = a0 + (ev.clientX - x0) * 0.012; w = 0; sgn = flip() ? (Math.sin(al) < 0 ? -1 : 1) : 1;
+    al = a0 + (ev.clientX - x0) * 0.012; w = 0;
     $('th').value = Math.round(theta()); draw();
   });
   for (const e of ['pointerup', 'pointercancel']) S.grab.addEventListener(e, () => { id = null; });
@@ -55,46 +55,30 @@ stage($('scene'), k => {
 });
 
 stage($('graphs'), k => {
-  const { el, w: W, h } = k, mid = h * 0.42;
-  G = { k, L: 76, R: W - 18, T: 30, B: mid - 30 };
-  const { L, R, T, B: Bt } = G;
-  el('rect', { x: L, y: T, width: R - L, height: Bt - T, fill: '#ffffff', stroke: INK, 'stroke-width': 1.2 });
-  G.ticks = el('g'); G.trail = el('polyline', { fill: 'none', stroke: INK, 'stroke-width': 2.2 });
-  el('text', { x: L - 4, y: T - 9, 'font-size': 15, fill: INK }).innerHTML = `회전 빠르기 (바퀴/s)`;
-  el('text', { x: R, y: Bt + 34, 'text-anchor': 'end', 'font-size': 15, fill: INK }).innerHTML = `지난 시간 ${italic('t')} (s)`;
-  const T2 = mid + 50;
-  G.P = recPlot(k, { L, T: T2, R, B: h - 46, xname: `${italic('N')}${italic('i')}${italic('A')} (A·m²)`, yname: `θ = 90°에서 잰 ${italic('τ')} (N·m)`, id: 'clip28d' });
-  legend(k, R, T2 - 30, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: REF, text: `${italic('τ')} = ${italic('μ')}${italic('B')} (28.8.2)` }]);
+  const { el, w: W, h } = k, T2 = 56;
+  G = { k, R: W - 18 };
+  G.P = recPlot(k, { L: 76, T: T2, R: W - 18, B: h - 46, xname: `${italic('N')}${italic('i')}${italic('A')} (A·m²)`, yname: `토크계 ${italic('τ')} (N·m)`, id: 'clip28d' });
+  legend(k, W - 18, T2 - 30, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = legend(k, W - 148, T2 - 30, [{ kind: 'line', color: REF, text: `${italic('τ')} = ${italic('μ')}${italic('B')} (28.8.2)` }]);
   drawGraph();
 });
 
 function drawGraph() {
   if (!G) return;
-  const { k, L, R, T, B: Bt } = G, el = k.el;
-  // 빠르기 그래프. 세로축은 지난 기록의 최댓값을 담는 1·1.25·1.5·2… 값, 가로축은 −20 s에서 0 s
-  const top = upTo(Math.max(1, ...hist.map(p => Math.abs(p[1]))) * 1.05), gx = t => R - (R - L) * (tNow - t) / WIN, gy = v => Bt - (Bt - T) * (v + top) / (2 * top);
-  if (G.top !== top) {
-    G.top = top; G.ticks.replaceChildren();
-    for (const v of [-top, -top / 2, 0, top / 2, top]) {
-      el('line', { x1: L - 5, x2: v === 0 ? R : L, y1: gy(v), y2: gy(v), stroke: v === 0 ? '#cfcfcf' : INK }, G.ticks);
-      el('text', { x: L - 8, y: gy(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#555555' }, G.ticks).textContent = numShort(v);
-    }
-    for (let t = 0; t <= WIN; t += 5) {
-      el('line', { x1: R - (R - L) * t / WIN, x2: R - (R - L) * t / WIN, y1: Bt, y2: Bt + 5, stroke: INK }, G.ticks);
-      el('text', { x: R - (R - L) * t / WIN, y: Bt + 18, 'text-anchor': 'middle', 'font-size': 13, fill: '#555555' }, G.ticks).textContent = t ? `−${t}` : '0';
-    }
-  }
-  G.trail.setAttribute('points', hist.map(([t, v]) => `${gx(t).toFixed(1)},${gy(v).toFixed(1)}`).join(' '));
-  const muB = mu() * B(), xs = [mu(), ...recs.map(c => c.mu)], ys = [meterTau(90), ...recs.map(c => c.tau)];
-  G.P.draw({ xr: [0, upTo(Math.max(...xs) * 1.1)], yr: [0, upTo(Math.max(...ys, 1e-6) * 1.1)], curves: [{ f: x => x * B(), color: REF }],
-    pts: recs.map(c => ({ x: c.mu, y: c.tau, on: c.B === B() })), cur: { x: mu(), y: meterTau(90) } });
+  const tNow = meterTau(theta()), xs = [mu(), ...recs.map(c => c.mu)], ys = [tNow, mu() * B(), ...recs.map(c => c.tau)], on = $('ref').checked;
+  G.refKey.style.display = on ? '' : 'none';
+  G.P.draw({ xr: [0, upTo(Math.max(...xs) * 1.1)], yr: [0, upTo(Math.max(...ys, 1e-6) * 1.1)], curves: on ? [{ f: x => x * B(), color: REF }] : [],
+    pts: recs.map(c => ({ x: c.mu, y: c.tau, on: c.B === B() })), cur: { x: mu(), y: tNow } });
 }
+
+// θ = 90°에 맞았는가. 아니면 이유 글.
+function aimed() { return Math.abs(theta() - 90) <= TOL ? '' : 'θ를 90°에 맞춰야 기록됨'; }
 
 function fill() {
   const t = theta();
   $('muval').innerHTML = tex(`\\mu = NiA = ${sigTex(mu())}\\ \\mathrm{A\\cdot m^2}`);
   $('tauval').innerHTML = `토크계 ${tex(`\\textcolor{#840025}{\\tau = ${num(meterTau(t))}\\ \\mathrm{N\\cdot m}}`)}`;
-  $('Uval').innerHTML = `회전 빠르기 ${tex(`${num(revs())}`)} 바퀴/s`;
+  const why = aimed(); $('rec').disabled = !!why; $('why').textContent = why;
   $('Nv').innerHTML = tex(String(N()));
   $('iv').innerHTML = tex(`${sigTex(I())}\\ \\mathrm{A}`);
   $('Av').innerHTML = tex(`${sigTex(A())}\\ \\mathrm{m^2}`);
@@ -121,15 +105,6 @@ function draw() {
   const ax0 = p([0, 0, Z0]), ax1 = p([0, 0, h + 0.09]);
   el('line', { x1: ax0[0], y1: ax0[1], x2: ax1[0], y2: ax1[1], stroke: '#4b5258', 'stroke-width': 5 * q, 'stroke-linecap': 'round' }, S.coil);
   el('line', { x1: ax0[0], y1: ax0[1], x2: ax1[0], y2: ax1[1], stroke: '#c9d0d6', 'stroke-width': 2 * q, 'stroke-linecap': 'round' }, S.coil);
-  // 전류 뒤집기를 켜면 축 아래에 정류자(코일과 함께 도는 갈라진 고리 두 쪽)와 고정된 솔 두 개를 그린다.
-  if (flip()) {
-    const zc = -h - 0.035, rc = 0.028;
-    for (const k of [0, 1]) {
-      const a0 = al + Math.PI / 2 + k * Math.PI + 0.25, a1 = a0 + Math.PI - 0.5;
-      for (const z of [zc - 0.012, zc + 0.012]) el('polyline', { points: ptsAttr(Array.from({ length: 13 }, (_, j) => p([rc * Math.cos(a0 + (a1 - a0) * j / 12), rc * Math.sin(a0 + (a1 - a0) * j / 12), z]))), fill: 'none', stroke: '#8a5a2b', 'stroke-width': 4 * q, 'stroke-linecap': 'round' }, S.coil);
-    }
-    for (const sx of [-1, 1]) { const A1 = p([sx * (rc + 0.004), 0, zc]), A2 = p([sx * (rc + 0.03), 0, zc]); el('line', { x1: A1[0], y1: A1[1], x2: A2[0], y2: A2[1], stroke: '#2d3640', 'stroke-width': 7 * q, 'stroke-linecap': 'square' }, S.coil); }
-  }
   // 코일(감은 수만큼 겹친 고리, 많으면 6줄)과 변 번호
   const n = [Math.cos(al), Math.sin(al), 0], t = [-Math.sin(al), Math.cos(al), 0];
   const C = (u, z, o = 0) => [t[0] * u + n[0] * o, t[1] * u + n[1] * o, z];
@@ -178,10 +153,10 @@ function draw() {
   declutter([S.lmu, S.ltau, S.lth, ...S.lF, S.lB, ...S.back.querySelectorAll('text'), ...S.front.querySelectorAll('text')], [readoutRect()]);
 }
 
-function restart() { al = rad(Number($('th').value)); w = 0; sgn = 1; draw(); }
-$('rev').addEventListener('click', () => { sgn = -sgn; draw(); });
+function restart() { al = rad(Number($('th').value)); w = 0; draw(); }
 $('rec').addEventListener('click', () => {
-  const c = { mu: mu(), B: B(), tau: meterTau(90) };
+  if (aimed()) return;
+  const c = { mu: mu(), B: B(), tau: meterTau(theta()) };
   const j = recs.findIndex(d => Math.abs(d.mu - c.mu) < 1e-12 && d.B === c.B);
   if (j >= 0) recs[j] = c; else recs.push(c);
   drawGraph();
@@ -190,24 +165,19 @@ const ck = clock({
   step(dt) {
     const n = Math.max(1, Math.ceil(dt / 0.001)), h = dt / n;
     for (let j = 0; j < n; j++) {
-      if (flip()) sgn = Math.sin(al) < 0 ? -1 : Math.sin(al) > 0 ? 1 : sgn;
       // 반 걸음 속도, 위치, 반 걸음 속도(속도 베를레)
       w += 0.5 * h * (tauZ() - FRIC * w) / INERTIA; al += h * w;
-      if (flip()) sgn = Math.sin(al) < 0 ? -1 : Math.sin(al) > 0 ? 1 : sgn;
       w += 0.5 * h * (tauZ() - FRIC * w) / INERTIA;
       w = Math.max(-WMAX, Math.min(WMAX, w));
     }
     al = Math.atan2(Math.sin(al), Math.cos(al));
-    tNow += dt;
-    if (!hist.length || tNow - hist[hist.length - 1][0] > 0.04) hist.push([tNow, revs()]);
-    while (hist.length && hist[0][0] < tNow - WIN) hist.shift();
     $('th').value = Math.round(theta());
     draw();
     return true;
   },
-  reset() { for (const [id, v] of Object.entries({ N: 10, i: 2, A: 200, B: 0.5, th: 60 })) $(id).value = v; $('flip').checked = false; recs = []; hist = []; tNow = 0; restart(); },
+  reset() { for (const [id, v] of Object.entries({ N: 10, i: 2, A: 200, B: 0.5, th: 60 })) $(id).value = v; $('ref').checked = false; recs = []; restart(); },
 });
 $('th').addEventListener('input', () => { ck.stop(); restart(); });
 for (const id of ['N', 'i', 'A', 'B']) $(id).addEventListener('input', draw);
-$('flip').addEventListener('change', () => { sgn = flip() ? (Math.sin(al) < 0 ? -1 : 1) : 1; draw(); });
+$('ref').addEventListener('change', drawGraph);
 restart();

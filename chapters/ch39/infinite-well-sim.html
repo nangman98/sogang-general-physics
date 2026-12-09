@@ -16,6 +16,8 @@
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 #L, #lam { width: 120px; }
 .bar label .read { display: inline-block; min-width: 4.6em; }
+.bar button#rec:disabled { border-color: #d9d9d9; color: #8a8a8a; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } }
 @media (max-width: 500px) { .readout { font-size: 15px; } }
 </style>
@@ -36,7 +38,7 @@
 <label for="L">우물 폭 <span data-tex="L"></span> <input type="range" id="L" min="100" max="1000" step="10" value="300"> <span class="read" id="Lval"></span></label>
 <label for="lam">광자 파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="0" max="3.3" step="0.001" value="3.3"> <span class="read" id="lamval"></span></label>
 <label for="scan"><input type="checkbox" id="scan" checked> 자동 훑기</label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span class="why" id="why"></span>
 <label for="ref"><input type="checkbox" id="ref"> 식 (39.1.4)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="맨 위 띠는 쏜 광자의 에너지 hf마다 흡수(진한 빨강)와 통과(회색) 표시. 가운데 칸은 기록한 양자수 n과 준위 에너지 E_n의 점과 식 (39.1.4) 곡선, 아래 칸은 기록한 우물 폭 L과 E_2 − E_1의 로그 눈금 점과 식 곡선"></svg>

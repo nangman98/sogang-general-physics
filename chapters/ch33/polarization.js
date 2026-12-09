@@ -180,7 +180,8 @@ function drawGraph() {
   G.ref.style.display = G.refKey.style.display = on ? '' : 'none';
   if (on) G.ref.setAttribute('d', P.path(x => I1 * Math.cos(x * RAD) ** 2, 0, 90));
   G.pts.replaceChildren();
-  for (const r of recs) dot(k, P, r.th, r.I, true, r.third ? ORANGE : INK, G.pts);
+  // 지금 광원과 다른 광원으로 잰 기록은 속 빈 옅은 점으로 둔다(한 그래프에 섞여 읽히지 않게)
+  for (const r of recs) dot(k, P, r.th, r.I, r.src === $('src').value, r.third ? ORANGE : INK, G.pts);
   k.set(G.cur, { cx: P.gx(th), cy: P.gy(meterI(sh, S.mx ?? 0)) });
 }
 
@@ -207,7 +208,7 @@ for (const id of ['src', 'a1', 'a2', 'a3', 'third']) { $(id).addEventListener('i
 $('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const sh = chain(), I = meterI(sh, S.mx), th = between(a1(), a2());
-  recs.push({ th, I, third: third() });
+  recs.push({ th, I, third: third(), src: $('src').value });
   if (recs.length > 40) recs.shift();
   drawGraph();
 });

@@ -8,8 +8,10 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 #Eval { display: inline-block; min-width: 82px; }
-#qval { display: inline-block; min-width: 64px; }
-@media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } }
+.bar { gap: 6px 14px; }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+@media (max-width: 860px) { .page.screen .stagewrap { height: 400px; } .page.screen svg.graphs { height: 400px; } .readout { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -20,14 +22,15 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{V_f - V_i = -\int_i^f \vec E\cdot d\vec s}"></div><span class="eq-no">시험 전하 <span data-tex="q_0 = +1.00\ \mathrm{nC}"></span></span></div>
 <p class="next"><a href="point-potential.html">다음 → 점전하의 퍼텐셜</a></p>
 </div>
-<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전기력선과 그에 수직인 등퍼텐셜면의 단면, 점 i에서 출발해 끌어 옮긴 시험 전하 q_0의 경로. 균일한 전기장 또는 점전하의 전기장" style="touch-action:none"></svg>
+<div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전기력선과 그에 수직인 등퍼텐셜면의 단면, 점 i에서 출발해 끌어 옮긴 시험 전하 q_0의 경로" style="touch-action:none"></svg>
 <div class="readout" id="ro"></div></div>
 <div class="bar">
 <button id="reset" aria-label="처음으로">↺</button>
-<label for="mode">전기장 <select id="mode"><option value="uni" selected>균일한 전기장</option><option value="pt">점전하</option></select></label>
-<label for="E" id="Elab">세기 <span data-tex="E"></span> <input type="range" id="E" min="0" max="2000" step="50" value="1000"> <span class="read" id="Eval"></span></label>
-<label for="q" id="qlab">전하 <span data-tex="q"></span> <input type="range" id="q" min="-10" max="10" step="1" value="5"> <span class="read" id="qval"></span></label>
+<label for="E" id="Elab">전기장 <span data-tex="E"></span> <input type="range" id="E" min="0" max="2000" step="50" value="1000"> <span class="read" id="Eval"></span></label>
+<button id="rec">기록</button>
+<label for="ref"><input type="checkbox" id="ref"> 식 (24.2.4)</label>
 </div>
+<svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 가로축은 두 끝점의 퍼텐셜 차 V_f − V_i, 세로축은 전기장이 시험 전하에 한 일 W. 켜면 식 (24.2.4)의 직선 W = −q_0(V_f − V_i)를 겹친다"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="equipotential.js"></script>

@@ -9,6 +9,9 @@
 <style>
 .bar label .read { display: inline-block; min-width: 4.4em; }
 .bar input[type=range] { width: 120px; }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #6b6b6b; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 340px; } }
 @media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
 </style>
@@ -21,15 +24,16 @@
 <div class="eq"><div class="eq-tex" data-tex="\textcolor{#840025}{T \approx e^{-2bL}}"></div><span class="eq-no"><span data-tex="h = 6.63\times10^{-34}\ \mathrm{J\cdot s},\ m = 9.11\times10^{-31}\ \mathrm{kg}"></span></span></div>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위는 퍼텐셜 에너지 그림. 두께 L, 높이 U_b인 장벽과 에너지 E의 전자가 하나씩 와서 장벽을 지나거나 되돌아간다. 아래는 같은 x축의 확률 밀도 |ψ|², 장벽 앞에서 출렁이고 장벽 안에서 줄어 장벽 뒤에서 작고 일정하다" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="bval"></div><div class="read" id="Tval"></div><div class="read" id="cnt"></div></div></div>
+<div class="readout"><div class="read" id="cnt"></div><div class="read" id="Tval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="쏘기">▶</button><button id="reset" aria-label="처음으로">↺</button>
-<label for="speed">배속 <select id="speed"><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+<button id="play" aria-label="쏘기">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
+<label for="speed">배속 <select id="speed"><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option><option value="64">64×</option></select></label>
 <label for="L">두께 <span data-tex="L"></span> <input type="range" id="L" min="0.05" max="1" step="0.01" value="0.2"> <span class="read" id="Lv"></span></label>
 <label for="Ub">높이 <span data-tex="U_b"></span> <input type="range" id="Ub" min="1" max="10" step="0.1" value="6.8"> <span class="read" id="Uv"></span></label>
 <label for="E">에너지 <span data-tex="E"></span> <input type="range" id="E" min="0.1" max="9.9" step="0.1" value="5.1"> <span class="read" id="Ev"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (38.9.1) 직선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="가로축 장벽 두께 L, 세로축 로그 눈금의 투과 계수 T. 지금 U_b와 E에서의 직선 T = e^(−2bL)과 지금 두께의 점, 쏜 전자 가운데 통과한 비율" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="가로축 장벽 두께 L, 세로축 로그 눈금의 투과 계수 T. 두께마다 기록한 통과 비율 점과 지금 센 비율, 켜면 지금 U_b와 E에서의 직선 T = e^(−2bL)" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="tunnel.js"></script>

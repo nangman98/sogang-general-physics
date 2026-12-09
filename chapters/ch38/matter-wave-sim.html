@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="../../core/chapter.css">
 <style>
 .bar label .read { display: inline-block; min-width: 4.2em; }
+.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #6b6b6b; cursor: default; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 600px; } .page.screen svg.graphs { height: 320px; } }
 @media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
 </style>
@@ -23,12 +26,13 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="왼쪽은 옆에서 본 전자총, 간격 d인 이중 슬릿, 거리 D 뒤의 화면. 오른쪽은 앞에서 본 화면에 전자가 하나씩 점으로 찍혀 쌓이는 모습" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Nval"></div><div class="read" id="pval"></div><div class="read" id="lval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="지우기">↺</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="speed">배속 <select id="speed"><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
 <label for="K">운동 에너지 <span data-tex="K"></span> <input type="range" id="K" min="1" max="100" step="1" value="50"> <span class="read" id="Kv"></span></label>
 <label for="rate">초당 전자 수 <input type="range" id="rate" min="1" max="500" step="1" value="40"> <span class="read" id="rv"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (38.5.1) 직선</label>
 </div>
-<svg id="graphs" class="graphs" role="img" aria-label="화면 위치 y에 따라 찍힌 전자 수 막대와 같은 수의 전자가 확률대로 찍힐 때의 곡선" style="touch-action:none"></svg>
+<svg id="graphs" class="graphs" role="img" aria-label="위는 화면 위치 y에 따라 찍힌 전자 수 막대와 끌어 옮기는 두 표시선, 아래는 기록한 (1/p, λ) 점과 기울기 h인 직선" style="touch-action:none"></svg>
 </div>
 <script type="module" src="../../core/chapter.js"></script>
 <script type="module" src="matter.js"></script>

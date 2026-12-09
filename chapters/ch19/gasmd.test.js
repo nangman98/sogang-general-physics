@@ -1,7 +1,7 @@
 // 19장 분자 시뮬레이션 엔진(gasmd.js) 시험. 기댓값은 교재 식으로 따로 손계산한 숫자다(R = 8.31 J/mol·K).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGas, place, sameSpeed, maxwellVel, isotropize, scaleVel, step, sumV2, speedOf } from './gasmd.js';
+import { makeGas, place, sameSpeed, maxwellVel, isotropize, scaleVel, step, sumV2, speedOf, scatter } from './gasmd.js';
 import { R, rng, vrms } from './kinetic.js';
 
 const rel = (x, y, e) => assert.ok(Math.abs(x - y) <= e * Math.abs(y), `${x} vs ${y} (rel ${e})`);
@@ -102,4 +102,41 @@ test('the same expansion touching a 400 K reservoir stays at 400 K and takes in 
   rel(r.W, 3652, 0.12);
   rel(r.Q, 3652, 0.2);
   rel(r.T, 400, 0.2);
+});
+
+// 단열 팽창 쪽처럼 분자 2000개(그리는 150개는 서로 충돌, 나머지 1850개는 scatter)로 30 s(화면) 동안 0.0100 → 0.0300 m³, 멈춘 뒤 1 s 더.
+// 교재 손계산 T_f = 400·3^(−2/3) = 192.3 K, 등온이면 Q = nRT ln 3 = 8.31·400·1.0986 = 3652 J.
+function run2000(opt, seed) {
+  const M = 39.9e-3, SLOW = 2e-3, rand = rng(seed), mk = (N, r) => {
+    const g = makeGas({ N, L: [Math.sqrt(0.1), 0.1, Math.sqrt(0.1)], r, inset: false });
+    place(g, rand); maxwellVel(g, 1, rand); isotropize(g, vrms(400, M)); return g;
+  };
+  const gv = mk(150, 0.004), gh = mk(1850, 0.004), dt = SLOW / 60, u = 0.2 / (30 * SLOW), p = 1 - Math.exp(-2e4 * dt);
+  let W = 0, Q = 0, k = 0;
+  const Tnow = () => M * (sumV2(gv) + sumV2(gh)) / (3 * 8.31 * 2000), last = [];
+  while (gv.L[1] < 0.3 - 1e-12 || k++ < 60) {
+    const uu = Math.min(u, (0.3 - gv.L[1]) / dt);
+    scatter(gh, p, rand);
+    const a = step(gv, dt, { collide: true, piston: uu, rand, ...opt }), b = step(gh, dt, { piston: uu, rand, ...opt });
+    gh.L[1] = gv.L[1]; W += a.work + b.work; Q += a.heat + b.heat;
+    last.push(Tnow()); if (last.length > 60) last.shift();
+  }
+  const J = x => x * M / 2000;
+  return { T: last.reduce((s, x) => s + x, 0) / last.length, W: J(W), Q: J(Q) };   // T는 화면처럼 마지막 1 s(60걸음) 평균
+}
+test('scatter keeps every speed and the energy', () => {
+  const rand = rng(4), g = makeGas({ N: 50, L: [1, 1, 1] });
+  maxwellVel(g, 300, rand);
+  const s0 = Array.from({ length: 50 }, (_, i) => speedOf(g, i)), e0 = sumV2(g);
+  scatter(g, 1, rand);
+  for (let i = 0; i < 50; i++) rel(speedOf(g, i), s0[i], 1e-12);
+  rel(sumV2(g), e0, 1e-12);
+});
+test('2000 molecules (adiabatic page) give T_f = 192 K and Q = 3652 J within 3 %', () => {
+  const a = run2000({ rough: true }, 21);
+  rel(a.T, 192.3, 0.03);
+  const b = run2000({ thermal: Math.sqrt(8.31 * 400 / 39.9e-3) }, 21);
+  rel(b.T, 400, 0.04);
+  rel(b.Q, 3652, 0.05);
+  rel(b.W, 3652, 0.05);
 });

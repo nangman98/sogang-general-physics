@@ -3,8 +3,10 @@
 // 고르게 퍼져 있다고 보고 그린다. 바깥 회로의 전위차 V는 집전기 C를 T보다 V만큼 낮게 하므로 T에서 C까지 가는 동안 전자는 eV만큼 에너지를 잃는다.
 // K > eV인 전자만 C에 닿고 나머지는 되돌아온다. 전류는 i = eR(1 − V/V_stop) (R 초당 광자 수)이고 V ≥ V_stop = K_max/e (38.2.1)이면 0이다.
 // 장면의 광자 점과 전자는 보이기 위한 표본이다(초당 광자 10¹⁰개마다 화면에 12개). 전자의 화면 속력은 √K에 비례하고 감속은 V에 비례한다.
-// 오른쪽 위는 지금 f, 세기에서 V에 따른 전류 i, 아래는 V_stop–f 그래프다. V를 올려 전류가 막 0이 되면 그 진동수의 V_stop을 점으로 찍고
-// 같은 금속의 점이 둘 이상이면 기울기 h/e인 직선 V_stop = (h/e)f − Φ/e (38.2.3)를 긋는다. 금속을 바꾸면 그 금속의 점을 따로 모은다.
+// 오른쪽 위는 V를 바꿀 때마다 전류계로 읽은 (V, i) 점, 아래는 V_stop–f 그래프다. 학생이 V를 올려 전류가 막 0이 된 자리(V_stop에서 0.06 V 안)를
+// 찾아야 K_max = eV_stop을 진한 빨강으로 보이고 "기록"이 켜진다. 기록은 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다.
+// "식 (38.2.3) 직선"을 켜면 기울기 h/e인 직선 V_stop = (h/e)f − Φ/e를 겹친다(처음에는 꺼 둔다). 금속마다 점을 따로 모은다.
+// ↺는 표적, f, 세기, V, 체크를 처음 값으로 돌리고 점을 모두 지운다.
 import { HEV, C, E, photonEnergy, kmax, vstop, cutoff, current } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
@@ -14,13 +16,25 @@ const $ = id => document.getElementById(id);
 const f = () => Number($('f').value) * 1e14, phi = () => Number($('metal').value), R = () => Number($('R').value) * 1e10, V = () => Number($('V').value);
 const MARK = { '2.28': '#E69F00', '4.50': '#56B4E9' };   // 금속별 점 채움
 const pts = { '2.28': [], '4.50': [] };
-let S = null, G = null, photons = [], elec = [], acc = 0, lastI = 0;
+const TOL = 0.06;   // V_stop 맞춤 허용 오차(V). slider 세 칸
+let S = null, G = null, photons = [], elec = [], acc = 0, trace = [];
+// 전류가 막 0이 된 자리인가. 아니면 그 까닭 글
+function why() {
+  const i = current(f(), phi(), R(), V());
+  if (R() <= 0) return '빛의 세기가 0이면 기록할 수 없음';
+  if (kmax(f(), phi()) <= 0) return 'V = 0에서도 전류가 0이라 저지 전압이 없음';
+  if (i > 0) return '전류가 0이 될 때까지 V를 올려 기록';
+  if (V() - vstop(f(), phi()) > TOL) return '전류가 막 0이 되는 V까지 낮춰 기록';
+  return '';
+}
 let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 function reads() {
   $('hfval').innerHTML = tex(`hf = ${texNum(photonEnergy(f()))}\\ \\mathrm{eV}`);
-  $('Kval').innerHTML = tex(`\\textcolor{#840025}{K_{\\text{max}} = ${kmax(f(), phi()) > 0 ? texNum(kmax(f(), phi())) : '0'}\\ \\mathrm{eV}}`);
-  $('Vsval').innerHTML = tex(`V_{\\text{stop}} = ${kmax(f(), phi()) > 0 ? texNum(vstop(f(), phi())) : '0'}\\ \\mathrm{V}`);
+  const w = why();
+  $('Kval').innerHTML = w ? `${tex('\\textcolor{#8a8a8a}{K_{\\text{max}} = eV_{\\text{stop}}}')} <span style="color:#8a8a8a">저지 전압 찾기 전</span>`
+    : tex(`\\textcolor{#840025}{K_{\\text{max}} = eV_{\\text{stop}} = ${texNum(V())}\\ \\mathrm{eV}}`);
+  $('rec').disabled = !!w; $('why').textContent = w;
   $('fval').innerHTML = tex(`${texNum(f())}\\ \\mathrm{Hz}`);
   $('Rval').innerHTML = tex(R() > 0 ? `${texNum(R())}\\ \\mathrm{s^{-1}}` : '0');
   $('Vval').innerHTML = tex(`${texNum(V())}\\ \\mathrm{V}`);
@@ -102,16 +116,14 @@ function graph() {
   const Kg = clamp(Math.min(w, h) / 420, 1, 1.3), gap = 14 * Kg, h1 = (h - gap) * 0.45;
   // 위: i–V
   const A = plotFrame(kk, { x: 0, y: 0, w, h: h1, xr: [0, 8], yr: [0, 4], K: Kg, xname: qname('V', 'V'), yname: qname('i', 'nA') });
-  const isat = current(f(), phi(), R(), 0) * 1e9, Ks = kmax(f(), phi());
-  const line = Ks > 0 && R() > 0 ? `${A.gx(0)},${A.gy(isat)} ${A.gx(Math.min(8, Ks))},${A.gy(Math.max(0, isat * (1 - 8 / Ks)))} ${A.gx(8)},${A.gy(Math.max(0, isat * (1 - 8 / Ks)))}` : `${A.gx(0)},${A.gy(0)} ${A.gx(8)},${A.gy(0)}`;
-  el('polyline', { points: line, fill: 'none', stroke: COLOR.b, 'stroke-width': 3 * Kg, 'stroke-linejoin': 'round' }, A.g);
+  for (const [v, ii] of trace) el('circle', { cx: A.gx(v), cy: A.gy(ii), r: 4 * Kg, fill: COLOR.ink }, A.g);   // 전류계로 읽은 점
   const i = current(f(), phi(), R(), V()) * 1e9;
   el('circle', { cx: A.gx(V()), cy: A.gy(i), r: 6 * Kg, fill: COLOR.b, stroke: '#ffffff', 'stroke-width': 1.5 }, A.g);
   A.frame();
   // 아래: V_stop–f. 가로축 f(10¹⁴ Hz)
   const B = plotFrame(kk, { x: 0, y: h1 + gap, w, h: h - h1 - gap, xr: [0, 20], yr: [0, 8], K: Kg, xname: `${qname('f', '')} (10<tspan baseline-shift="super" font-size="0.7em">14</tspan> Hz)`, yname: `${sub(qname('V', ''), 'stop')} (V)` });
   for (const [m, arr] of Object.entries(pts)) {
-    if (arr.length >= 2) {   // 기울기 h/e인 직선. 차단 진동수에서 0
+    if ($('ref').checked && (arr.length || m === $('metal').value)) {   // 기울기 h/e인 직선. 차단 진동수에서 0
       const f0 = cutoff(Number(m)) / 1e14;
       el('line', { x1: B.gx(f0), y1: B.gy(0), x2: B.gx(20), y2: B.gy(HEV * 20e14 - Number(m)), stroke: COLOR.ink, 'stroke-width': 1.8, 'stroke-dasharray': '7 5' }, B.g);
     }
@@ -129,14 +141,19 @@ function graph() {
   }
 }
 
-// 전위차를 올려 전류가 막 0이 되면 그 진동수의 V_stop을 찍는다.
+// 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다. 같은 진동수의 점은 바꿔 넣는다.
 function record() {
-  const i = current(f(), phi(), R(), V());
-  if (lastI > 0 && i === 0 && kmax(f(), phi()) > 0) {
-    const arr = pts[$('metal').value], ff = f();
-    if (!arr.some(p => Math.abs(p[0] - ff) < 1e10)) arr.push([ff, vstop(ff, phi())]);
-  }
-  lastI = i;
+  if (why()) return;
+  const arr = pts[$('metal').value], ff = f(), j = arr.findIndex(p => Math.abs(p[0] - ff) < 1e10);
+  if (j >= 0) arr.splice(j, 1);
+  arr.push([ff, V()]);
+  graph();
+}
+// 전류계 읽기 점. 같은 V는 바꿔 넣는다
+function sample() {
+  const v = V(), j = trace.findIndex(p => Math.abs(p[0] - v) < 1e-9);
+  if (j >= 0) trace.splice(j, 1);
+  trace.push([v, current(f(), phi(), R(), v) * 1e9]);
 }
 
 function draw() {
@@ -152,6 +169,10 @@ function draw() {
 }
 
 function reset() { photons = []; elec = []; acc = 0; draw(); }
+function resetAll() {
+  $('metal').value = '2.28'; $('f').value = 7; $('R').value = 1; $('V').value = 0; $('ref').checked = false;
+  pts['2.28'] = []; pts['4.50'] = []; trace = []; sample(); reset(); reads(); paint();
+}
 clock({
   step(dt) {
     if (!S) return;
@@ -168,9 +189,10 @@ clock({
     elec = elec.filter(e => e.x >= 0 && e.x < S.gap && e.t < 6);
     draw();
   },
-  reset,
+  reset: resetAll,
 });
-for (const id of ['f', 'R', 'V']) $(id).addEventListener('input', () => { if (id === 'V') record(); else lastI = current(f(), phi(), R(), V()); reads(); paint(); });
-$('metal').addEventListener('change', () => { lastI = current(f(), phi(), R(), V()); elec = []; reads(); paint(); });
-lastI = current(f(), phi(), R(), V());
-reset();
+for (const id of ['f', 'R', 'V']) $(id).addEventListener('input', () => { if (id !== 'V') trace = []; sample(); reads(); paint(); });
+$('metal').addEventListener('change', () => { trace = []; sample(); elec = []; reads(); paint(); });
+$('rec').addEventListener('click', record);
+$('ref').addEventListener('change', graph);
+sample(); reads(); reset();

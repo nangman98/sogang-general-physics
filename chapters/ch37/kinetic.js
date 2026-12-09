@@ -4,7 +4,8 @@
 // 식 (37.6.13)이 아니라 일정한 힘 F와 p = γmv (37.6.2)로 시간 단계마다 푼다(relativity.js accelerate). 입자는 비행관의 두 검출기 D1, D2 사이
 // 8.40 m를 지나고 D1이 켠 타이머를 D2가 멈춘다. 잰 시간 Δt로 v = 8.40 m/Δt를 구한다. 위 칸에는 D1에서 함께 떠난 빛 펄스가 간다.
 // "기록"은 (K/mc², v/c)를 오른쪽 그래프에 찍는다. ½mv²로 기대한 속력 √(2K/m)(초록 점선)은 c를 넘지만 잰 점은 c 점선 아래 식 (37.6.13) 곡선 위에 놓인다.
-// slider는 K/mc²의 상용로그(10⁻²–10²)다. ↺는 기록을 지우고 처음으로 돌린다.
+// slider는 K/mc²의 상용로그(10⁻²–10²)다. "식 (37.6.13)"을 켜면(처음에는 꺼 둔다) 그 곡선과 범례를 보인다.
+// ↺는 입자, 가속 전압, 체크를 처음 값으로 돌리고 기록을 지운다. 세로축 0 눈금 숫자는 가로축 10⁻² 숫자와 겹쳐 적지 않는다.
 import { accelerate, PARTICLES, FLIGHT, C } from './relativity.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
@@ -93,24 +94,26 @@ stage($('graphs'), k => {
   const { el, w, h } = k;
   const F = plotFrame(k, { x: 0, y: 30, w, h: h - 30, xr: [-2, 2], yr: [0, 2], xticks: [-2, -1, 0, 1, 2], yticks: [0, 0.5, 1, 1.5, 2],
     xfmt: v => `10<tspan baseline-shift="super" font-size="0.75em">${String(v).replace('-', '−')}</tspan>`,
-    xname: `${qname('K')}/${qname('mc')}²`, yname: `${qname('v')}/${qname('c')}` });
+    xname: `${qname('K')}/${qname('mc')}²`, yname: `${qname('v')}/${qname('c')}`, yfmt: v => (v === 0 ? '' : String(v)) });
+  const refG = el('g', {}, F.g), refL = el('g');
   const pts = fn => Array.from({ length: 241 }, (_, i) => { const x = -2 + 4 * i / 240, kk = 10 ** x; return `${F.gx(x).toFixed(1)},${F.gy(Math.min(2.2, fn(kk))).toFixed(1)}`; }).join(' ');
   el('polyline', { points: pts(kk => Math.sqrt(2 * kk)), fill: 'none', stroke: CLS, 'stroke-width': 2.4, 'stroke-dasharray': '8 5' }, F.g);
-  el('polyline', { points: pts(kk => Math.sqrt(1 - 1 / (1 + kk) ** 2)), fill: 'none', stroke: REL, 'stroke-width': 2.6 }, F.g);
+  el('polyline', { points: pts(kk => Math.sqrt(1 - 1 / (1 + kk) ** 2)), fill: 'none', stroke: REL, 'stroke-width': 2.6 }, refG);
   el('line', { x1: F.L, x2: F.R, y1: F.gy(1), y2: F.gy(1), stroke: COLOR.ink, 'stroke-width': 1.4, 'stroke-dasharray': '6 5' }, F.g);
-  G = { k, F, dots: el('g', {}, F.g), now: el('circle', { r: 7, fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, F.g) };
+  G = { k, F, refG, refL, dots: el('g', {}, F.g), now: el('circle', { r: 7, fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }, F.g) };
   F.frame();
   halo(text(el, `${it('v')} = ${it('c')}`, { x: F.L + 8, y: F.gy(1) - 7, 'font-size': 14, fill: COLOR.ink }));
-  const lg = (y, mk, txt) => { mk(F.L + 22, y); text(el, txt, { x: F.L + 40, y: y + 5, 'font-size': 14, fill: COLOR.ink }); };
+  const lg = (y, mk, txt, p) => { mk(F.L + 22, y, p); text(el, txt, { x: F.L + 40, y: y + 5, 'font-size': 14, fill: COLOR.ink }, p); };
   lg(F.T + 18, (x, y) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: CLS, 'stroke-width': 2.4, 'stroke-dasharray': '6 4' }), `${it('K')} = ½${it('mv')}² (37.6.12)로 기대한 속력`);
-  lg(F.T + 40, (x, y) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: REL, 'stroke-width': 2.6 }), `${it('K')} = ${it('mc')}²(${it('γ')} − 1) (37.6.13)`);
-  lg(F.T + 62, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
-  lg(F.T + 84, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }), '지금 잰 값');
+  lg(F.T + 40, (x, y) => el('circle', { cx: x, cy: y, r: 5, fill: COLOR.ink }), '기록');
+  lg(F.T + 62, (x, y) => el('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: COLOR.vel, 'stroke-width': 2.5 }), '지금 잰 값');
+  lg(F.T + 84, (x, y, p) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: REL, 'stroke-width': 2.6 }, p), `${it('K')} = ${it('mc')}²(${it('γ')} − 1) (37.6.13)`, refL);
   drawGraph();
 });
 function drawGraph() {
   if (!G) return;
   const { k, F } = G, r = result();
+  for (const g of [G.refG, G.refL]) g.style.display = $('ref').checked ? '' : 'none';
   G.dots.replaceChildren();
   for (const p of recs) k.el('circle', { cx: F.gx(p.x), cy: F.gy(p.y), r: 5, fill: COLOR.ink, stroke: '#ffffff', 'stroke-width': 1 }, G.dots);
   G.now.style.display = done ? '' : 'none';
@@ -139,10 +142,11 @@ function draw() {
 function reset() { tt = 0; done = false; draw(); }
 clock({
   step(dt) { tt += dt; if (tt >= ACC + flightScreen() + HOLD) tt = 0; draw(); },
-  reset() { recs = []; reset(); },
+  reset() { recs = []; $('part').value = 'electron'; $('W').value = 0.29; $('ref').checked = false; ballPaint(); reset(); },
 });
 $('W').addEventListener('input', () => { tt = 0; done = false; draw(); reads(); drawGraph(); });
 $('part').addEventListener('change', () => { tt = 0; done = false; ballPaint(); draw(); reads(); drawGraph(); });
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   if (!done) return;
   const x = Number($('W').value), y = FLIGHT / result().dt / C;

@@ -6,7 +6,9 @@
 // 선 스펙트럼이 저절로 생긴다(화면 원자 말고도 관 속 많은 원자의 광자를 함께 센다). 세로축은 광자 수의 로그 눈금이다.
 // 주황 커서를 끌거나 slider로 선의 파장을 재고, 그 선이 어느 전이인지 n_high, n_low를 골라 "기록"하면 아래 그래프에
 // (1/n_high², 1/λ) 점을 찍는다. 맞게 고른 점은 기울기 −R인 직선(n_low마다 하나) 위에 놓인다. "식 (39.5.15)"를 켜면 그 직선들을 겹친다.
-// 고른 n_low와 같은 기록 점이 둘 이상이면 그 점들에 맞춘 직선의 기울기를 적는다.
+// 고른 n_low와 같은 기록 점이 둘 이상이면 그 점들에 맞춘 직선의 기울기를 아래 칸 오른쪽 위에 적는다.
+// 커서가 광자가 쌓인 선(칸 다섯 개 넘게 센 봉우리)에서 log λ로 0.005(약 1 %) 안에 있을 때만 커서 λ와 hc/λ를 검정으로 보이고 기록을 받는다.
+// 그 밖에서는 회색으로 "맞추기 전"을 보이고 기록 단추를 흐리게 한다. 식 체크는 처음에 꺼 둔다. ↺는 커서, n, 체크를 처음 값으로 돌리고 기록을 지운다.
 import { hydrogenEV, rydbergLambda, photonEV, excite, cascade, rng, RYD } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
@@ -30,6 +32,16 @@ function count(lo, hi) {
   if (b >= 0 && b < NB) hist[b]++;
 }
 fresh();
+// 커서 자리의 선. 커서 둘레 ±0.005(log10) 안 칸들의 개수 합이 5를 넘으면 선 위에 있다고 본다
+const TOLG = 0.005;
+function onLine() {
+  const c = Number($('cur').value), b0 = Math.floor((c - TOLG - LG0) / (LG1 - LG0) * NB), b1 = Math.floor((c + TOLG - LG0) / (LG1 - LG0) * NB);
+  let n = 0; for (let b = Math.max(0, b0); b <= Math.min(NB - 1, b1); b++) n += hist[b];
+  if (n <= 5) return false;
+  // 봉우리 가운데에 있는가(가까운 기록 가능한 이론선이 아니라 센 칸의 무게 중심으로 판단)
+  let s = 0, m = 0; for (let b = Math.max(0, b0 - 2); b <= Math.min(NB - 1, b1 + 2); b++) { s += hist[b]; m += hist[b] * (LG0 + (b + 0.5) * (LG1 - LG0) / NB); }
+  return Math.abs(m / s - c) <= TOLG;
+}
 
 $('lamval').innerHTML = `커서 ${tex('\\lambda = 0000\\ \\mathrm{nm}')}`; $('hcval').innerHTML = tex('hc/\\lambda = 00.0\\ \\mathrm{eV}');
 $('dEval').innerHTML = tex('E_6 - E_5 = 00.0\\ \\mathrm{eV}');
@@ -41,14 +53,14 @@ stage($('scene'), k => {
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#bg39)' });
   const rb = document.querySelector('.readout').getBoundingClientRect(), box = $('scene').getBoundingClientRect(), rbt = rb.bottom - box.top;
   // 준위 도표(오른쪽)
-  const T = 34 * q, B = h - 26 * q, ax = w - 220 * q, lx0 = ax + 42 * q, lx1 = w - 24 * q;
+  const T = 34 * q, B = h - 26 * q, ax = Math.min(w - 150 * q, Math.max(w - 220 * q, rb.right - box.left + 52 * q)), lx0 = ax + 42 * q, lx1 = w - 24 * q;
   const Emin = -14.2, Emax = 0.9, Y = e => B - (B - T) * (e - Emin) / (Emax - Emin);
   el('line', { x1: ax, y1: B, x2: ax, y2: T - 6 * q, stroke: INK, 'stroke-width': 1.5 });
   for (let v = -14; v <= 0; v += 2) {
     el('line', { x1: ax - 6 * q, y1: Y(v), x2: ax, y2: Y(v), stroke: INK });
     el('text', { x: ax - 10 * q, y: Y(v) + 0.35 * 13 * q, 'text-anchor': 'end', 'font-size': 13 * q, fill: '#555555' }).textContent = String(v).replace('-', '−');
   }
-  el('text', { x: ax - 10 * q, y: T - 14 * q, 'font-size': 16 * q, 'text-anchor': 'middle' }).innerHTML = `${it('E')} (eV)`;
+  el('text', { x: ax + 8 * q, y: T - 4 * q, 'font-size': 16 * q, 'text-anchor': 'start' }).innerHTML = `${it('E')} (eV)`;
   for (let n = 1; n <= NTOP; n++) el('line', { x1: lx0, y1: Y(hydrogenEV(n)), x2: lx1, y2: Y(hydrogenEV(n)), stroke: '#555555', 'stroke-width': 1.4 });
   el('line', { x1: lx0, y1: Y(0), x2: lx1, y2: Y(0), stroke: INK, 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
   for (const n of [1, 2, 3]) el('text', { x: lx0 - 5 * q, y: Y(hydrogenEV(n)) + 0.35 * fs, 'text-anchor': 'end', 'font-size': fs }).innerHTML = `${it('n')} = ${n}`;
@@ -87,12 +99,12 @@ stage($('graphs'), k => {
   const clab = halo(el('text', { y: P.T + 34 * Kg, 'font-size': 15 * Kg, fill: ORANGE }), 4);
   const set = X => setSlider($('cur'), P.vx(X));
   drag(cg, set); drag(cl, set);
-  const Q = plotFrame(k, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 0.27], yr: [0, 12], K: Kg, xticks: [0, 0.05, 0.1, 0.15, 0.2, 0.25], yticks: [0, 4, 8, 12],
+  const Q = plotFrame(k, { x: 0, y: h1 + 2, w, h: h - h1 - 14, xr: [0, 0.27], yr: [0, 12], K: Kg, xticks: [0, 0.05, 0.1, 0.15, 0.2, 0.25], yticks: [0, 4, 8, 12],
     xfmt: v => (v === 0 ? '0' : v.toFixed(2)), xname: `1/${it('n')}${sb('high')}<tspan baseline-shift="super" font-size="0.7em">2</tspan>`, yname: `1/${it('λ')} (μm<tspan baseline-shift="super" font-size="0.7em">−1</tspan>)` });
   const refs = el('g', {}, Q.g), pts = el('g', {}, Q.g);
   Q.frame();
   const refLab = el('g');
-  const slope = halo(el('text', { x: Q.R - 10, y: Q.B - 12 * Kg, 'text-anchor': 'end', 'font-size': 14 * Kg, fill: INK }), 3);
+  const slope = halo(el('text', { x: Q.R - 10, y: Q.T + 20 * Kg, 'text-anchor': 'end', 'font-size': 14 * Kg, fill: INK }), 3);
   G = { k, P, Q, bars, cl, cg, clab, refs, refLab, pts, slope, Kg };
   draw();
 });
@@ -153,8 +165,11 @@ function draw() {
     G.slope.style.display = sl === null ? 'none' : '';
     if (sl !== null) G.slope.innerHTML = `${it('n')}${sb('low')} = ${b} 기록 점 기울기 ${sig(sl, false)} m⁻¹`;
   }
-  $('lamval').innerHTML = `커서 ${tex(`\\lambda = ${sig(lam)}\\ \\mathrm{nm}`)}`;
-  $('hcval').innerHTML = tex(`hc/\\lambda = ${sig(photonEV(lam * 1e-9))}\\ \\mathrm{eV}`);
+  const ok = onLine(), gc = s => ok ? s : `\\textcolor{#8a8a8a}{${s}}`;
+  $('lamval').innerHTML = `${ok ? '커서' : '<span style="color:#8a8a8a">맞추기 전</span>'} ${tex(gc(`\\lambda = ${sig(lam)}\\ \\mathrm{nm}`))}`;
+  $('hcval').innerHTML = tex(gc(`hc/\\lambda = ${sig(photonEV(lam * 1e-9))}\\ \\mathrm{eV}\\ \\ {\\scriptsize (hc = 1240\\ \\mathrm{eV\\cdot nm})}`));
+  $('rec').disabled = !ok || a <= b;
+  $('why').textContent = !ok ? '커서를 스펙트럼 선에 맞추면 기록' : a <= b ? 'n_high > n_low로 고르면 기록' : '';
   $('dEval').innerHTML = a > b ? tex(`\\textcolor{#840025}{E_{${a}} - E_{${b}} = ${sig(hydrogenEV(a) - hydrogenEV(b))}\\ \\mathrm{eV}}`) : tex(`n_{\\text{high}} > n_{\\text{low}}\\text{로 고른다}`);
 }
 
@@ -185,11 +200,11 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { fresh(); rec = []; draw(); } });
+clock({ step, reset() { fresh(); rec = []; $('cur').value = 2.5; $('nh').value = '3'; $('nl').value = '2'; $('ref').checked = false; draw(); } });
 $('cur').addEventListener('input', draw);
 for (const id of ['nh', 'nl', 'ref']) $(id).addEventListener('change', draw);
 $('rec').addEventListener('click', () => {
-  if (nh() <= nl()) return;
+  if (nh() <= nl() || !onLine()) return;
   const p = { h: nh(), l: nl(), lam: cur() };
   rec = rec.filter(o => !(o.h === p.h && o.l === p.l)); rec.push(p);
   draw();

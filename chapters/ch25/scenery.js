@@ -16,6 +16,10 @@ export function paints(el) {
     <linearGradient id="lcd25" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfead2"/><stop offset="1" stop-color="#c4d4b4"/></linearGradient>`;
 }
 
+// 세운 μ가 든 KaTeX 글. KaTeX의 \\mu는 기울어지고 \\text{μ}는 글꼴 경고를 내므로 단위에는 \\mathrm{ZZMU}를 쓰고 그린 뒤 μ로 바꾼다.
+import { tex } from '../../core/simkit.js';
+export const texMu = s => tex(s).replace(/<mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">M<\/mi><mi mathvariant="normal">U<\/mi>/g, '<mi mathvariant="normal">μ</mi>').replaceAll('ZZMU', 'μ');
+
 // 기울인 기호와 아래 첨자(예 C_1, V_2). 흰 테두리를 둘러 그림 위에서도 읽힌다.
 export function sym(el, color, base, sub = '', size = 20, parent, rest = '') {
   const t = el('text', { fill: color, 'font-size': size, 'font-style': 'italic', 'font-family': 'Times New Roman, serif',

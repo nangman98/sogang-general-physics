@@ -15,6 +15,8 @@
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 320px; } .readout { font-size: 15px; padding: 4px 10px; } }
+.bar button#rec:disabled { opacity: 0.4; cursor: default; }
+.readout .gray { color: #8a8a8a; }
 </style>
 </head>
 <body>
@@ -33,7 +35,7 @@
 <label for="p">물체 거리 <span data-tex="p"></span> <input type="range" id="p" min="2" max="100" step="1" value="60"> <span class="read" id="pval"></span></label>
 <label for="r">곡률 반지름 <span data-tex="r"></span> <input type="range" id="r" min="10" max="60" step="2" value="40"> <span class="read" id="rval"></span></label>
 <span class="read" id="fval"></span>
-<label for="ref"><input type="checkbox" id="ref" checked> 식 (34.2.2)</label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (34.2.2)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 물체 거리 p와 스크린이나 핀으로 찾은 상 거리 i의 점, 식 (34.2.2)의 곡선과 p = f 점선"></svg>
 </div>

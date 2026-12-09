@@ -13,6 +13,8 @@
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 420px; } .readout { font-size: 15px; padding: 4px 10px; } }
+.bar button#rec:disabled { opacity: 0.4; cursor: default; }
+.readout .gray { color: #8a8a8a; }
 </style>
 </head>
 <body>
@@ -35,6 +37,7 @@
 <label for="y">점 P <span data-tex="y"></span> <input type="range" id="y" min="-50" max="50" step="0.05" value="18.65"> <span class="read" id="yval"></span></label>
 <label for="N">줄 간격 수 <select id="N"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
 <label for="cover"><input type="checkbox" id="cover"> <span data-tex="S_2"></span> 가리기</label>
+<label for="ref"><input type="checkbox" id="ref"> 기울기 1</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 λD/d와 자로 잰 밝은 줄 간격 Δy의 점, 기울기 1 직선"></svg>
 </div>

@@ -11,6 +11,8 @@
 .bar input[type=range] { width: 100px; }
 .bar .read { display: inline-block; min-width: 70px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { font-size: 13px; color: #6b6b6b; }
 #graphs { user-select: none; -webkit-user-select: none; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 600px; } }
 </style>
@@ -25,12 +27,13 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="기전력 ℰ인 전지, 스위치 S, 저항 R, 축전기 C의 회로, 스위치를 a에 닫으면 충전되고 b에 닫으면 방전, 축전기 판의 전하와 전류 방향으로 움직이는 전하 운반자" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="qval"></div><div class="read" id="ival"></div><div class="read" id="tauval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span id="why" class="why"></span>
 <span class="read" id="tval"></span>
 <label for="sw">스위치 S <select id="sw"><option value="a" selected>a (충전)</option><option value="b">b (방전)</option></select></label>
 <label for="E">기전력 <span data-tex="\mathscr{E}"></span> <input type="range" id="E" min="1" max="24" step="0.5" value="12"> <span class="read" id="Eval"></span></label>
 <label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="1" max="6" step="0.05" value="4"> <span class="read" id="Rval"></span></label>
 <label for="C">전기용량 <span data-tex="C"></span> <input type="range" id="C" min="-9" max="-3" step="0.05" value="-4"> <span class="read" id="Cval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (27.4.7)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="위는 전하 q의 시간 그래프와 끄는 커서, 커서 시각의 q/Cℰ, 아래는 기록한 RC와 커서로 잰 시간 상수 τ의 로그 그래프와 τ = RC 기준선"></svg>
 </div>

@@ -6,7 +6,9 @@
 // 두 값의 차 Δi, ΔV_L을 적는다. 회로 안 두 막대는 V_R = iR(노랑)과 V_L(파랑)이고 12 V가 막대 칸 반 높이다.
 // 오른쪽 위는 같은 시간축의 i(ℰ/R 점선)와 V_L 그래프다. 그래프 위 측정 커서(세로선)를 끌면 마지막 스위치 뒤 지난 시간 t − t_S와
 // 그동안 전류가 끝값까지 바뀐 몫을 읽는다. 그 몫이 63.2 %(1 − 1/e, 30.6.8)인 자리에 커서를 놓고 "기록"하면 (L/R, t − t_S) 점이 오른쪽 아래 그래프에 찍힌다.
-// 기록 그래프에는 τ_L = L/R (30.6.7) 직선을 겹친다. ↺는 기록을 지우고 처음 상태로 돌린다.
+// 커서가 바뀐 몫 63.2 % ± 1.5 %에 있고 마지막 스위치 뒤 L, R을 바꾸지 않았을 때만 "기록"이 켜진다(2026-12-09).
+// 기록 그래프의 τ_L = L/R (30.6.7) 직선은 체크로 켠다(처음에는 꺼 둠). ↺는 slider와 스위치를 처음 값으로 돌리고 기록을 지운다.
+// 10 s가 지나 멈춘 뒤 ℰ, R, L을 바꾸면 t = 0부터 다시 한다.
 import { rlStep, vL, tauL, energyB } from './induction.js';
 import { sig } from './fieldlines.js';
 import { tex, fmt } from '../../core/simkit.js';
@@ -17,7 +19,8 @@ import { recPanel, legend } from './recplot.js';
 const T_END = 10, VMAX = 12, BLUE = '#0072B2';
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), Rr = () => Number($('R').value), Ll = () => Number($('L').value), SW = () => $('sw').value;
-let t = 0, i = 0, hist = [], ev = [], flow = 0, S = null, G = null, GK = null, recs = [], cur = 1;
+let t = 0, i = 0, hist = [], ev = [], chg = [], flow = 0, S = null, G = null, GK = null, recs = [], cur = 1;   // chg: ℰ, R, L을 바꾼 시각
+const START = { sw: 'a', E: '10', R: '5', L: '5' }, FTOL = 0.015;
 const RG = { i: [0, 1], v: [-1, 1] };
 
 function scene(k) {
@@ -127,7 +130,7 @@ function setRanges(fresh) {
 }
 // 스위치를 바꾼 순간. 바로 전 V_L(옛 스위치)과 바로 뒤 V_L(새 스위치), 그 순간의 i
 function flip(from, to) { ev.push({ t, i, v0: from === null ? 0 : vL(i, from, E(), Rr()), v1: vL(i, to, E(), Rr()), sw: to }); }
-function reset() { t = 0; i = 0; flow = 0; hist = []; ev = []; flip(null, SW()); record(); setRanges(true); cur = Math.min(T_END, tauL(Ll(), Rr()) * 1.5); draw(); }
+function reset() { t = 0; i = 0; flow = 0; hist = []; ev = []; chg = []; flip(null, SW()); record(); setRanges(true); cur = Math.min(T_END, tauL(Ll(), Rr()) * 1.5); draw(); }
 
 // 마지막 스위치(커서 앞) 뒤의 시간과 전류가 끝값까지 바뀐 몫
 function cursorRead() {
@@ -136,7 +139,9 @@ function cursorRead() {
   let j = hist.findIndex(p => p.t >= cur - 1e-12); if (j < 0) j = hist.length - 1;
   const a = hist[Math.max(0, j - 1)], b = hist[j], f = b.t > a.t ? (cur - a.t) / (b.t - a.t) : 1, ic = a.i + (b.i - a.i) * Math.min(1, Math.max(0, f));
   const iend = e.sw === 'a' ? E() / Rr() : 0, frac = Math.abs(iend - e.i) > 1e-9 ? (ic - e.i) / (iend - e.i) : NaN;
-  return { dt: cur - e.t, ic, frac, e, iend };
+  const why = !Number.isFinite(frac) ? '전류가 바뀌지 않는 구간' : chg.some(u => u > e.t + 1e-9 && u <= cur + 1e-9) ? '스위치 뒤 L, R을 바꾸지 않은 구간에서 재기'
+    : Math.abs(frac - (1 - 1 / Math.E)) > FTOL ? '바뀐 몫 63.2 %에 커서를 맞추기 전' : '';
+  return { dt: cur - e.t, ic, frac, e, iend, why };
 }
 function drawEvents() {
   if (!GK) return;
@@ -155,6 +160,12 @@ function drawEvents() {
   const ymid = (GK.gyV(e.v0) + GK.gyV(e.v1)) / 2;
   put(GK.dv, Math.min(GK.Bv - 6, Math.max(GK.Tv + 16, ymid + 5)), `Δ${IT('V')}<tspan font-size="0.75em" dy="0.3em">${IT('L')}</tspan><tspan dy="-0.3em"> = ${plain(e.v1 - e.v0)} V</tspan>`);
   put(GK.di, Math.min(GK.Bi - 6, Math.max(GK.Ti + 16, GK.gyI(e.i) + (GK.gyI(e.i) > GK.Bi - 30 ? -12 : 20))), `Δ${IT('i')} = 0`);
+  // ℰ/R 글과 겹치면 Δi 글을 한 줄 아래(칸 밖이면 위)로 옮긴다
+  const a = GK.di.getBBox(), b = GK.eqt.getBBox();
+  if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) {
+    const dn = b.y + b.height + 14;
+    GK.k.set(GK.di, { y: dn < GK.Bi - 2 ? dn : b.y - 6 });
+  }
 }
 function drawCursor() {
   if (!GK) return;
@@ -174,9 +185,11 @@ function drawRec() {
   const P = GK.P, same = r => r.L === Ll() && r.R === Rr();
   P.set(10, 10);
   P.curve(GK.line, x => x, 2);
+  for (const e of [GK.line, GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
   P.dots(recs.map(r => ({ x: r.x, y: r.y, fill: same(r) ? INK : '#ffffff', stroke: INK })));
-  const c = cursorRead();
-  GK.now.style.display = c ? '' : 'none';
+  const c = cursorRead(), why = !c ? (cur > t ? '커서를 지나온 시각에 두기' : '') : c.why;
+  $('rec').disabled = !c || !!why; $('why').textContent = why;
+  GK.now.style.display = c && !c.why ? '' : 'none';
   if (c) GK.k.set(GK.now, { cx: P.gx(tauL(Ll(), Rr())), cy: Math.max(P.T, P.gy(c.dt)) });
 }
 const ck = clock({
@@ -194,13 +207,14 @@ const ck = clock({
 let swPrev = SW();
 $('sw').addEventListener('change', () => { flip(swPrev, SW()); swPrev = SW(); record(); setRanges(false); draw(); });   // 바뀌는 순간 V_L이 뛰는 것을 곧게 남긴다
 $('rec').addEventListener('click', () => {
-  const c = cursorRead(); if (!c) return;
+  const c = cursorRead(); if (!c || c.why) return;
   const r = { x: tauL(Ll(), Rr()), y: c.dt, L: Ll(), R: Rr() }, last = recs[recs.length - 1];
   if (last && last.x === r.x && last.y === r.y) return;
   recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
 });
-$('reset').addEventListener('click', () => { recs = []; swPrev = SW(); drawRec(); });
-for (const id of ['E', 'R', 'L']) $(id).addEventListener('input', () => { if (t === 0 && !ck.running) reset(); else { setRanges(false); record(); draw(); } });
+$('reset').addEventListener('click', () => { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; swPrev = SW(); reset(); });
+$('ref').addEventListener('change', drawRec);
+for (const id of ['E', 'R', 'L']) $(id).addEventListener('input', () => { if (!ck.running && (t === 0 || t >= T_END - 1e-9)) reset(); else { chg.push(t); setRanges(false); record(); draw(); } });
 stage($('scene'), scene);
 const SUP = { '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const plain = x => sig(x).replace(/\\times10\^\{(.+)\}/, (_, e) => ` × 10${[...e].map(c => SUP[c] ?? c).join('')}`);
@@ -239,7 +253,8 @@ stage($('graphs'), k => {
   GK.P = recPanel(k, { L, T: T2, R: Rt, B: B2, xname: `${IT('L')}/${IT('R')} (s)`, yname: `잰 ${IT('t')} − ${IT('t')}<tspan font-size="0.75em" dy="0.3em">S</tspan><tspan dy="-0.3em"> (s)</tspan>` });
   GK.line = k.el('polyline', { fill: 'none', stroke: '#840025', 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g);
   GK.now = k.el('circle', { r: 7, fill: 'none', stroke: '#D55E00', 'stroke-width': 2.6 });
-  legend(k, L + 10, T2 + 8, [{ color: '#840025', dash: '7 5', text: `${IT('τ')}<tspan font-size="0.75em" dy="0.3em">${IT('L')}</tspan><tspan dy="-0.3em"> = </tspan>${IT('L')}/${IT('R')} (30.6.7)` }, { dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: '#D55E00', text: '지금 커서' }]);
+  legend(k, L + 10, T2 + 8, [{ dot: true, color: INK, text: '기록' }, { dot: true, hollow: true, color: '#D55E00', text: '지금 커서' }]);
+  GK.lg = legend(k, L + 10, T2 + 60, [{ color: '#840025', dash: '7 5', text: `${IT('τ')}<tspan font-size="0.75em" dy="0.3em">${IT('L')}</tspan><tspan dy="-0.3em"> = </tspan>${IT('L')}/${IT('R')} (30.6.7)` }]);
   setRanges(true); draw();
 });
 reset();

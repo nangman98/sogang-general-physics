@@ -62,15 +62,17 @@ function drawLines() {
 stage($('graphs'), k => {
   const { w, h } = k, T = 54;
   G = { k, P: recPlot(k, { L: 70, T, R: w - 18, B: h - 50, xname: `${italic('d')} (cm)`, yname: `잰 ${italic('F')}/${italic('L')} (mN/m, 오른쪽 +)`, id: 'clip29p' }) };
-  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: '식 (29.2.3)' }]);
+  const lg1 = legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.lg = legend(k, lg1.getBBox().x - 14, T - 32, [{ kind: 'line', color: GREEN, text: '식 (29.2.3)' }]);   // 식 기준선 범례(체크로 켬)
   drawGraph();
 });
 
 function drawGraph() {
   if (!G) return;
+  G.lg.style.display = $('ref').checked ? '' : 'none';
   const same = c => c.ia === ia() && c.ib === ib(), ys = [meas() * 1e3, ...recs.map(c => c.F), Fon(2) * 1e3];
   const top = upTo(Math.max(...ys.map(Math.abs), 0.01) * 1.08), neg = Math.min(...ys) < -1e-9, pos = Math.max(...ys) > 1e-9;
-  G.P.draw({ xr: [0, 10.5], yr: [neg ? -top : 0, pos || !neg ? top : 0], curves: [{ f: u => (u > 0.5 ? Fon(u) * 1e3 : NaN), color: GREEN }],
+  G.P.draw({ xr: [0, 10.5], yr: [neg ? -top : 0, pos || !neg ? top : 0], curves: !$('ref').checked ? [] : [{ f: u => (u > 0.5 ? Fon(u) * 1e3 : NaN), color: GREEN }],
     pts: recs.map(c => ({ x: c.d, y: c.F, on: same(c) })), cur: { x: dNow(), y: meas() * 1e3 } });
 }
 
@@ -91,15 +93,15 @@ function draw() {
   S.gauge.replaceChildren();
   const up = ia() >= 0 ? -1 : 1, below = up < 0, g0 = X(d0()), mm = 20 * s / 10;   // 1 mm → 20배 확대 px
   const gy = below ? y0 + r + 36 * K : y0 - r - 50 * K, top = below ? gy - 14 * K : gy - 42 * K;
-  el('rect', { x: g0 - 1.25 * mm - 8 * K, y: top, width: 2.5 * mm + 16 * K, height: 56 * K, rx: 4, fill: '#fffdf4', stroke: '#8a7a4a' }, S.gauge);
+  el('rect', { x: g0 - 1.45 * mm - 8 * K, y: top, width: 2.9 * mm + 16 * K, height: 56 * K, rx: 4, fill: '#fffdf4', stroke: '#8a7a4a' }, S.gauge);
   const tk = below ? 1 : -1, lab = below ? gy + 22 * K : gy - 14 * K, ttl = below ? gy + 36 * K : gy - 28 * K;
-  for (let v = -1; v <= 1.0001; v += 0.1) {
-    const X1 = g0 + v * mm, big = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
+  for (let i = -12; i <= 12; i++) {
+    const v = i / 10, X1 = g0 + v * mm, big = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
     el('line', { x1: X1, x2: X1, y1: gy, y2: gy + tk * (big ? 10 : 5) * K, stroke: INK }, S.gauge);
     if (big) el('text', { x: X1, y: lab, 'text-anchor': 'middle', 'font-size': 10 * K, fill: '#333333' }, S.gauge).textContent = ({ '-1.0': '−1', '-0.5': '−0.5', '0.0': '0', '-0.0': '0', '0.5': '0.5', '1.0': '1' })[v.toFixed(1)];
   }
-  el('text', { x: g0 + 1.25 * mm + 4 * K, y: lab, 'font-size': 10 * K, fill: '#333333' }, S.gauge).textContent = 'mm';
-  const xp = g0 + Math.max(-1.2, Math.min(1.2, x * 1000)) * mm;
+  el('text', { x: g0 + 1.45 * mm + 4 * K, y: lab, 'font-size': 10 * K, fill: '#333333' }, S.gauge).textContent = 'mm';
+  const xp = g0 + Math.max(-1.25, Math.min(1.25, x * 1000)) * mm;
   el('path', { d: `M${xp},${gy - tk} l${-5 * K},${-tk * 9 * K} h${10 * K} z`, fill: FORCE, stroke: INK, 'stroke-width': 0.8 }, S.gauge);
   el('line', { x1: xp, x2: xb, y1: gy - tk * 10 * K, y2: y0 + tk * r, stroke: '#9a9a9a', 'stroke-dasharray': '3 3' }, S.gauge);
   el('text', { x: g0, y: ttl, 'text-anchor': 'middle', 'font-size': 11 * K, fill: '#444444' }, S.gauge).textContent = '변위 x (20배 확대)';
@@ -113,7 +115,8 @@ function draw() {
   const LB = Math.min(0.3 * h, Ba / 100 * 0.24 * h);
   S.Ba.set(xb, y0 + up * (r + 2), xb, y0 + up * (r + 2 + LB));
   S.lBa.style.display = LB < 1 ? 'none' : '';
-  const LF = Math.min(0.32 * w, Math.abs(f) * 0.6 * h), sb = Math.sign(f) || 1;
+  // 힘 화살표 배율은 화면마다 하나로 고정한다. 가장 센 경우(d₀ 2 cm, ±10 A에서 끌려 d 1.89 cm, 1.06 mN/m)에도 장면 왼쪽 끝 안에 머물게 정한다
+  const kF = Math.min(0.6 * h, (S.cx + 1.85 * s - r - 14) / 1.1), LF = Math.abs(f) * kF, sb = Math.sign(f) || 1;
   S.Fba.set(xb + sb * (r + 2), y0, xb + sb * (r + 2 + LF), y0);
   S.lFba.style.display = LF >= 1 ? '' : 'none';
   // 이름 자리. 읽기 칸, 눈금, 치수선, 도선, 화살표를 피해 고른다.
@@ -147,5 +150,6 @@ function tick(t) {
 requestAnimationFrame(t => { last = t; tick(t); });
 
 for (const id of ['ia', 'ib', 'd']) $(id).addEventListener('input', update);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => { recs.push({ ia: ia(), ib: ib(), d: dNow(), F: meas() * 1e3 }); drawGraph(); });
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; x = Fon(START.d) / KSP; vx = 0; update(); });
+$('reset').addEventListener('click', () => { $('ref').checked = false; for (const key in START) $(key).value = START[key]; recs = []; x = Fon(START.d) / KSP; vx = 0; update(); });

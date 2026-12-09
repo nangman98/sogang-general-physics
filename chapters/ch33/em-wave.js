@@ -6,7 +6,8 @@
 // 측정 1: 수신기 P1, P2를 x축 위로 끌어 놓으면 둘이 잰 E–t가 오른쪽 위 그래프에 기록되고 장이 처음 도착한 시각(|E|가 E_m의 5%를 넘는 때)을
 // 찍는다. 읽기 칸은 두 수신기 사이 거리 x2 − x1, 도착 시각 차 t2 − t1, 그 비를 보인다. 이미 장이 와 있는 곳으로 옮기면 도착 시각은 ↺ 뒤에 다시 잰다.
 // 측정 2: x축 아래 자의 두 표시를 끌어 이웃한 마루에 맞추면 그 사이 길이 ℓ가 나온다. "기록"은 (f, ℓ)를 오른쪽 아래 그래프에 찍고
-// 교재 식 λ = c/f 곡선을 겹친다. ↺는 안테나를 멈추고(t = 0) 기록을 지운다. 시간은 1× 배속에서 화면 1 s가 10 ns다.
+// 교재 식 λ = c/f 곡선을 겹친다(체크, 처음에는 끔). ℓ가 파장에서 0.1 m 넘게 벗어나 있으면 ℓ를 회색으로 두고 기록을 막는다.
+// ↺는 안테나를 멈추고(t = 0) 설정을 처음 값으로 돌리고 기록을 지운다. 시간은 1× 배속에서 화면 1 s가 10 ns다.
 import { C, antenna, retune, fieldAt, emitted, crossing, sig } from './em.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
@@ -143,8 +144,7 @@ stage($('graphs'), k => {
   legend(k, R, T1 - 22, [{ mark: 'line', color: PC[1], text: sb('P', '2') }, { mark: 'line', color: PC[0], text: sb('P', '1') }]);
   const low = panel(k, { L, T: T2, R, B: B2, id: 'clip33e2', xname: `${it('f')} (MHz)`, yname: `${it('ℓ')} (m)` });
   low.set(0, 300, 0, 8);
-  legend(k, R, T2 - 22, [{ mark: 'line', color: INK, text: `식 ${it('λ')} = ${it('c')}/${it('f')}` }, { mark: 'ring', color: '#D55E00', text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
-  G = { k, top, low };
+  G = { k, top, low, R, T2 };
   G.tr = PC.map(c => el('polyline', { fill: 'none', stroke: c, 'stroke-width': 2.2, 'stroke-linejoin': 'round' }, top.layer));
   G.arr = PC.map(c => el('line', { y1: T1, y2: B1, stroke: c, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, top.layer));
   G.dt = el('path', { stroke: INK, 'stroke-width': 1.3, fill: 'none' }, top.layer);
@@ -173,6 +173,13 @@ function drawGraphs() {
     G.dt.setAttribute('d', `M${xa},${y}H${xb}M${xa},${y - 5}v10M${xb},${y - 5}v10`);
     k.set(G.dtl, { x: (xa + xb) / 2, y: y - 6 }); G.dtl.textContent = `${txt(b.tA - a.tA)} ns`;
   }
+  // 식 λ = c/f 곡선은 체크를 켰을 때만(처음에는 끈다)
+  const on = $('ref').checked;
+  if (G.legOn !== on) {
+    G.leg?.remove(); G.legOn = on;
+    G.leg = legend(k, G.R, G.T2 - 22, [...(on ? [{ mark: 'line', color: INK, text: `식 ${it('λ')} = ${it('c')}/${it('f')}` }] : []), { mark: 'ring', color: '#D55E00', text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
+  }
+  G.ref.style.display = on ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) dot(k, low, r.f, r.l, true, INK, G.pts);
   k.set(G.cur, { cx: low.gx(fMHz()), cy: low.gy(Math.abs(marks[1] - marks[0])) });
@@ -219,9 +226,20 @@ function draw() {
   S.lbar.setAttribute('d', `M${xm[0]},${ya - 5 * q}v${10 * q}M${xm[0]},${ya}H${xm[1]}M${xm[1]},${ya - 5 * q}v${10 * q}`);
   const mid = (xm[0] + xm[1]) / 2, tw = 70 * q;
   k.set(S.ltxt, { x: Math.max(tw / 2 + 4, Math.min(S.w - tw / 2 - 4, mid)), y: ya + 20 * q });
-  S.ltxt.innerHTML = `<tspan font-style="italic" font-family="${SERIF}">ℓ</tspan> = ${txt(l)} m`;
+  // 두 표시가 이웃한 마루 사이(파장)에 0.1 m(자 작은 눈금) 안으로 맞고 장이 먼 표시까지 와 있을 때만 맞춘 것으로 본다.
+  // 맞추기 전에는 ℓ를 회색으로 두고 기록을 막는다.
+  const ok = fitted();
+  S.ltxt.setAttribute('fill', ok ? '#840025' : '#8a8a8a');
+  S.ltxt.innerHTML = `<tspan font-style="italic" font-family="${SERIF}">ℓ</tspan> = ${txt(l)} m${ok ? '' : ' 마루에 맞추기 전'}`;
+  k.set(S.ltxt, { x: Math.max(S.ltxt.getBBox().width / 2 + 4, Math.min(S.w - S.ltxt.getBBox().width / 2 - 4, mid)) });
+  $('rec').disabled = !ok;
   readout();
   drawGraphs();
+}
+
+function fitted() {
+  const l = Math.abs(marks[1] - marks[0]), far = Math.max(...marks);
+  return Math.abs(l - C / (fMHz() * 1e6)) <= 0.1 + 1e-9 && t * 1e-9 >= far / C;
 }
 
 function readout() {
@@ -245,15 +263,16 @@ clock({
     draw(); return true;
   },
   reset() {
-    $('f').value = START.f; probes.forEach((p, i) => { p.x = START.probes[i]; }); marks = [...START.marks]; recs = [];
+    $('f').value = START.f; $('speed').value = '1'; $('speed').dispatchEvent(new Event('change')); $('bf').checked = true; $('ref').checked = false; probes.forEach((p, i) => { p.x = START.probes[i]; }); marks = [...START.marks]; recs = [];
     newRun(); draw();
   },
 });
 $('f').addEventListener('input', () => { retune(ant, t * 1e-9, fMHz() * 1e6); draw(); });
 $('bf').addEventListener('change', draw);
+$('ref').addEventListener('change', drawGraphs);
 $('rec').addEventListener('click', () => {
   const l = Math.abs(marks[1] - marks[0]);
-  if (l < 0.05) return;
+  if (!fitted()) return;
   recs.push({ f: fMHz(), l });
   if (recs.length > MAXREC) recs.shift();
   drawGraphs();

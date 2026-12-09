@@ -1,8 +1,9 @@
 // 22장 "점전하의 전기장" 시뮬레이션(계산 efield.js, 장면 도우미 view.js·probe.js, 2026-12-08 다시 만듦).
 // 학생이 알아내는 것: 점전하의 전기장 크기는 거리 제곱에 반비례하고(E ∝ 1/r²) |q|에 비례하며, 방향은 q의 부호로 정해진다.
 // 1 cm 격자 평면 가운데에 점전하 q. 전기장 측정기를 끌어 옮기면 그 점의 전기장 E(초록 굵은 화살표)와 q까지 거리 r을 읽는다.
-// "기록"을 누르면 (r, E)를 오른쪽 그래프에 점으로 찍는다. 위 칸은 E–r, 아래 칸은 E–1/r²이고 지금 q의 교재 식 (22.2.2)
-// 곡선과 직선(진한 빨강, 기울기 |q|/4πε0)을 겹친다. 아래 칸 가로축은 SI(m⁻²)라 기울기가 바로 |q|/4πε0이다. 기록한 점이 아래 칸에서 원점을 지나는 직선 위에 오면 E ∝ 1/r²이다.
+// "기록"을 누르면 (r, E)를 오른쪽 그래프에 점으로 찍는다. 가로축은 r와 1/r² 가운데 고른다(2026-12-09 두 칸을 한 칸으로 줄임).
+// "식 (22.2.2)"를 켜면 지금 q의 교재 식 곡선(가로축 r)이나 직선(가로축 1/r², 기울기 |q|/4πε0)을 겹친다. 처음에는 꺼 둔다.
+// 1/r² 가로축은 SI(m⁻²)라 기울기가 바로 |q|/4πε0이다. 기록한 점이 원점을 지나는 직선 위에 오면 E ∝ 1/r²이다.
 // q를 바꾸면 전에 기록한 점은 속 빈 점이 되고 직선의 기울기가 |q|에 비례해 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { fieldAt } from './efield.js';
 import { tex } from '../../core/simkit.js';
@@ -48,28 +49,28 @@ stage($('scene'), k => {
   draw();
 });
 
-// 그래프 두 칸. 위 E–r, 아래 E–1/r². 세로 끝값은 기록한 값과 지금 측정값 가운데 큰 것에 맞춘다.
+// 그래프 한 칸. 가로축은 고른 것(r 또는 1/r²), 세로축 E. 끝값은 기록한 값과 지금 측정값 가운데 큰 것에 맞춘다.
+const XNAME = { r: `${italic('r')} (cm)`, inv: `1/${italic('r')}<tspan dy="-6" font-size="11">2</tspan><tspan dy="6"> (m</tspan><tspan dy="-6" font-size="11">−2</tspan><tspan dy="6">)</tspan>` };
 stage($('graphs'), k => {
   const { el, w, h } = k;
-  const L = 74, R = w - 18, T1 = 30, gap = 70, ph = (h - 44 - T1 - gap) / 2, B1 = T1 + ph, T2 = B1 + gap, B2 = h - 44;
-  const yname = `${italic('E')} (N/C)`;
+  const L = 74, R = w - 18, T = 40, B = h - 56;
   G = { k };
-  G.top = linPanel(k, { L, T: T1, R, B: B1, xname: `${italic('r')} (cm)`, yname, id: 'c22pt' });
-  G.bot = linPanel(k, { L, T: T2, R, B: B2, xname: `1/${italic('r')}<tspan dy="-6" font-size="11">2</tspan><tspan dy="6"> (m</tspan><tspan dy="-6" font-size="11">−2</tspan><tspan dy="6">)</tspan>`, yname, id: 'c22pb' });
-  for (const P of [G.top, G.bot]) {
-    P.line = el('polyline', { fill: 'none', stroke: CRIMSON, 'stroke-width': 2.6, 'clip-path': P.clip });
-    P.dots = el('g', { 'clip-path': P.clip });
-    P.now = el('circle', { r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
-  }
-  // 범례(아래 칸 왼쪽 위. 그 칸의 직선과 점은 원점에서 오른쪽 위로 가므로 이 자리는 비어 있다)
-  const lx = L + 12, ly = T2 + 10;
-  el('rect', { x: lx, y: ly, width: 168, height: 76, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' });
-  el('line', { x1: lx + 10, y1: ly + 18, x2: lx + 38, y2: ly + 18, stroke: CRIMSON, 'stroke-width': 2.6 });
-  el('text', { x: lx + 46, y: ly + 23, 'font-size': 14, fill: INK }).textContent = '식 (22.2.2)';
-  el('circle', { cx: lx + 24, cy: ly + 40, r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 });
-  el('text', { x: lx + 46, y: ly + 45, 'font-size': 14, fill: INK }).textContent = '기록';
-  el('circle', { cx: lx + 24, cy: ly + 61, r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
-  el('text', { x: lx + 46, y: ly + 66, 'font-size': 14, fill: INK }).textContent = '지금 측정값';
+  G.P = linPanel(k, { L, T, R, B, xname: '', yname: `${italic('E')} (N/C)`, id: 'c22pt' });
+  G.xname = el('text', { x: R, y: B + 36, 'text-anchor': 'end', 'font-size': 15, fill: INK });
+  const P = G.P;
+  P.line = el('polyline', { fill: 'none', stroke: CRIMSON, 'stroke-width': 2.6, 'clip-path': P.clip });
+  P.dots = el('g', { 'clip-path': P.clip });
+  P.now = el('circle', { r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
+  // 범례(칸 오른쪽 위. E–r 곡선은 왼쪽 위에서 내려오고 E–1/r² 직선은 원점에서 오른쪽 위로 가므로 범례 자리를 가로축에 따라 옮긴다)
+  G.leg = el('g');
+  el('rect', { x: 0, y: 0, width: 168, height: 76, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' }, G.leg);
+  el('line', { x1: 10, y1: 18, x2: 38, y2: 18, stroke: CRIMSON, 'stroke-width': 2.6 }, G.leg);
+  el('text', { x: 46, y: 23, 'font-size': 14, fill: INK }, G.leg).textContent = '식 (22.2.2)';
+  el('circle', { cx: 24, cy: 40, r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 }, G.leg);
+  el('text', { x: 46, y: 45, 'font-size': 14, fill: INK }, G.leg).textContent = '기록';
+  el('circle', { cx: 24, cy: 61, r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 }, G.leg);
+  el('text', { x: 46, y: 66, 'font-size': 14, fill: INK }, G.leg).textContent = '지금 측정값';
+  G.legAt = { r: [R - 178, T + 10], inv: [L + 12, T + 10] };
   drawGraph();
 });
 
@@ -131,19 +132,22 @@ function draw() {
 
 function drawGraph() {
   if (!G) return;
-  const { k, top, bot } = G, Q = qnC(), m = meas(), kq = Math.abs(fieldAt([0.01, 0], ch())[0]);   // kq = |q|/(4πε0) / (1 cm)² … E(r cm) = kq / r²
-  const ym = upTo(1.08 * Math.max(10, m.E, ...recs.map(r => r.E)));
-  const inv = r => 1e4 / r ** 2, xb = upTo(1.08 * Math.max(25, inv(m.r), ...recs.map(r => inv(r.r))));   // 1/r² (m⁻²)
-  top.set(20, ym); bot.set(xb, ym);
-  const pts = [];
-  for (let i = 0; i <= 160; i++) { const r = 0.6 + (20 - 0.6) * i / 160, E = kq / (r * r); pts.push(`${top.gx(r).toFixed(1)},${top.gy(Math.min(E, 3 * ym)).toFixed(1)}`); }
-  top.line.setAttribute('points', kq ? pts.join(' ') : '');
-  bot.line.setAttribute('points', `${bot.gx(0)},${bot.gy(0)} ${bot.gx(xb).toFixed(1)},${bot.gy(kq * 1e-4 * xb).toFixed(1)}`);
-  for (const [P, f] of [[top, r => r.r], [bot, r => inv(r.r)]]) {
-    P.dots.replaceChildren();
-    for (const r of recs) k.el('circle', { cx: P.gx(f(r)), cy: P.gy(r.E), r: 5, fill: r.q === Q ? INK : '#ffffff', stroke: INK, 'stroke-width': 1.4 }, P.dots);
-    k.set(P.now, { cx: P.gx(f(m)), cy: P.gy(m.E) });
-  }
+  const { k, P } = G, Q = qnC(), m = meas(), kq = Math.abs(fieldAt([0.01, 0], ch())[0]);   // kq = |q|/(4πε0) / (1 cm)² … E(r cm) = kq / r²
+  const ax = $('axis').value, ym = upTo(1.08 * Math.max(10, m.E, ...recs.map(r => r.E)));
+  const inv = r => 1e4 / r ** 2, f = ax === 'r' ? (o => o.r) : (o => inv(o.r));
+  const xm = ax === 'r' ? 20 : upTo(1.08 * Math.max(25, inv(m.r), ...recs.map(r => inv(r.r))));   // 1/r² (m⁻²)
+  P.set(xm, ym);
+  G.xname.innerHTML = XNAME[ax];
+  k.set(G.leg, { transform: `translate(${G.legAt[ax][0]},${G.legAt[ax][1]})` });
+  if (ax === 'r') {
+    const pts = [];
+    for (let i = 0; i <= 160; i++) { const r = 0.6 + (20 - 0.6) * i / 160, E = kq / (r * r); pts.push(`${P.gx(r).toFixed(1)},${P.gy(Math.min(E, 3 * ym)).toFixed(1)}`); }
+    P.line.setAttribute('points', kq ? pts.join(' ') : '');
+  } else P.line.setAttribute('points', `${P.gx(0)},${P.gy(0)} ${P.gx(xm).toFixed(1)},${P.gy(kq * 1e-4 * xm).toFixed(1)}`);
+  P.line.style.display = $('ref').checked ? '' : 'none';
+  P.dots.replaceChildren();
+  for (const r of recs) k.el('circle', { cx: P.gx(f(r)), cy: P.gy(r.E), r: 5, fill: r.q === Q ? INK : '#ffffff', stroke: INK, 'stroke-width': 1.4 }, P.dots);
+  k.set(P.now, { cx: P.gx(f(m)), cy: P.gy(m.E) });
 }
 
 function texts() {
@@ -154,6 +158,7 @@ function texts() {
 }
 
 $('q').addEventListener('input', draw);
+for (const id of ['axis', 'ref']) $(id).addEventListener('change', drawGraph);
 for (const id of ['grid', 'lines']) $(id).addEventListener('change', draw);
 $('rec').addEventListener('click', () => {
   const m = meas(), last = recs[recs.length - 1];
@@ -163,6 +168,6 @@ $('rec').addEventListener('click', () => {
   draw();
 });
 $('reset').addEventListener('click', () => {
-  $('q').value = START.q; $('grid').checked = true; $('lines').checked = false;
+  $('q').value = START.q; $('grid').checked = true; $('lines').checked = false; $('axis').value = 'r'; $('ref').checked = false;
   at = [...START.at]; sc = 0; recs = []; draw();
 });

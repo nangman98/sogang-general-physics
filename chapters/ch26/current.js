@@ -75,7 +75,7 @@ export function stepCarriers(b, dt, vdx) {
 // 충돌 뒤 전기장이 더해 준 속도 a·(마지막 충돌 뒤 지난 시간)의 평균으로 잰다. 충돌 수를 세어 평균 자유 시간도 잰다.
 export function drudeGas({ n = 300, tau, seed = 11 }) {
   const rnd = mulberry(seed), P = [];
-  for (let i = 0; i < n; i++) { const th = rnd() * 2 * Math.PI; P.push({ th, age: 0, next: -Math.log(1 - rnd()) * tau }); }
+  for (let i = 0; i < n; i++) { const th = rnd() * 2 * Math.PI; P.push({ th, age: -Math.log(1 - rnd()) * tau, next: -Math.log(1 - rnd()) * tau }); }   // 마지막 충돌 뒤 시간도 평형 분포(평균 τ인 지수 분포)에서 뽑는다(2026-12-09, 처음 측정이 낮게 나오지 않게)
   return { P, tau, rnd, T: 0, hits: 0, ageSum: 0, samples: 0 };
 }
 // 실제 시간 dt만큼 진행. 진행 뒤 모든 전자의 나이(마지막 충돌 뒤 시간)를 표본으로 더한다.

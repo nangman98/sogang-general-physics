@@ -4,7 +4,8 @@
 // 장면: 쌍극자 축 위에 거리 d만큼 떨어진 −q, +q와 쌍극자 모멘트 p. 전기장 측정기를 평면 어디로나 끌 수 있고
 // 그 점에서 +q가 만든 E(+), −q가 만든 E(−)(옅은 화살표, 평행사변형 점선)와 합 E(굵은 화살표)를 그린다.
 // 측정기를 축 가까이 놓으면 축에 붙고 두 전하 바깥이면 중심에서의 거리 z와 근삿값을 읽고 "기록"으로 (z, E)를 찍는다.
-// 그래프는 로그 눈금 E–z. 기록한 점, 정확한 값 곡선, 근삿값(진한 빨강 점선), 같은 q인 점전하 곡선을 겹치고
+// 그래프는 로그 눈금 E–z. 기록한 점과, "교재 식"을 켜면(처음에는 꺼 둠) 정확한 값 곡선, 근삿값(진한 빨강 점선), 같은 q인 점전하 곡선을 겹치고
+// 측정기가 축 밖이면 기록 단추를 흐리게 하고 읽기 칸에 회색으로 "축 밖, 기록은 축 위에서"를 적는다.
 // 마지막 두 기록을 잇는 선의 기울기를 적는다(멀리서 −3, 점전하는 −2). ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { dipoleAt, dipoleAxis, dipoleFar, pointE, axisZ, logSlope } from './efield.js';
 import { tex } from '../../core/simkit.js';
@@ -106,12 +107,14 @@ stage($('graphs'), k => {
   // 범례(왼쪽 아래. z가 작은 쪽의 곡선은 모두 위에 있다)
   const lg = [[EFLD, '', '쌍극자 정확한 값 (22.3.1)'], [CRIMSON, '7 5', '근삿값 (22.3.5)'], [PINK, '', '같은 q인 점전하 (22.2.2)']];
   const lx = L + 10, ly = B - 120;
-  el('rect', { x: lx, y: ly, width: 230, height: 110, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' });
+  G.box = el('rect', { x: lx, y: ly, width: 230, height: 110, rx: 4, fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#d9d9d9' });
+  G.refKey = el('g');
   lg.forEach(([c, dash, txt], i) => {
     const y = ly + 22 + i * 21;
-    el('line', { x1: lx + 10, y1: y - 4, x2: lx + 38, y2: y - 4, stroke: c, 'stroke-width': 2.6, ...(dash ? { 'stroke-dasharray': dash } : {}) });
-    el('text', { x: lx + 46, y, 'font-size': 14, fill: INK }).textContent = txt;
+    el('line', { x1: lx + 10, y1: y - 4, x2: lx + 38, y2: y - 4, stroke: c, 'stroke-width': 2.6, ...(dash ? { 'stroke-dasharray': dash } : {}) }, G.refKey);
+    el('text', { x: lx + 46, y, 'font-size': 14, fill: INK }, G.refKey).textContent = txt;
   });
+  G.ly = ly;
   el('circle', { cx: lx + 24, cy: ly + 81, r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1.2 });
   el('text', { x: lx + 46, y: ly + 86, 'font-size': 14, fill: INK }).textContent = '기록';
   el('circle', { cx: lx + 104, cy: ly + 81, r: 7, fill: 'none', stroke: FORCE, 'stroke-width': 2.6 });
@@ -200,6 +203,9 @@ function drawGraph() {
     for (let i = 0; i <= 240; i++) { const z = ZL * (ZH / ZL) ** (i / 240); if (z / 100 <= d / 2 + 2e-4) continue; const E = f(z / 100); if (E > 0) out.push(`${gx(z).toFixed(1)},${gy(Math.min(E, 1e10)).toFixed(1)}`); }
     return out.join(' ');
   };
+  const on = $('ref').checked;
+  for (const e of [G.point, G.exact, G.far, G.refKey]) e.style.display = on ? '' : 'none';
+  k.set(G.box, { y: on ? G.ly : G.ly + 63, height: on ? 110 : 47 });
   G.point.setAttribute('points', pts(z => pointE(q, z)));
   G.exact.setAttribute('points', pts(z => dipoleAxis(q, d, z).E));
   G.far.setAttribute('points', pts(z => dipoleFar(q * d, z)));
@@ -225,10 +231,12 @@ function texts() {
   $('Eread').innerHTML = tex(`E = ${num(m.E1)}\\ \\mathrm{N/C}`);
   $('Efar').innerHTML = m.z === null ? '' : tex(`\\textcolor{#840025}{p/2\\pi\\varepsilon_0 z^3 = ${num(dipoleFar(qC() * dM(), m.z / 100))}\\ \\mathrm{N/C}}`);
   for (const id of ['zread', 'Efar']) $(id).style.display = m.z === null ? 'none' : '';
+  $('offaxis').style.display = m.z === null ? '' : 'none';
 }
 
 for (const id of ['q', 'd']) $(id).addEventListener('input', draw);
 for (const id of ['parts', 'lines']) $(id).addEventListener('change', draw);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const m = meas(), last = recs[recs.length - 1];
   if (m.z === null || (last && last.x === at[0] && last.q === val('q') && last.d === val('d'))) return;
@@ -237,6 +245,6 @@ $('rec').addEventListener('click', () => {
   draw();
 });
 $('reset').addEventListener('click', () => {
-  $('q').value = START.q; $('d').value = START.d; $('parts').checked = true; $('lines').checked = false;
+  $('q').value = START.q; $('d').value = START.d; $('parts').checked = true; $('lines').checked = false; $('ref').checked = false;
   at = [...START.at]; sc = 0; recs = []; draw();
 });

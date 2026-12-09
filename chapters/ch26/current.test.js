@@ -81,3 +81,15 @@ test('26-3 free-electron collisions give τ, v_d = eEτ/m, ρ = m/(e²nτ) (26.4
   // i–V 기울기 ne²τA/(mL) = 59.6 A/V (τ = 2.5×10⁻¹⁴ s, A = 1 mm²)
   near(current(currentDensity(N_CU, driftSpeed(1, 2.5e-14)), 1e-6), 59.6443, 1e-4);
 });
+
+test('counted current with the drift page settings (u 1.5e-4 m/s, tau 1.5 s) approaches neAv_d (26.2.2, 26.2.4)', () => {
+  // hand values: i = n e A v_d = 8.49e28 × 1.60e-19 × 4.00e-6 m² × 4.00e-5 m/s = 2.173 A (default),
+  // 10.0 mm² and 2.00e-4 m/s → 27.17 A (largest), 1.00 mm² and 1.00e-5 m/s → 0.1358 A (small)
+  for (const [A, vd, hand, tol] of [[4e-6, 4e-5, 2.173, 0.06], [10e-6, 2e-4, 27.17, 0.6], [1e-6, 1e-5, 0.1358, 0.06]]) {
+    const b = carrierBox({ A, L: 6e-3, u: 1.5e-4, tau: 1.5, seed: 3 });
+    let N = 0, t = 0;
+    while (t < 2000) { N += stepCarriers(b, 0.5, vd); t += 0.5; }
+    const i = N * DOT_Q / t;
+    assert.ok(Math.abs(i - hand) < tol, `${i} vs ${hand}`);
+  }
+});

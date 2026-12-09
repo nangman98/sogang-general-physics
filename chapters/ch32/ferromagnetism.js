@@ -4,11 +4,13 @@
 // 칸마다 자기 쌍극자 방향(+는 B_0 쪽, 노랑, −는 반대, 하늘색)을 화살표로 보이고 방향이 다른 칸 사이에만 구역 벽(검은 선)을 긋는다.
 // B_M은 matter.js의 자기 이력 모형(구역마다 켜지는 B_0, 꺼지는 B_0가 다른 프라이자흐 모형, 포화 1.5 T)이다. 칸의 켜짐값은 공간에서 매끄럽게 바뀌게
 // 늘어놓아 B_0를 키우면 + 구역이 이웃으로 커진다. 오른쪽 그래프는 B_M–B_0의 지나온 길과 지금 점이고 점을 끌면 i_P가 바뀐다.
-// 처음으로(↺)는 자기화되지 않은 처음 상태(점 a)로 되돌린다. slider를 크게 옮겨도 그 사이 값을 차례로 지난다.
+// "기록"(2026-12-09)은 i_P = 0에 돌아왔을 때의 잔류 B_M을 그래프 세로축 위 점(번호)으로 남기고 왼쪽 위 목록에 그 직전에 다녀온 끝 i_P와 함께 적는다.
+// i_P가 0이 아니면 기록을 막는다. 같은 i_P = 0에서도 다녀온 길에 따라 B_M이 다른 것(잔류 자기화)을 학생이 기록으로 견준다.
+// 처음으로(↺)는 자기화되지 않은 처음 상태(점 a)로 되돌리고 기록을 지운다. slider를 크게 옮겨도 그 사이 값을 차례로 지난다.
 import { coilB0, hysteresis, makeCells } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
-import { paints, sym, sub, halo, num, clamp, dragger, setSlider, plotFrame, it, BFLD, CUR, RED } from './scenery.js';
+import { paints, sym, sub, halo, num, numText, clamp, dragger, setSlider, plotFrame, it, BFLD, CUR, RED } from './scenery.js';
 
 const N = 1000, NC = 12, NR = 8, BX = 3, BY = 2;   // 그래프 축 B_0 ±3 mT, B_M ±2 T
 const $ = id => document.getElementById(id);
@@ -22,7 +24,7 @@ const byA = cells.map((c, j) => j).sort((p, q) => cells[p].a - cells[q].a).filte
 const place = new Array(NC * NR);   // place[칸 번호] = 구역 번호
 order.forEach((o, k) => { place[o.j] = byA[k]; });
 const H = hysteresis({ cells });
-let path = [[0, 0]], S = null, G = null;
+let path = [[0, 0]], S = null, G = null, recs = [], ext = 0;   // ext: 지금까지 다녀온 끝 i_P(부호가 바뀌면 새로 잰다)
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = clamp(Math.min(h / 330, w / 560), 0.85, 1.6), q = Math.sqrt(K);
@@ -74,6 +76,7 @@ stage($('graphs'), k => {
   el('line', { x1: P.L, x2: P.R, y1: P.gy(0), y2: P.gy(0), stroke: '#8a8a8a' }, P.g);
   G = { k, P, path: el('polyline', { fill: 'none', stroke: '#1a1a1a', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, P.g) };
   P.frame();
+  G.recs = el('g'); G.list = el('g');
   G.dot = el('circle', { r: 8, fill: RED, stroke: '#ffffff', 'stroke-width': 2.5 });
   dragG(G.dot, x => setSlider($('i'), clamp(P.vx(x), -BX, BX) * 1e-3 / coilB0(1, N)));
   draw();
@@ -127,13 +130,41 @@ function draw() {
     const { P, k } = G;
     G.path.setAttribute('points', path.map(([b, m]) => `${P.gx(b * 1e3).toFixed(1)},${P.gy(m).toFixed(1)}`).join(' '));
     k.set(G.dot, { cx: P.gx(B0 * 1e3), cy: P.gy(BM) });
+    drawRec();
   }
+  const why = +$('i').value !== 0 ? '전류를 0으로 돌린 뒤 기록' : path.length < 2 ? '먼저 전류를 바꾸기' : '';
+  $('rec').disabled = !!why; $('why').textContent = why;
   $('B0val').innerHTML = tex(`B_0 = \\mu_0 i_P n = ${num(B0 * 1e3)}\\ \\mathrm{mT}`);
   $('BMval').innerHTML = tex(`B_M = ${num(BM)}\\ \\mathrm{T}`);
   $('Bval').innerHTML = tex(`\\textcolor{#840025}{B = ${num(B0 + BM)}\\ \\mathrm{T}}`);
   $('ival').innerHTML = tex(`${(+$('i').value).toFixed(2)}\\ \\mathrm{A}`);
 }
 
-$('i').addEventListener('input', () => { go(coilB0(+$('i').value, N)); draw(); });
-$('reset').addEventListener('click', () => { H.reset(); path = [[0, 0]]; $('i').value = 0; draw(); });
+// 기록 점(세로축 위, 번호)과 왼쪽 위 목록(최근 4개)
+function drawRec() {
+  const { P, k } = G, el = k.el;
+  G.recs.replaceChildren(); G.list.replaceChildren();
+  recs.forEach((r, j) => {
+    const x = P.gx(0), y = P.gy(r.BM);
+    el('path', { d: `M${x},${y - 7} L${x + 7},${y} L${x},${y + 7} L${x - 7},${y} Z`, fill: '#1a1a1a', stroke: '#ffffff', 'stroke-width': 1.5 }, G.recs);
+    halo(el('text', { x: x + 11, y: y + (r.BM >= 0 ? -6 : 16), 'font-size': 13, fill: '#1a1a1a' }, G.recs), 3).textContent = String(j + 1);
+  });
+  recs.slice(-4).forEach((r, j) => {
+    const n = recs.length - Math.min(4, recs.length) + j + 1;
+    el('text', { x: P.L + 10, y: P.T + 20 + 20 * j, 'font-size': 13, fill: '#1a1a1a' }, G.list).innerHTML =
+      `${n}  ${it('B')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">M</tspan> = ${numText(r.BM)} T  (앞서 ${it('i')}<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">P</tspan> = ${numText(r.ext)} A)`;
+  });
+}
+$('i').addEventListener('input', () => {
+  const i = +$('i').value;
+  if (i !== 0 && (Math.sign(i) !== Math.sign(ext) || Math.abs(i) > Math.abs(ext))) ext = i;
+  go(coilB0(i, N)); draw();
+});
+$('rec').addEventListener('click', () => {
+  if (+$('i').value !== 0) return;
+  const BM = H.BM(), last = recs[recs.length - 1];
+  if (last && Math.abs(last.BM - BM) < 1e-9 && last.ext === ext) return;
+  recs.push({ BM, ext }); if (recs.length > 12) recs.shift(); draw();
+});
+$('reset').addEventListener('click', () => { H.reset(); path = [[0, 0]]; recs = []; ext = 0; $('i').value = 0; draw(); });
 draw();

@@ -216,5 +216,5 @@ $('rec').addEventListener('click', () => {
   if (!rec.some(o => o.n === p.n)) rec.push(p);
   draw();
 });
-$('reset').addEventListener('click', () => { cancelAnimationFrame(anim); anim = 0; $('N').value = START; $('metal').value = ''; Nc = START; rec = []; $('axis').value = 'n'; draw(); });
+$('reset').addEventListener('click', () => { cancelAnimationFrame(anim); anim = 0; $('N').value = START; $('metal').value = ''; Nc = START; rec = []; $('axis').value = 'n'; $('ref').checked = false; legend(); draw(); });
 draw();

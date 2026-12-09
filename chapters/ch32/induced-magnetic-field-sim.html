@@ -25,7 +25,7 @@
 <p class="next"><a href="paramagnetism.html">다음 → 상자성</a></p>
 </div>
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전류 i로 충전 중인 원형 평행판 축전기의 옆모습과 판 사이에서 본 모습, 판 사이 전기장 E, 끌어 옮기는 자기장 측정기와 그 자리를 지나는 반지름 r인 고리, 고리 위 잰 유도 자기장 B 화살표" style="touch-action:none"></svg>
-<div class="readout"><div class="read" id="idval"></div><div class="read" id="ienval"></div><div class="read" id="Bval"></div></div></div>
+<div class="readout"><div class="read" id="ienval"></div><div class="read" id="Bval"></div></div></div>
 <div class="bar">
 <button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button>
 <span class="read" id="tval"></span>
@@ -33,6 +33,7 @@
 <label for="i">충전 전류 <span data-tex="i"></span> <input type="range" id="i" min="0.5" max="5" step="0.1" value="2"> <span class="read" id="ival"></span></label>
 <label for="R">판 반지름 <span data-tex="R"></span> <input type="range" id="R" min="20" max="100" step="1" value="60"> <span class="read" id="Rval"></span></label>
 <label for="r">측정기 거리 <span data-tex="r"></span> <input type="range" id="r" min="0" max="150" step="1" value="40"> <span class="read" id="rval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (32.3.7), (32.3.8)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 거리 r와 잰 유도 자기장 B의 점, 식 32.3.7과 32.3.8 곡선 점선, 판 반지름 R 점선, 지금 측정값"></svg>
 </div>

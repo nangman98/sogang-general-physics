@@ -12,6 +12,8 @@
 #sepval, #dval, #lamval { display: inline-block; min-width: 92px; }
 .bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 420px; } }
+.bar button#rec:disabled { opacity: 0.4; cursor: default; }
+.readout .gray { color: #8a8a8a; }
 </style>
 </head>
 <body>
@@ -29,6 +31,7 @@
 <label for="sep">각간격 <span data-tex="\theta"></span> <input type="range" id="sep" min="0" max="6" step="0.01" value="3"> <span class="read" id="sepval"></span></label>
 <label for="d">지름 <span data-tex="d"></span> <input type="range" id="d" min="2" max="10" step="0.1" value="5"> <span class="read" id="dval"></span></label>
 <label for="lam">파장 <span data-tex="\lambda"></span> <input type="range" id="lam" min="430" max="690" step="5" value="550"> <span class="read" id="lamval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (36.3.3)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 (λ/d, θ) 점과 레일리 기준 식 (36.3.3) 직선, 기록 점을 원점을 지나는 직선으로 맞춘 기울기"></svg>
 </div>

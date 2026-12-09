@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spinMuZ, sgForce, lambdaMin, TARGETS, continuum, boltzmann, thermalExcited, MU_B } from './atoms.js';
+import { spinMuZ, sgForce, sgExit, sgPlate, lambdaMin, TARGETS, continuum, boltzmann, thermalExcited, MU_B } from './atoms.js';
 
 // 상대 오차 rel 안에서 같은지 본다. 손계산 값은 교재 식에 상수를 넣어 따로 계산한 숫자다.
 const near = (x, y, rel = 2e-3) => assert.ok(Math.abs(x - y) <= rel * Math.abs(y) + 1e-300, `${x} vs ${y}`);
@@ -12,6 +12,15 @@ test('Stern–Gerlach force F_z = μ_z dB/dz with μ_s,z = −2m_sμ_B (40.2.3, 
   near(sgForce(-MU_B, 2.0e3), -1.855e-20);       // slider 끝 2.0 T/mm
   near(sgForce(MU_B, 0.5e3), 4.637e-21);         // 0.5 T/mm
   assert.equal(sgForce(MU_B, 0), 0);             // 기울기 0이면 휘지 않는다
+});
+
+test('Stern–Gerlach deflection of a silver atom, textbook sample values (M 1.8e-25 kg, v 750 m/s, w 3.5 cm, D 3.5 cm)', () => {
+  // 손계산 d = μ_B (dB/dz) w² / (2Mv²) 과 유리판 자리 z = d(1 + 2D/w) = 3d
+  near(sgExit(1.298e-20), 7.85e-5);               // 1.4 T/mm 교재 예제 0.0785 mm
+  near(sgPlate(1.298e-20), 2.356e-4);              // 유리판 0.236 mm
+  near(sgPlate(1.855e-20), 3.366e-4);              // 2.0 T/mm
+  near(sgPlate(4.637e-21), 8.41e-5);               // 0.5 T/mm
+  assert.equal(sgPlate(0), 0);
 });
 
 test('cutoff wavelength λ_min = hc/K_0 (40.6.1)', () => {

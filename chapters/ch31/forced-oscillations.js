@@ -6,7 +6,8 @@
 // 아래 도선의 교류 전류계는 지난 한 주기 동안 잰 |i|의 가장 큰 값, 곧 전류 진폭 I를 보인다(바꾼 뒤 한 주기 동안은 —).
 // 오른쪽 장면은 위상자 그림이다. V는 각 ω_d t로 돌고 I는 전류계가 잰 진폭과 i의 위상으로 그린다. 두 위상자 사이 각을 각도기 눈금으로 읽는다.
 // 오른쪽 위는 같은 시간축의 v-t, i-t 그래프, 오른쪽 아래는 기록 그래프다. "기록"은 (ω_d, I)를 찍고 세 소자의 식 곡선
-// I = ℰ_m/R (31.3.6), ℰ_m/X_C (31.3.15), ℰ_m/X_L (31.3.25)을 겹친다. 지금 ℰ_m과 같은 점은 채우고 다른 점은 속을 비운다. ↺는 기록도 지운다.
+// I = ℰ_m/R (31.3.6), ℰ_m/X_C (31.3.15), ℰ_m/X_L (31.3.25)을 체크로 겹친다(처음에는 꺼 둠). 지금 ℰ_m과 같은 점은 채우고 다른 점은 속을 비운다.
+// ↺는 소자, ω_d, ℰ_m을 처음 값으로 돌리고 기록도 지운다.
 // 소자나 ω_d, ℰ_m을 바꾸면 전류계를 다시 잰다. V 위상자 끝을 끌면 ℰ_m이 바뀐다.
 import { single, vAt, XC, XL } from './ac.js';
 import { tex } from '../../core/simkit.js';
@@ -15,6 +16,7 @@ import { paints, wire, inductor, capacitorPlates, resistor, generator, sym, sub,
 import { recPanel, legend } from './recplot.js';
 
 const EL = { R: 100, C: 15e-6, L: 0.230 }, EMAX = 50, WMAX = 2000, INK = '#1a1a1a', KC = { R: '#000000', C: EFLD, L: BFLD };
+const START = { kind: 'C', wd: '377', Em: '36' };
 const NAME = { R: ['R', 'R = 100 Ω'], C: ['C', 'C = 15.0 μF'], L: ['L', 'L = 230 mH'] };
 const $ = id => document.getElementById(id);
 const par = () => ({ kind: $('kind').value, wd: +$('wd').value, Em: +$('Em').value });
@@ -101,7 +103,15 @@ stage($('graphs'), k => {
   GK.lines = Object.fromEntries(Object.entries(KC).map(([kk, c]) => [kk, k.el('polyline', { fill: 'none', stroke: c, 'stroke-width': 2.2, 'stroke-dasharray': '7 5' }, GK.P.g)]));
   GK.now = k.el('circle', { r: 7, fill: 'none', stroke: CUR, 'stroke-width': 2.6 });
   const sb = s => `<tspan baseline-shift="sub" font-size="0.7em" font-style="italic">${s}</tspan>`;
-  GK.lg = legend(k, G.R - 250, T2 + 8, [{ color: KC.R, dash: '7 5', text: `${it('ℰ')}${sb('m')}/${it('R')} (31.3.6)` }, { color: KC.C, dash: '7 5', text: `${it('ℰ')}${sb('m')}/${it('X')}${sb('C')} (31.3.15)` }, { color: KC.L, dash: '7 5', text: `${it('ℰ')}${sb('m')}/${it('X')}${sb('L')} (31.3.25)` }, { dot: true, color: INK, text: '기록 (소자 색)' }, { dot: true, hollow: true, color: CUR, text: '지금' }], { width: 240 });
+  // 기록 범례는 곡선이 지나지 않는 칸 위 가운데에, 식 곡선 범례는 칸 위 바깥에 한 줄로 둔다. 식 곡선과 그 범례는 체크로 켠다
+  legend(k, G.L + 0.3 * (G.R - G.L), T2 + 8, [{ dot: true, color: INK, text: '기록 (소자 색)' }, { dot: true, hollow: true, color: CUR, text: '지금' }]);
+  GK.lg = k.el('g'); let lx = G.L + 78;
+  for (const [kk, txt] of [['R', `${it('ℰ')}${sb('m')}/${it('R')}`], ['C', `${it('ℰ')}${sb('m')}/${it('X')}${sb('C')}`], ['L', `${it('ℰ')}${sb('m')}/${it('X')}${sb('L')}`]]) {
+    k.el('line', { x1: lx, x2: lx + 24, y1: T2 - 14, y2: T2 - 14, stroke: KC[kk], 'stroke-width': 2.6, 'stroke-dasharray': '7 5' }, GK.lg);
+    const tt = k.el('text', { x: lx + 30, y: T2 - 9, 'font-size': 14, fill: INK }, GK.lg); tt.innerHTML = txt;
+    lx += 30 + (tt.getComputedTextLength?.() || 50) + 16;
+  }
+  k.el('text', { x: lx, y: T2 - 9, 'font-size': 14, fill: '#555555' }, GK.lg).textContent = '(31.3.6, 31.3.15, 31.3.25)';
   ranges(); draw();
 });
 
@@ -111,9 +121,11 @@ function drawRec() {
   const ym = niceUp(Math.max(1, ...['R', 'C', 'L'].map(kk => single(kk, kk === 'L' ? 150 : WMAX, p.Em, EL).I), ...recs.filter(r => r.Em === p.Em).map(r => r.I)) * 1.02);
   P.set(WMAX, ym);
   for (const kk of ['R', 'C', 'L']) P.curve(GK.lines[kk], w => (w > 0 ? single(kk, w, p.Em, EL).I : NaN), 300, 1);
+  for (const e of [...Object.values(GK.lines), GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
   P.dots(recs.map(r => ({ x: r.wd, y: r.I, fill: r.Em === p.Em ? KC[r.kind] : '#ffffff', stroke: r.Em === p.Em ? '#ffffff' : KC[r.kind] })));
   const I = meter.read(per());
   GK.now.style.display = Number.isFinite(I) ? '' : 'none';
+  $('rec').disabled = !Number.isFinite(I);   // 전류계가 한 주기를 잴 때까지
   if (Number.isFinite(I)) GK.k.set(GK.now, { cx: P.gx(p.wd), cy: Math.max(P.T, P.gy(I)) });
 }
 
@@ -205,7 +217,11 @@ function drawProtractor(th, thI, len) {
   }
 }
 
-clock({ step(dt) { advance(dt); if (hist.length > 6000) hist = hist.filter(h => h.t >= G.t0 - G.win / 20); draw(); return true; }, reset() { t = 0; recs = []; prime(); ranges(); draw(); } });
+clock({ step(dt) { advance(dt); if (hist.length > 6000) hist = hist.filter(h => h.t >= G.t0 - G.win / 20); draw(); return true; }, reset() {
+  for (const id in START) $(id).value = START[id];
+  $('ref').checked = false; t = 0; recs = []; prime(); ranges(); drawElement(); draw();
+} });
+$('ref').addEventListener('change', drawRec);
 $('kind').addEventListener('change', () => { t = 0; prime(); ranges(); drawElement(); draw(); });
 $('wd').addEventListener('input', () => { t = 0; prime(); ranges(); draw(); });
 $('Em').addEventListener('input', () => { prime(true); ranges(); draw(); });

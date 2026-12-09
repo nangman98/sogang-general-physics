@@ -7,7 +7,8 @@
 // 오른쪽 정면 모습은 두 반사광을 더한 세기 cos²(π·2L/λ_n2 + π/2) (위상차 2π·2L/λ_n2 + π)를 빛의 색으로 칠한다. 흰빛은 380–780 nm를 이 세기로 걸러 더한 색이다.
 // 쐐기 모양이면 정면 모습이 위 0 nm부터 아래 1000 nm까지 두께가 늘고 탐침(흰 점선과 손잡이)을 끌어 옆모습의 두께 L을 고른다.
 // 측정: 탐침을 어두운 줄에 맞추고 "기록"하면 그 두께가 오른쪽 그래프에 찍힌다. 같은 n2, λ의 기록을 얇은 것부터 세어 줄 번호 m = 0, 1, 2, …를 붙이고
-// 어두운 두께 2L = mλ/n2 (35.4.7)의 직선 L = mλ/2n2를 겹친다. 흰빛이면 기록하지 않는다. ↺는 시간과 기록을 지운다.
+// 어두운 두께 2L = mλ/n2 (35.4.7)의 직선 L = mλ/2n2를 겹친다(체크, 처음에는 끔). 탐침이 어두운 줄에서 10 nm 넘게 벗어나 있거나
+// 평평한 막이거나 흰빛이면 기록을 막는다. ↺는 시간과 설정을 처음으로 돌리고 기록을 지운다.
 import { mediumWavelength, filmRatio, filmReflect, brightWavelengths, darkThickness, meetBrightness } from './light.js';
 import { spectral, rgb255, whiteThrough, raster, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
@@ -149,14 +150,22 @@ function draw() {
   S.ar.r1.set(x1, zc, x1 - nx * e1, zc - ny * e1); S.ar.r2.set(x2, zc, x2 - nx * e2, zc - ny * e2);
 }
 
+// 탐침이 어두운 줄 가운데(2L = mλ/n2)에서 10 nm(slider 두 칸) 안이면 맞춘 것으로 본다. 쐐기, 단색 빛일 때만 기록한다.
+function onDark() {
+  if (white() || !wedge()) return false;
+  const half = lamN() / n2() / 2, m = Math.round(L() / half);
+  return Math.abs(L() - m * half) <= 10 + 1e-9;
+}
+
 function readout() {
   const lam = lamN(), r = filmRatio(L(), n2(), lam);
   $('lam').disabled = white();
-  $('rec').disabled = white();
+  const ok = onDark();
+  $('rec').disabled = !ok;
   $('Lval').innerHTML = tex(`${L()}\\ \\mathrm{nm}`);
   $('nval').textContent = n2().toFixed(2);
   $('lamval').innerHTML = tex(`${lam}\\ \\mathrm{nm}`);
-  $('r1').innerHTML = `${wedge() ? '탐침 ' : ''}${tex(`L = ${L()}\\ \\mathrm{nm}`)}`;
+  $('r1').innerHTML = `${wedge() ? '탐침 ' : ''}${tex(`L = ${L()}\\ \\mathrm{nm}`)}` + (white() || ok ? '' : `<span class="gray"> ${wedge() ? '어두운 줄 밖' : '쐐기에서 기록'}</span>`);
   if (white()) {
     const ls = brightWavelengths(L(), n2(), 380, 780).filter(l => l >= 430 && l <= 690);
     $('r2').innerHTML = `밝은 파장 ${tex(`\\textcolor{#840025}{\\lambda = ${ls.length ? ls.map(l => `${sig(l)}`).join(',\\ ') + '\\ \\mathrm{nm}' : '\\text{없음}'}}`)}`;
@@ -183,8 +192,8 @@ stage($('graphs'), k => {
   const P = panel(k, { L: L0, T, R, B, id: 'clip35f', xname: `어두운 줄 번호 ${it('m')}`, yname: `${it('L')} (nm)` });
   P.set(0, 12, 0, 1000, 2, 200);
   legend(k, R, T - 44, [{ mark: 'ring', color: COLOR.b, text: '지금' }, { mark: 'dot', color: INK, text: '기록' }]);
-  legend(k, R, T - 20, [{ mark: 'line', color: COLOR.a, text: `${it('L')} = ${it('m')}${it('λ')}/2${sb('n', '2')} (35.4.7)` }]);
   G = { k, P };
+  G.refKey = legend(k, R, T - 20, [{ mark: 'line', color: COLOR.a, text: `${it('L')} = ${it('m')}${it('λ')}/2${sb('n', '2')} (35.4.7)` }]);
   G.ref = el('path', { fill: 'none', stroke: COLOR.a, 'stroke-width': 2.2 }, P.layer);
   G.pts = el('g', {}, P.layer);
   G.cur = el('circle', { r: 7, fill: 'none', stroke: COLOR.b, 'stroke-width': 2.5 }, P.layer);
@@ -195,6 +204,7 @@ function ranked() { return recs.filter(r => r.key === keyNow()).sort((a, b) => a
 function drawGraph() {
   if (!G) return;
   const { k, P } = G, lam = lamN(), nn = n2(), mine = ranked();
+  G.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   G.ref.setAttribute('d', P.path(m => darkThickness(m, nn, lam), 0, 12, 24));
   G.pts.replaceChildren();
   mine.forEach((r, m) => dot(k, P, m, r.L, true, INK, G.pts));
@@ -205,12 +215,13 @@ function drawGraph() {
 
 clock({ step(dt) { t += dt; draw(); return true; }, reset() {
   for (const [id, v] of [['L', 300], ['n2', 1.33], ['light', 'mono'], ['lam', 550], ['shape', 'wedge']]) $(id).value = v;
-  t = 0; recs = []; update();
+  $('speed').value = '1'; $('ref').checked = false; t = 0; recs = []; update();
 } });
+$('ref').addEventListener('change', drawGraph);
 for (const id of ['L', 'n2', 'lam']) $(id).addEventListener('input', update);
 for (const id of ['light', 'shape']) $(id).addEventListener('change', update);
 $('rec').addEventListener('click', () => {
-  if (white()) return;
+  if (!onDark()) return;
   const key = keyNow();
   if (recs.some(r => r.key === key && Math.abs(r.L - L()) < 2.5)) return;
   recs.push({ L: L(), key });

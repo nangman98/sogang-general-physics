@@ -9,6 +9,8 @@
 <style>
 .bar input[type=range] { width: 120px; }
 .bar .read { display: inline-block; min-width: 64px; }
+.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { font-size: 13px; color: #6b6b6b; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 520px; } }
 </style>
@@ -24,10 +26,11 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="내부 저항 r과 기전력 ℰ인 실제 전지에 저항 R을 이은 고리, 위 도선의 전류계, 끌어서 도선에 대는 두 탐침의 전압계, 전류 방향으로 움직이는 전하 운반자" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="ival"></div><div class="read" id="Vval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span id="why" class="why"></span>
 <label for="E">기전력 <span data-tex="\mathscr{E}"></span> <input type="range" id="E" min="0" max="24" step="0.5" value="12"> <span class="read" id="Eval"></span></label>
 <label for="r">내부 저항 <span data-tex="r"></span> <input type="range" id="r" min="0" max="5" step="0.1" value="2"> <span class="read" id="rval"></span></label>
 <label for="R">저항 <span data-tex="R"></span> <input type="range" id="R" min="0.5" max="50" step="0.5" value="4"> <span class="read" id="Rval"></span></label>
+<label for="ref"><input type="checkbox" id="ref"> 식 (27.1.13)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="위는 부품마다 시계 방향 전위 변화를 적는 고리 표와 그 합, 아래는 기록한 전류 i와 전압계 V 점, 식 (27.1.13) 직선 V = ℰ − ir 기준선"></svg>
 </div>

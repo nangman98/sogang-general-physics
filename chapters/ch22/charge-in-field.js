@@ -238,7 +238,7 @@ function texts() {
   $('Fread').innerHTML = tex(`\\textcolor{#840025}{F_y = qE_y = ${num(-s.q * s.E)}\\ \\mathrm{N}}`);
   $('qmread').innerHTML = tex(`q/m = ${num(s.q / s.m)}\\ \\mathrm{C/kg}`);
   const mine = last && last.key === kk;
-  $('yread').innerHTML = mine ? (last.end === 'paper' ? tex(`y_P = ${num(last.y)}\\ \\mathrm{mm}`) : `${tex('y_P')} 판에 닿음`) : `${tex('y_P')} 방울을 날려 잰다`;
+  $('yread').innerHTML = mine ? (last.end === 'paper' ? tex(`y_P = ${num(last.y)}\\ \\mathrm{mm}`) : `${tex('y_P')} 판에 닿음`) : `<span style="color:#777777">${tex('y_P = ?')}</span>`;
 }
 
 function reset() { t = 0; marks = []; last = null; rec = []; for (const id in START) $(id).value = START[id]; $('ref').checked = false; draw(); }

@@ -120,11 +120,11 @@ export function finder(el, parent, { X, AY, half, railY, screen, ys, K = 1 }) {
     el('rect', { x: X - 4 * K, y: AY - half, width: 8 * K, height: 2 * half, rx: 2, fill: '#fbfbf6', stroke: '#4f5861', 'stroke-width': 1.2 }, g);
     for (const y of ys) if (Math.abs(y - AY) < half - 2) {
       el('circle', { cx: X, cy: y, r: 6 * K, fill: 'url(#glow34)' }, g);
-      el('circle', { cx: X, cy: y, r: 2.2 * K, fill: '#ffb000', stroke: '#a05a00', 'stroke-width': 0.6 }, g);
+      el('circle', { cx: X, cy: y, r: 2.2 * K, fill: '#E69F00', stroke: '#000000', 'stroke-width': 0.8 }, g);
     }
   } else {
     el('line', { x1: X, y1: AY - half, x2: X, y2: AY + half, stroke: '#5a636c', 'stroke-width': 2.4 * K }, g);
-    el('circle', { cx: X, cy: AY - half, r: 4.5 * K, fill: '#c0392b', stroke: '#1a1a1a', 'stroke-width': 1 }, g);
+    el('circle', { cx: X, cy: AY - half, r: 4.5 * K, fill: '#56B4E9', stroke: '#000000', 'stroke-width': 1 }, g);
     for (const y of ys) if (Math.abs(y - AY) < half) el('circle', { cx: X, cy: y, r: 3.2 * K, fill: '#ffffff', stroke: '#D55E00', 'stroke-width': 1.4 }, g);
   }
   el('rect', { x: X - 12 * K, y: AY - half - 8, width: 24 * K, height: railY - AY + half + 8, fill: '#ffffff', 'fill-opacity': 0.01 }, g);

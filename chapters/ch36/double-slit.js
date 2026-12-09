@@ -4,8 +4,8 @@
 // 오른쪽 위 띠는 스크린 무늬, 아래는 세기 그래프다. 세기는 닫힌 식이 아니라 두 슬릿 속 점 파원 NS개씩의 위상자를 더해 구한다
 // (35장 이중 슬릿은 두 점 파원, 여기서는 폭이 있는 두 슬릿). 점선은 슬릿 하나만의 무늬를 같은 방법으로 구한 회절 포락선이다.
 // 학생이 띠나 그래프의 밝은 무늬를 누르면 가장 가까운 극대에 표시가 붙고(다시 누르면 지운다) 표시 수를 센다. 마지막에 누른 무늬의
-// 각과 세기를 읽는다. "기록"은 (d/a, 표시 수)를 오른쪽 그래프에 찍고 중앙 포락선 안 무늬 수 2⌈d/a⌉ − 1 계단을 기준선으로 겹친다.
-// 한 슬릿을 가리면 진폭이 절반이라 세기는 단일 슬릿 무늬의 1/4이다. d는 a보다 작아지지 않는다. ↺는 표시와 기록을 지운다.
+// 각과 세기를 읽는다. "기록"은 (d/a, 표시 수)를 오른쪽 그래프에 찍고 체크를 켜면 중앙 포락선 안 무늬 수 2⌈d/a⌉ − 1 계단을 겹친다(처음에는 끔).
+// 한 슬릿을 가리면 진폭이 절반이라 세기는 단일 슬릿 무늬의 1/4이다. d는 a보다 작아지지 않는다. ↺는 설정을 처음으로 돌리고 표시와 기록을 지운다.
 import { slitSources, doubleSources, phasorSum, peaks, brightInEnvelope } from './diffraction.js';
 import { spectral, css, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
@@ -63,8 +63,8 @@ stage($('scene'), k => {
   const gd = el('circle', { r: 8 * K, fill: '#ffffff', stroke: COLOR.ink, 'stroke-width': 2.5 });
   const ga = el('rect', { width: 12 * K, height: 22 * K, rx: 3, fill: '#ffffff', stroke: COLOR.ink, 'stroke-width': 2.5 });
   const val = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
-  draggable($('scene'), gd, k.toSvg, { cursor: 'ew-resize', move(p) { const v = Math.round(Math.max(2, Math.min(40, (p.x - pm) / sc * 2)) * 20) / 20; if (Math.abs(v - d()) > 1e-9) val('d', v); } });
-  draggable($('scene'), ga, k.toSvg, { cursor: 'ew-resize', move(p) { const v = Math.round(Math.max(1, Math.min(20, ((p.x - pm) / sc - d() / 2) * 2)) * 20) / 20; if (Math.abs(v - a()) > 1e-9) val('a', v); } });
+  draggable($('scene'), gd, k.toSvg, { cursor: 'ew-resize', move(p) { const v = Math.round(Math.max(2, Math.min(40, (p.x - pm) / S.sc * 2)) * 20) / 20; if (Math.abs(v - d()) > 1e-9) val('d', v); } });
+  draggable($('scene'), ga, k.toSvg, { cursor: 'ew-resize', move(p) { const v = Math.round(Math.max(1, Math.min(20, ((p.x - pm) / S.sc - d() / 2) * 2)) * 20) / 20; if (Math.abs(v - a()) > 1e-9) val('a', v); } });
   // 띠나 그래프를 누르면 가장 가까운 밝은 무늬에 표시를 붙이거나 뗀다.
   const hit = el('rect', { x: x0, y: by0, width: x1 - x0, height: gy1 - by0, fill: '#ffffff', 'fill-opacity': 0, style: 'cursor: pointer' });
   hit.addEventListener('pointerdown', ev => {
@@ -76,7 +76,7 @@ stage($('scene'), k => {
     if (i >= 0) { marks.splice(i, 1); last = null; } else { marks.push(near); last = near; }
     pattern(); texts();
   });
-  S = { k, el, K, w, h, xL, x0, x1, by0, by1, gy0, gy1, gyv, pT, pB, sc, pm, plate, band, env, curve, lab, gd, ga, mk, ticks };
+  S = { k, el, K, w, h, xL, x0, x1, by0, by1, gy0, gy1, gyv, pT, pB, sc, sc0: sc, pm, plate, band, env, curve, lab, gd, ga, mk, ticks };
   update();
 });
 
@@ -86,16 +86,16 @@ stage($('graphs'), k => {
     xname: `${it('d')}/${it('a')}`, yname: '중앙 포락선 안 밝은 무늬 수' });
   const st = [];
   for (let x = 1.0005; x <= 8; x += 0.0025) st.push(`${P.gx(x).toFixed(1)},${P.gy(brightInEnvelope(x, 1)).toFixed(1)}`);
-  el('polyline', { points: st.join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2.2 }, P.g);
-  G = { k, P, pts: el('g', {}, P.g) };
-  legend(k, [
-    [(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록'],
-    [(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.2 }, g), `2⌈${it("d")}/${it("a")}⌉ − 1`],
-  ], P.R, P.T - 40);
+  const ref = el('polyline', { points: st.join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2.2 }, P.g);
+  G = { k, P, ref, pts: el('g', {}, P.g) };
+  legend(k, [[(x, y, g) => el('circle', { cx: x, cy: y, r: 5, fill: INK }, g), '기록']], P.R, P.T - 46);
+  G.refKey = legend(k, [[(x, y, g) => el('line', { x1: x - 12, x2: x + 10, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2.2 }, g), `2⌈${it("d")}/${it("a")}⌉ − 1`]], P.R, P.T - 22);
   drawGraph();
 });
 
 function slits() {
+  // 두 슬릿 바깥 끝(d + a)이 판 폭을 넘으면 배율을 줄여 판 안에 그린다(d 40 µm, a 20 µm에서 잘리던 것, 2026-12-09).
+  S.sc = Math.min(S.sc0, (S.xL - 24) / (d() + a() + 6));
   const { el, K, plate, sc, pm, pT, pB, lab } = S, col = css(spectral(+$('lam').value)), aw = a() * sc, half = d() * sc / 2;
   plate.replaceChildren();
   const sT = pT + (pB - pT) * 0.2, sB = pB - (pB - pT) * 0.22;
@@ -145,6 +145,7 @@ function pattern() {
 function drawGraph() {
   if (!G) return;
   const { k, P } = G;
+  G.ref.style.display = G.refKey.style.display = $('ref').checked ? '' : 'none';
   G.pts.replaceChildren();
   for (const r of recs) k.el('circle', { cx: P.gx(r.x), cy: P.gy(r.y), r: 5, fill: INK, stroke: '#ffffff', 'stroke-width': 1 }, G.pts);
 }
@@ -155,7 +156,8 @@ function texts() {
   $('lamval').innerHTML = tex(`${$('lam').value}\\ \\mathrm{nm}`);
   $('ratio').innerHTML = tex(`d/a = ${sig(d() / a())}`);
   $('count').innerHTML = `표시한 밝은 무늬 ${marks.length}개`;
-  $('Ival').innerHTML = last === null ? '무늬를 누르면 표시' : tex(`\\textcolor{#840025}{I/I_m = ${sig(Ideg(last))}}\\ (\\theta = ${sig(last)}{}^\\circ)`);
+  $('Ival').style.display = last === null ? 'none' : '';
+  $('Ival').innerHTML = last === null ? '' : tex(`\\textcolor{#840025}{I/I_m = ${sig(Ideg(last))}}\\ (\\theta = ${sig(last)}{}^\\circ)`);
   $('rec').disabled = cover() || !marks.length;
 }
 
@@ -170,6 +172,7 @@ $('d').addEventListener('input', () => { if (d() < a()) $('a').value = d(); upda
 $('a').addEventListener('input', () => { if (a() > d()) $('d').value = a(); update(); });
 $('lam').addEventListener('input', update);
 $('cover').addEventListener('change', update);
+$('ref').addEventListener('change', drawGraph);
 $('rec').addEventListener('click', () => {
   const x = d() / a(), y = marks.length;
   if (recs.some(r => Math.abs(r.x - x) < 1e-9 && r.y === y)) return;
@@ -178,5 +181,5 @@ $('rec').addEventListener('click', () => {
 });
 $('reset').addEventListener('click', () => {
   for (const key of ['d', 'a', 'lam']) $(key).value = START[key];
-  $('cover').checked = START.cover; recs = []; update(); drawGraph();
+  $('cover').checked = START.cover; $('ref').checked = false; recs = []; update(); drawGraph();
 });

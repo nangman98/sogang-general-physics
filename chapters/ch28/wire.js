@@ -6,7 +6,8 @@
 // 틀(질량 50.0 g)은 용수철(k = 20.0 N/m)에 매달려 감쇠 진동하다 멈추고, 저울 눈금은 전류가 0일 때를 0으로 맞춘 용수철 힘의 변화
 // F = k × (늘어난 길이의 변화)다(아래로 당기면 +). 그래서 값을 바꾸면 바늘이 흔들리다 자리를 잡는다.
 // "기록"은 (가로축 값, 저울 F)를 오른쪽 그래프에 찍는다. 가로축은 i, L, B, ϕ 가운데 고르고, 나머지 셋이 지금과 같은 점은 채운다.
-// 기준선은 F_B = iLB sin ϕ (28.6.3)를 가로축의 함수로 그린 것이다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// 기준선은 F_B = iLB sin ϕ (28.6.3)를 가로축의 함수로 그린 것이다(체크로 켬, 처음에 꺼 둠). ↺는 기록을 지우고 처음 설정으로 돌린다.
+// (2026-12-09) 바늘이 흔들리는 동안(속력이나 알짜힘이 남아 있는 동안)은 "기록"을 흐리게 하고 이유를 적는다.
 import { sinD, cosD } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
@@ -21,6 +22,8 @@ const Fof = c => c.i * (c.L / 100) * c.B * sinD(c.phi);   // 아래쪽 +
 let S = null, G = null, y = Fof(now()) / KSP, vy = 0, recs = [], last = 0;   // y: 용수철이 늘어난 길이의 변화(m), 아래 +
 
 const reading = () => KSP * y;
+// 바늘이 멈췄는가. 틀의 속력과 알짜힘(용수철 힘과 자기력의 차)이 저울 눈금으로 읽히지 않을 만큼 작아야 한다.
+const settled = () => Math.abs(vy) * KSP < 2e-3 && Math.abs(Fof(now()) - KSP * y) < 2e-3;
 const rad = d => d * Math.PI / 180;
 
 fill();
@@ -50,7 +53,7 @@ stage($('scene'), k => {
     if (big) el('text', { x: cx + tw / 2 + 15 * q, y: Y + 4 * q, 'font-size': 11 * q, fill: '#333333' }, sc).textContent = numShort(+f.toFixed(1)).replace('-', '−');
   }
   el('text', { x: cx + tw / 2 + 15 * q, y: ty0 + 2 * q, 'font-size': 11 * q, fill: '#333333' }, sc).textContent = 'N';
-  halo(el('text', { x: cx - tw / 2 - 8 * q, y: ty0 + 16 * q, 'text-anchor': 'end', 'font-size': 13 * q, fill: '#333333' }), 3).textContent = '용수철 저울';
+  halo(el('text', { x: cx - tw / 2 - 8 * q, y: ty1 - 6 * q, 'text-anchor': 'end', 'font-size': 13 * q, fill: '#333333' }), 3).textContent = '용수철 저울';   // 관 아래쪽 왼편(읽기 칸 아래)
   S.spring = el('polyline', { fill: 'none', stroke: '#5a6068', 'stroke-width': 2.2 * q, 'stroke-linejoin': 'round' });
   S.needle = el('path', { fill: '#D55E00', stroke: '#000000', 'stroke-width': 0.8 });
   // 자석(극면과 몸통). 극면 너비 12 cm, 가로 도선 둘레
@@ -79,7 +82,8 @@ stage($('scene'), k => {
 stage($('graphs'), k => {
   const { w, h } = k, T = 54;
   G = { k, P: recPlot(k, { L: 70, T, R: w - 18, B: h - 50, xname: '', yname: `저울 ${italic('F')} (N)`, id: 'clip28w' }) };
-  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }, { kind: 'line', color: GREEN, text: `${italic('i')}${italic('L')}${italic('B')} sin ${italic('ϕ')} (28.6.3)` }]);
+  legend(k, w - 18, T - 32, [{ kind: 'now', text: '지금' }, { kind: 'dot', text: '기록' }]);
+  G.refKey = legend(k, w - 148, T - 32, [{ kind: 'line', color: GREEN, text: `${italic('i')}${italic('L')}${italic('B')} sin ${italic('ϕ')} (28.6.3)` }]);
   drawGraph();
 });
 
@@ -91,12 +95,16 @@ function drawGraph() {
   const f = x => Fof({ ...c, [ax]: x });
   let ext = Math.max(Math.abs(f(A.min)), Math.abs(f(A.max)), Math.abs(f((A.min + A.max) / 2)), ...recs.map(d => Math.abs(d.F)), Math.abs(reading()), 0.05);
   const top = upTo(ext * 1.1), neg = Math.min(f(A.min), f(A.max), reading(), ...recs.map(d => d.F)) < -1e-9;
-  G.P.draw({ xr: [A.min, A.max], yr: [neg ? -top : 0, top], curves: [{ f, color: GREEN }],
+  const on = $('ref').checked;
+  G.refKey.style.display = on ? '' : 'none';
+  G.P.draw({ xr: [A.min, A.max], yr: [neg ? -top : 0, top], curves: on ? [{ f, color: GREEN }] : [],
     pts: recs.map(d => ({ x: d[ax], y: d.F, on: others(d) })), cur: { x: c[ax], y: reading() } });
 }
 
 function fill() {
   $('Fval').innerHTML = `저울 ${tex(`\\textcolor{#840025}{F = ${num(reading(), true)}\\ \\mathrm{N}}`)}`;
+  const ok = settled();
+  if ($('rec').disabled === ok) { $('rec').disabled = !ok; $('why').textContent = ok ? '' : '바늘이 멈춘 뒤 기록됨'; }
   $('iv').innerHTML = tex(`${num(val('i'))}\\ \\mathrm{A}`);
   $('Lv').innerHTML = tex(`${num(val('L'))}\\ \\mathrm{cm}`);
   $('Bv').innerHTML = tex(`${num(val('B'))}\\ \\mathrm{T}`);
@@ -161,7 +169,8 @@ function tick(t) {
 }
 requestAnimationFrame(t => { last = t; tick(t); });
 
-$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; recs = []; y = Fof(now()) / KSP; vy = 0; draw(); });
+$('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; y = Fof(now()) / KSP; vy = 0; draw(); });
 for (const id of ['i', 'L', 'B', 'phi']) $(id).addEventListener('input', draw);
 $('axis').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => { recs.push({ ...now(), F: reading() }); drawGraph(); });
+$('ref').addEventListener('change', drawGraph);
+$('rec').addEventListener('click', () => { if (!settled()) return; recs.push({ ...now(), F: reading() }); drawGraph(); });

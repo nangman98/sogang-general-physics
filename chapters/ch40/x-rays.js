@@ -7,7 +7,10 @@
 // 위 그래프에 (λ, 계수율) 점을 찍는다. 관 전압이나 표적을 바꾸면 지금 스펙트럼은 회색으로 남고(앞선 셋까지) 새로 센다.
 // 주황 커서를 스펙트럼이 시작하는 자리로 끌어 "기록"하면 아래 그래프에 (1/V, λ_min) 점을 찍는다. "식 (40.6.1)"을 켜면
 // 위 그래프에 hc/K_0 자리 선을, 아래 그래프에 기울기 hc/e = 1240 pm·kV 직선을 겹친다. 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다.
-// 계수기 팔 끝을 끌어도 θ가 바뀐다. ↺는 스펙트럼과 기록을 지우고 θ를 2°로 돌린다.
+// 계수기 팔 끝을 끌어도 θ가 바뀐다. ↺는 관 전압, 표적, 커서, 체크를 처음 값으로 돌리고 스펙트럼과 기록을 지운다.
+// 커서는 지금 스펙트럼이 차단 파장 너머까지 훑어졌고 커서가 차단 파장에서 2 pm 안에 있을 때만 이름을 주황으로 보이고 기록을 받는다.
+// 그 밖에서는 이름을 회색 "맞추기 전"으로 두고 기록 단추를 흐리게 한다. 앞 스펙트럼은 40점 넘게 훑은 것만 회색으로 남긴다.
+// 범례가 세로축 이름에 닿으면 그래프 칸 안 오른쪽 위에 줄을 바꿔 적는다.
 import { lambdaMin, TARGETS, braggLambda, xPhoton, rng, H, C, EV } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
@@ -20,11 +23,19 @@ const $ = id => document.getElementById(id);
 const V = () => Number($('V').value), th = () => Number($('th').value), tg = () => TARGETS[$('target').value];
 const lm = () => lambdaMin(V()) * 1e12;   // pm (K_0 = eV이므로 K_0를 keV로 쓰면 V를 kV로 쓴 값과 같다)
 const drag = { scene: dragger($('scene')), graphs: dragger($('graphs')) };
+const TOLC = 2;   // 커서 맞춤 허용 오차(pm)
+// 커서가 차단 파장에 맞았는가. 아니면 그 까닭 글. 스펙트럼이 차단 파장 앞뒤를 모두 훑었고 그 너머에서 센 광자가 있어야 한다
+function why() {
+  const ps = [...data.values()], l = lambdaMin(V()) * 1e12;
+  if (!ps.some(p => p.lam < l - 1) || !ps.some(p => p.lam > l + 3 && p.rate > 0)) return '차단 파장 너머까지 훑으면 기록';
+  if (Math.abs(cursor - l) > TOLC) return '커서를 스펙트럼 시작에 맞추면 기록';
+  return '';
+}
 let S = null, G = null, rand = rng(40), data = new Map(), old = [], rec = [], cnt = 0, tdw = 0, carry = 0, cursor = 60, els = [], xs = [], hits = [], eacc = 0, time = 0;
 
 const key = () => th().toFixed(1);
 function newScan() {   // 지금 스펙트럼을 회색으로 남기고 새로 센다
-  if (data.size >= 3) { old.unshift({ name: `${data.V} kV ${data.sym}`, pts: [...data.values()].sort((a, b) => a.lam - b.lam) }); old = old.slice(0, 3); }
+  if (data.size >= 40) { old.unshift({ name: `${data.V} kV ${data.sym}`, pts: [...data.values()].sort((a, b) => a.lam - b.lam) }); old = old.slice(0, 3); }
   data = new Map(); data.V = V(); data.sym = tg().sym; cnt = 0; tdw = 0;
   $('th').value = TH0; $('scan').checked = true;   // 처음 각부터 다시 훑는다
 }
@@ -129,6 +140,7 @@ function buildGraph() {
   const set = X => { cursor = Math.round(clamp(P.vx(X), 1, XMAX) * 2) / 2; draw(); };
   drag.graphs(cgrip, set); drag.graphs(cur, set);
   const lg = el('g');
+  G.ynameR = P.L + 6.2 * 16 * Kg;   // 세로축 이름 "계수율 (/s)"의 오른쪽 끝(대략)
   const Q = plotFrame(kk, { x: 0, y: h1 + 6, w, h: h - h1 - 6, xr: [0, 0.1], yr: [0, 140], K: Kg, xticks: [0, 0.02, 0.04, 0.06, 0.08, 0.1], yticks: [0, 40, 80, 120],
     xfmt: v => v === 0 ? '0' : v.toFixed(2), xname: `1/${it('V')} (kV<tspan baseline-shift="super" font-size="0.7em">−1</tspan>)`, yname: `${it('λ')}${sb('min')} (pm)` });
   const ref2 = el('line', { stroke: BLUE, 'stroke-width': 2.5 }, Q.g), pts2 = el('g', {}, Q.g);
@@ -139,6 +151,7 @@ function buildGraph() {
 }
 
 const DASH = ['5 3', '2 3', '9 4'];
+const k_set = (n, a) => { for (const [k, v] of Object.entries(a)) n.setAttribute(k, typeof v === 'number' ? v.toFixed(1) : v); };
 function legend() {
   const { P, lg, el, Kg } = G, on = $('ref').checked, y = P.T - 0.65 * 16 * Kg - 5;
   lg.replaceChildren();
@@ -146,9 +159,21 @@ function legend() {
     ...old.map((o, i) => [o.name, (x, p) => el('line', { x1: x - 11, x2: x + 11, y1: y, y2: y, stroke: '#8a8a8a', 'stroke-width': 2, 'stroke-dasharray': DASH[i] }, p)]),
     ...(on ? [['식 (40.6.1)', (x, p) => el('line', { x1: x, x2: x, y1: y - 7, y2: y + 7, stroke: RED, 'stroke-width': 2.2, 'stroke-dasharray': '4 3' }, p)]] : [])];
   let x = P.R;
-  for (const [txt, mark] of items.reverse()) {
+  for (const [txt, mark] of [...items].reverse()) {
     const t = el('text', { x, y: y + 5, 'text-anchor': 'end', 'font-size': 13 * Kg, fill: INK }, lg); t.textContent = txt;
     x -= t.getBBox().width + 8; mark(x - 9, lg); x -= 28;
+  }
+  if (x + 10 < G.ynameR) {   // 세로축 이름에 닿는다. 칸 안 오른쪽 위에 한 줄에 하나씩
+    lg.replaceChildren();
+    const bg = el('rect', { fill: '#ffffff', 'fill-opacity': 0.85, stroke: '#cccccc' }, lg);
+    let yy = P.T + 18 * Kg, wmax = 0;
+    for (const [txt, mark] of items) {
+      const t = el('text', { x: P.R - 8, y: yy, 'text-anchor': 'end', 'font-size': 13 * Kg, fill: INK }, lg); t.textContent = txt;
+      const bw = t.getBBox().width; wmax = Math.max(wmax, bw);
+      const g = el('g', { transform: `translate(0,${(yy - 5 - y).toFixed(1)})` }, lg); mark(P.R - 8 - bw - 17, g);
+      yy += 18 * Kg;
+    }
+    k_set(bg, { x: P.R - wmax - 40, y: P.T + 4, width: wmax + 36, height: yy - P.T - 10 * Kg });
   }
 }
 
@@ -202,7 +227,9 @@ function draw() {
     G.cgrip.setAttribute('cx', X.toFixed(1));
     const right = X < P.L + 0.6 * (P.R - P.L);
     G.clab.setAttribute('x', (X + (right ? 8 : -8)).toFixed(1)); G.clab.setAttribute('text-anchor', right ? 'start' : 'end');
-    G.clab.innerHTML = `${it('λ')}${sb('min')} = ${sig(cursor, false)} pm`;
+    const ok = !why();
+    G.clab.setAttribute('fill', ok ? ORANGE : '#8a8a8a');
+    G.clab.innerHTML = ok ? `${it('λ')}${sb('min')} = ${sig(cursor, false)} pm` : `${it('λ')} = ${sig(cursor, false)} pm 맞추기 전`;
     legend();
     G.ref2.style.display = on ? '' : 'none';
     G.ref2.setAttribute('x1', Q.gx(0)); G.ref2.setAttribute('y1', Q.gy(0)); G.ref2.setAttribute('x2', Q.gx(0.1)); G.ref2.setAttribute('y2', Q.gy(0.1 * HCE));
@@ -217,6 +244,7 @@ function draw() {
   $('cval').innerHTML = `계수율 ${tex(`${Math.round(rate)}\\ \\mathrm{/s}`)}`;
   $('Vval').innerHTML = tex(`${V()}\\ \\mathrm{kV}`);
   $('thval').innerHTML = tex(`${t.toFixed(1)}^\\circ`);
+  const w = why(); $('rec').disabled = !!w; $('why').textContent = w;
 }
 
 function step(dt) {
@@ -252,12 +280,13 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { data = new Map(); data.V = V(); data.sym = tg().sym; old = []; rec = []; cnt = 0; tdw = 0; els = []; xs = []; hits = []; $('th').value = TH0; $('scan').checked = true; buildGraph(); } });
+clock({ step, reset() { $('V').value = 35; $('target').value = 'Mo'; $('ref').checked = false; cursor = 60; build(); data = new Map(); data.V = V(); data.sym = tg().sym; old = []; rec = []; cnt = 0; tdw = 0; els = []; xs = []; hits = []; $('th').value = TH0; $('scan').checked = true; buildGraph(); } });
 $('V').addEventListener('input', () => { newScan(); build(); buildGraph(); });
 $('target').addEventListener('change', () => { newScan(); build(); buildGraph(); });
 $('th').addEventListener('input', () => { cnt = 0; tdw = 0; draw(); });
 $('ref').addEventListener('change', draw);
 $('rec').addEventListener('click', () => {
+  if (why()) return;
   rec = rec.filter(p => p.V !== V()); rec.push({ V: V(), l: cursor });
   draw();
 });

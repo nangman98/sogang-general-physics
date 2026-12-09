@@ -5,15 +5,16 @@
 // 판 사이에서 본 쪽의 자기장 측정기를 아무 곳으로나 끌면 중심축에서의 거리 r가 정해지고, 측정기를 지나는 반지름 r 원(점선)이 앙페르–맥스웰 고리다.
 // 측정기는 그 고리를 지나는 전기 선속 Φ_E = E·π(min(r, R))²의 한 프레임 동안 변화량에서 B = μ0ε0(ΔΦ_E/Δt)/2πr (32.3.5)를 잰다.
 // 충전을 멈추면 Φ_E가 변하지 않아 0을 가리킨다. 고리 위 여덟 화살표는 잰 B다(대칭이라 고리 위 어디서나 같다).
-// "기록"은 (r, 잰 B)를 오른쪽 그래프에 찍고 판 안쪽 B = μ0 i_d r/2πR² (32.3.7), 바깥 B = μ0 i_d/2πr (32.3.8) 곡선을 점선 기준선으로 겹친다.
-// i, R이 지금과 같은 점은 채우고 다른 점은 속을 비운다. ↺는 판의 전하와 기록을 지운다.
+// "기록"은 (r, 잰 B)를 오른쪽 그래프에 찍는다. 판 안쪽 B = μ0 i_d r/2πR² (32.3.7), 바깥 B = μ0 i_d/2πr (32.3.8) 곡선은 체크로 켜는 점선 기준선이다(처음에는 꺼 둠).
+// i, R이 지금과 같은 점은 채우고 다른 점은 속을 비운다. ↺는 slider를 처음 값으로 돌리고 판의 전하와 기록을 지운다.
+// 측정기 손잡이는 판 가장자리 쪽에서 중심을 향해 눕혀 칸 밖으로 나가지 않게 한다. 잰 값은 읽기 칸의 B 한 곳에만 둔다(고리 점선과 겹치던 측정기 옆 글을 뺐다, 2026-12-09).
 import { inducedB, fluxE, bFromRate, EPS0 } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, halo, num, numText, clamp, dragger, setSlider, plotFrame, niceUp, it, EFLD, BFLD, CUR, RED } from './scenery.js';
 import { legend } from './recplot.js';
 
-const T_END = 10, RMAX = 0.15;
+const T_END = 10, RMAX = 0.15, START = { i: '2', R: '60', r: '40' };
 const $ = id => document.getElementById(id);
 const par = () => ({ i: +$('i').value, R: +$('R').value * 1e-3, r: +$('r').value * 1e-3 });
 const dragS = dragger($('scene'));
@@ -50,14 +51,14 @@ stage($('scene'), k => {
   // 자기장 측정기(유리 머리와 손잡이 막대). 가운데 십자가 재는 점
   const MR = 13 * K;
   S.grip = el('g');
-  el('rect', { x: -MR * 0.28, y: MR * 0.9, width: MR * 0.56, height: MR * 2.2, rx: MR * 0.28, fill: '#4a5058', stroke: '#1a1a1a', transform: 'rotate(-40)' }, S.grip);
+  S.handle = el('rect', { x: -MR * 0.28, y: MR * 0.9, width: MR * 0.56, height: MR * 2.2, rx: MR * 0.28, fill: '#4a5058', stroke: '#1a1a1a', transform: 'rotate(-40)' }, S.grip);
+  S.MR = MR;
   el('circle', { r: MR, fill: '#c9ced4', stroke: '#1a1a1a', 'stroke-width': 1.2 }, S.grip);
   el('circle', { r: MR * 0.72, fill: '#f4f7fa', 'fill-opacity': 0.85, stroke: '#55595e' }, S.grip);
   el('path', { d: `M${-MR * 0.6},0 H${MR * 0.6} M0,${-MR * 0.6} V${MR * 0.6}`, stroke: '#1a1a1a', 'stroke-width': 1.1 }, S.grip);
   S.grip.setAttribute('aria-label', '자기장 측정기, 끌어서 옮김');
   const setR = (x, y) => { ang = Math.atan2(y - FY, x - FX); const r = 1e3 * Math.hypot(x - FX, y - FY) / s; if (Math.abs(r - +$('r').value) < 0.5) draw(); setSlider($('r'), r); };
   dragS(S.grip, setR); dragS(S.loopHit, setR);
-  S.mread = halo(el('text', { 'font-size': 15 * q, fill: '#1a1a1a', 'text-anchor': 'middle' }), 3);
   build(); draw();
 });
 stage($('graphs'), k => { G = { k }; buildGraph(); draw(); });
@@ -70,10 +71,13 @@ function buildGraph() {
   const P = plotFrame(k, { x: 0, y: 0, w: k.w, h: k.h, xr: [0, RMAX * 1e3], yr, xname: `${it('r')} (mm)`, yname: `${it('B')} (μT)`, color: BFLD, grid: true });
   Object.assign(G, { P, yr,
     Rline: k.el('line', { stroke: '#1a1a1a', 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, P.g),
+    ref: $('ref').checked,
     curve: k.el('polyline', { fill: 'none', stroke: BFLD, 'stroke-width': 2.2, 'stroke-dasharray': '7 5', 'stroke-linejoin': 'round' }, P.g),
     dots: k.el('g', {}, P.g) });
   P.frame();
-  legend(k, P.R - 240, P.T + 8, [{ color: BFLD, dash: '7 5', text: '식 (32.3.7), (32.3.8)' }, { dot: true, color: '#1a1a1a', text: '기록' }, { dot: true, hollow: true, color: RED, text: '지금 측정기' }], { width: 228 });
+  legend(k, P.R - 240, P.T + 8, [{ dot: true, color: '#1a1a1a', text: '기록' }, { dot: true, hollow: true, color: RED, text: '지금 측정기' }], { width: 228 });
+  if (G.ref) legend(k, P.R - 240, P.T + 60, [{ color: BFLD, dash: '7 5', text: '식 (32.3.7), (32.3.8)' }], { width: 228 });
+  else G.curve.style.display = 'none';
   G.Rl = halo(sym(k.el, 'R', { 'font-size': 17, fill: '#1a1a1a', 'text-anchor': 'middle' }));
   G.dot = k.el('circle', { r: 7, fill: 'none', stroke: RED, 'stroke-width': 2.6 });
 }
@@ -135,9 +139,8 @@ function draw() {
   set(S.rl, { x: FX + rr / 2 * Math.cos(ang) + 10 * K * Math.sin(ang), y: FY + rr / 2 * Math.sin(ang) - 10 * K * Math.cos(ang) + 5 }); S.rl.style.display = rr < 22 * K ? 'none' : '';
   const gx = FX + rr * Math.cos(ang), gy = FY + rr * Math.sin(ang);
   S.grip.setAttribute('transform', `translate(${gx.toFixed(1)},${gy.toFixed(1)})`);
-  S.mread.textContent = `${numText(B * 1e6)} μT`;
-  const below = gy < FY + 0.6 * S.s * RMAX;
-  set(S.mread, { x: clamp(gx, S.x1 + 60 * K, S.w - 60 * K), y: below ? gy + 52 * K : gy - 22 * K });
+  // 손잡이. 가운데 근처에서는 오른쪽 아래로, 바깥에서는 중심 쪽으로 눕힌다(손잡이 막대는 +y 방향으로 그려져 있다)
+  S.handle.setAttribute('transform', `rotate(${rr > 3 * S.MR ? (ang * 180 / Math.PI + 90).toFixed(1) : -40})`);
   const L = Math.min(50 * K * B / Bax, 0.75 * 2 * Math.PI * rr / 8);   // 잰 B
   S.Bs.forEach((A, j) => {
     const a = Math.PI / 8 + j * Math.PI / 4, px = FX + rr * Math.cos(a), py = FY + rr * Math.sin(a), tx = -Math.sin(a), ty = Math.cos(a);   // 화면 각 증가 = 시계 방향
@@ -157,7 +160,6 @@ function draw() {
     k.set(G.Rl, { x: P.gx(p.R * 1e3), y: P.T - 6 });
     k.set(G.dot, { cx: P.gx(p.r * 1e3), cy: P.gy(B * 1e6) });
   }
-  $('idval').innerHTML = tex(`r = ${num(p.r * 1e3)}\\ \\mathrm{mm}`);
   $('ienval').innerHTML = tex(`\\varepsilon_0\\,d\\Phi_E/dt = ${num(on ? EPS0 * rate : 0)}\\ \\mathrm{A}`);
   $('Bval').innerHTML = tex(`\\textcolor{#840025}{B = ${num(B * 1e6)}\\ \\mu\\mathrm{T}}`);
   $('tval').innerHTML = tex(`t = ${num(t)}\\ \\mathrm{s}`);
@@ -174,11 +176,12 @@ ck = clock({
     if (t > t0) rate = (phiE(p.i * t, p.R, p.r) - phiE(p.i * t0, p.R, p.r)) / (t - t0);
     draw(); if (t >= T_END) setTimeout(draw); return t < T_END;
   },
-  reset() { t = 0; rate = 0; recs = []; buildGraph(); draw(); },
+  reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; t = 0; rate = 0; recs = []; build(); buildGraph(); draw(); },
   ended: () => t >= T_END,
 });
 $('play').addEventListener('click', () => setTimeout(draw));   // 멈추면 바로 B = 0으로
 $('i').addEventListener('input', () => { buildGraph(); draw(); });
+$('ref').addEventListener('change', () => { buildGraph(); draw(); });
 $('R').addEventListener('input', () => { build(); buildGraph(); draw(); });
 // 측정기를 옮기면 새 고리의 선속 변화율로 다시 잰다
 $('r').addEventListener('input', () => { const p = par(); rate = t > 0 ? (phiE(p.i * t, p.R, p.r) - phiE(p.i * Math.max(0, t - 0.016), p.R, p.r)) / Math.min(t, 0.016) : 0; draw(); });

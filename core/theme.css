@@ -1,4 +1,3 @@
-@import url("fonts.css");
 /* Shared look for every screen.
    Base: Codex 3D quality preview (93_Codex/3D_시안/3d_quality.html), approved by the user on 2026-11-03.
    Changes from that preview: minimum text 12 px, secondary text colours raised to contrast >= 4.5,
@@ -10,8 +9,8 @@
   --accent: #202e3d; --accent-hover: #34495d; --focus: #0072b2;
   --q-pos: #000000; --q-vel: #0072B2; --q-acc: #CC79A7; --q-force: #D55E00; --q-mom: #009E73;
   --fill-1: #E69F00; --fill-2: #56B4E9; --fill-3: #F0E442;
-  --font: var(--font-text);
-  --math: var(--font-math);
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --math: "Times New Roman", "STIX Two Text", Times, serif;
   --panel-width: 280px; --max-width: 1440px;
   font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 14px;
 }

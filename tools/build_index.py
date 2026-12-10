@@ -48,15 +48,14 @@ page = f"""<!doctype html>
 <link rel="stylesheet" href="core/theme.css">
 <style>
 .catalog {{ max-width: var(--max-width); margin: 0 auto; padding: 0 32px 40px; }}
-header.page h1, .crumb {{ font-family: var(--font-ui); }}
-.course h2 {{ font-family: var(--font-ui); font-size: 32px; font-weight: 700; margin: 44px 0 6px; }}
-.chapter h3 {{ font-family: var(--font-ui); font-size: 17px; font-weight: 700; margin: 26px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }}
+.course h2 {{ font-size: 32px; margin: 44px 0 6px; }}
+.chapter h3 {{ font-size: 16px; font-weight: 600; margin: 26px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }}
 .cards {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 18px; }}
 .card {{ min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s; }}
 .card img {{ display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: var(--stage); border-bottom: 1px solid var(--line); }}
 a.card:hover {{ box-shadow: 0 6px 18px #26354a1f; transform: translateY(-2px); }}
 a.card:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
-.card h4 {{ font-family: var(--font-text); font-weight: 400; margin: 0; padding: 11px 14px 13px; font-size: 17px; line-height: 1.4; }}
+.card h4 {{ margin: 0; padding: 11px 14px 13px; font-size: 16px; line-height: 1.4; }}
 @media (max-width: 700px) {{ .catalog {{ padding: 0 16px 24px; }} .cards {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }} .card h4 {{ font-size: 15px; padding: 9px 10px 11px; }} }}
 </style>
 </head>

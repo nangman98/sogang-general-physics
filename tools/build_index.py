@@ -49,7 +49,7 @@ page = f"""<!doctype html>
 <style>
 .catalog {{ max-width: var(--max-width); margin: 0 auto; padding: 0 32px 40px; }}
 header.page h1, .crumb {{ font-family: var(--font-ui); }}
-.course h2 {{ font-family: var(--font-ui); font-size: 22px; font-weight: 700; margin: 34px 0 4px; }}
+.course h2 {{ font-family: var(--font-ui); font-size: 32px; font-weight: 700; margin: 44px 0 6px; }}
 .chapter h3 {{ font-family: var(--font-ui); font-size: 17px; font-weight: 700; margin: 26px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }}
 .cards {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 18px; }}
 .card {{ min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s; }}

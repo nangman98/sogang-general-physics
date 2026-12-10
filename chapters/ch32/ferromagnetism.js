@@ -5,11 +5,12 @@
 // B_M은 matter.js의 자기 이력 모형(구역마다 켜지는 B_0, 꺼지는 B_0가 다른 프라이자흐 모형, 포화 1.5 T)이다. 칸의 켜짐값은 공간에서 매끄럽게 바뀌게
 // 늘어놓아 B_0를 키우면 + 구역이 이웃으로 커진다. 오른쪽 그래프는 B_M–B_0의 지나온 길과 지금 점이고 점을 끌면 i_P가 바뀐다.
 // "기록"(2026-12-09)은 i_P = 0에 돌아왔을 때의 잔류 B_M을 그래프 세로축 위 점(번호)으로 남기고 왼쪽 위 목록에 그 직전에 다녀온 끝 i_P와 함께 적는다.
-// i_P가 0이 아니면 기록을 막는다. 같은 i_P = 0에서도 다녀온 길에 따라 B_M이 다른 것(잔류 자기화)을 학생이 기록으로 견준다.
+// 연속 기록이다. 켜 두면 0.3 s마다 살펴 i_P = 0이고 직전 점과 B_M이나 다녀온 끝이 다를 때만 찍는다. i_P가 0이 아니면 기다린다. 같은 i_P = 0에서도 다녀온 길에 따라 B_M이 다른 것(잔류 자기화)을 학생이 기록으로 견준다.
 // 처음으로(↺)는 자기화되지 않은 처음 상태(점 a)로 되돌리고 기록을 지운다. slider를 크게 옮겨도 그 사이 값을 차례로 지난다.
 import { coilB0, hysteresis, makeCells } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, sym, sub, halo, num, numText, clamp, dragger, setSlider, plotFrame, it, BFLD, CUR, RED } from './scenery.js';
 
 const N = 1000, NC = 12, NR = 8, BX = 3, BY = 2;   // 그래프 축 B_0 ±3 mT, B_M ±2 T
@@ -132,8 +133,6 @@ function draw() {
     k.set(G.dot, { cx: P.gx(B0 * 1e3), cy: P.gy(BM) });
     drawRec();
   }
-  const why = +$('i').value !== 0 ? '전류를 0으로 돌린 뒤 기록' : path.length < 2 ? '먼저 전류를 바꾸기' : '';
-  $('rec').disabled = !!why; $('why').textContent = why;
   $('B0val').innerHTML = tex(`B_0 = \\mu_0 i_P n = ${num(B0 * 1e3)}\\ \\mathrm{mT}`);
   $('BMval').innerHTML = tex(`B_M = ${num(BM)}\\ \\mathrm{T}`);
   $('Bval').innerHTML = tex(`\\textcolor{#840025}{B = ${num(B0 + BM)}\\ \\mathrm{T}}`);
@@ -160,11 +159,11 @@ $('i').addEventListener('input', () => {
   if (i !== 0 && (Math.sign(i) !== Math.sign(ext) || Math.abs(i) > Math.abs(ext))) ext = i;
   go(coilB0(i, N)); draw();
 });
-$('rec').addEventListener('click', () => {
-  if (+$('i').value !== 0) return;
+// 기록을 켜 두면 0.3 s마다 살펴 i_P = 0일 때 잔류 B_M을 찍는다. 직전 점과 B_M, 다녀온 끝이 같으면 건너뛴다(가만히 있으면 점이 쌓이지 않는다).
+autoRecord({ every: 0.3, ready: () => (+$('i').value !== 0 ? '0 A에서 기록' : path.length < 2 ? '전류를 바꾸기' : ''), take() {
   const BM = H.BM(), last = recs[recs.length - 1];
-  if (last && Math.abs(last.BM - BM) < 1e-9 && last.ext === ext) return;
-  recs.push({ BM, ext }); if (recs.length > 12) recs.shift(); draw();
-});
+  if (last && Math.abs(last.BM - BM) < 1e-9 && last.ext === ext) return false;
+  recs.push({ BM, ext }); if (recs.length > 12) recs.shift(); draw(); return true;
+} });
 $('reset').addEventListener('click', () => { H.reset(); path = [[0, 0]]; recs = []; ext = 0; $('i').value = 0; draw(); });
 draw();

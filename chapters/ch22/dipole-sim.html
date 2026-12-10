@@ -11,7 +11,7 @@
 .bar input[type=range] { width: 110px; }
 .bar { gap: 6px 14px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
-.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { color: #777777; font-size: 14px; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } .readout { font-size: 15px; } }
 </style>
@@ -30,7 +30,7 @@
 <button id="reset" aria-label="처음으로">↺</button>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="1" max="10" step="0.5" value="5"> <span class="read" id="qval"></span></label>
 <label for="d">거리 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="4" step="0.1" value="2"> <span class="read" id="dval"></span></label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span class="why" id="why"></span>
 <label for="ref"><input type="checkbox" id="ref"> 교재 식</label>
 <label for="parts"><input type="checkbox" id="parts" checked> 각 전하의 전기장</label>
 <label for="lines"><input type="checkbox" id="lines"> 전기력선</label>

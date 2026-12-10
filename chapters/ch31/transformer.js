@@ -6,13 +6,14 @@
 // 1차 전류는 철심의 자기 퍼텐셜 균형 N_p i_p = N_s i_s에서 만든다(교재처럼 자화 전류는 무시).
 // 두 회로의 아래 도선에 교류 전류계가 있고 지난 한 주기 동안 잰 |i|의 가장 큰 값(진폭)을 보인다. 코일 위끝 손잡이를 위아래로 끌면 감은 수가 바뀐다.
 // 오른쪽은 기록 그래프다(2026-12-09 점검에 따라 v-t, i-t 그래프와 읽기 칸 N_s/N_p를 뺐다).
-// "기록"은 두 전류계 값 (I_s, I_p)를 찍는다. 감은 수가 지금과 같은 점은 채우고 다른 점은 속을 비운다.
+// "기록"은 연속 기록이다. 켜 두면 0.5 s마다 두 전류계 값 (I_s, I_p)를 찍고 직전 점과 감은 수, V_p, R, 스위치가 같으면 건너뛴다. 감은 수가 지금과 같은 점은 채우고 다른 점은 속을 비운다.
 // 기울기 N_s/N_p 직선(31.6.4)은 체크로 켜며 처음에는 꺼 둔다. ↺는 slider와 스위치를 처음 값으로 돌리고 기록도 지운다.
 import { transformer } from './ac.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, wire, resistor, generator, sym, sub, halo, num, numText, clamp, dragger, setSlider, ammeter, meterPaint, peakMeter, BFLD, CUR, VOLT, SERIF, it } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const F = 60, W = 2 * Math.PI * F, PER = 40, START = { Np: '200', Ns: '400', Vp: '120', R: '100' };
 const $ = id => document.getElementById(id);
@@ -187,11 +188,10 @@ function drawRec() {
   for (const e of [GK.line, GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
   P.dots(recs.map(r => ({ x: r.Is, y: r.Ip, fill: same(r) ? INK : '#ffffff', stroke: INK })));
   GK.now.style.display = Number.isFinite(Ip) && Number.isFinite(Is) ? '' : 'none';
-  $('rec').disabled = !(Number.isFinite(Ip) && Number.isFinite(Is));   // 전류계가 한 주기를 잴 때까지
   if (Number.isFinite(Ip)) GK.k.set(GK.now, { cx: P.gx(Is), cy: P.gy(Ip) });
 }
 
-clock({ step(dt) { advance(dt); draw(); return true; }, reset() {
+const ck = clock({ step(dt) { advance(dt); draw(); return true; }, reset() {
   for (const id in START) $(id).value = START[id];
   $('S').checked = true; $('ref').checked = false; t = 0; recs = []; prime(); swText(); build(); draw();
 } });
@@ -199,10 +199,11 @@ const swText = () => { $('swtxt').textContent = $('S').checked ? '닫힘' : '열
 for (const id of ['Np', 'Ns', 'Vp', 'R']) $(id).addEventListener('input', () => { prime(true); build(); draw(); });
 $('S').addEventListener('change', () => { prime(true); swText(); build(); draw(); });
 $('ref').addEventListener('change', drawRec);
-$('rec').addEventListener('click', () => {
-  const p = par(), T = 1 / F, Ip = mP.read(T), Is = mS.read(T); if (!Number.isFinite(Ip) || !Number.isFinite(Is)) return;
-  const last = recs[recs.length - 1];
-  if (last && last.Np === p.Np && last.Ns === p.Ns && Math.abs(last.Is - Is) < 1e-9) return;
-  recs.push({ Np: p.Np, Ns: p.Ns, Ip, Is }); if (recs.length > 40) recs.shift(); drawRec();
-});
+// 기록을 켜 두면 0.5 s마다 두 전류계 값을 찍는다. 전류계가 한 주기를 잴 때까지는 기다린다.
+// 직전 점과 감은 수, V_p, R, 스위치가 같으면 건너뛴다(전류계 값은 표본마다 끝자리가 흔들리므로 값이 아니라 설정으로 견준다).
+autoRecord({ every: 0.5, clock: ck, ready: () => (Number.isFinite(mP.read(1 / F)) && Number.isFinite(mS.read(1 / F)) ? '' : '전류계가 한 주기를 재는 중'), take() {
+  const p = par(), T = 1 / F, Ip = mP.read(T), Is = mS.read(T), last = recs[recs.length - 1];
+  if (last && ['Np', 'Ns', 'Vp', 'R', 'S'].every(q => last[q] === p[q])) return false;
+  recs.push({ ...p, Ip, Is }); if (recs.length > 60) recs.shift(); drawRec(); return true;
+} });
 draw();

@@ -2,7 +2,7 @@
 //   "점전하의 퍼텐셜은 1/r로 줄고(전기장의 1/r²보다 느리게), 전하가 여럿이면 부호째 더해진다(24.3.5, 24.3.6)."
 // 장면: 모눈 평면 위의 점전하 q_1, q_2, q_3(−10…10 nC, 0이면 없음)을 끌어 놓는다. 처음에는 q_1 하나뿐이다.
 // 전압계 탐침을 끌면 그 자리의 V(무한히 먼 곳 기준)를 재고, q_1에서 탐침까지 줄자를 펼쳐 거리 r를 잰다.
-// "기록"은 (r, V)를 그래프에 찍는다. 가로축은 r, 1/r, 1/r² 가운데 고른다. 기준선은 q_1만 있을 때의 식 (24.3.5)이고(체크로 켬, 처음에는 꺼 둠)
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (r, V)를 그래프에 찍고 이미 찍은 점은 다시 찍지 않는다. 가로축은 r, 1/r, 1/r² 가운데 고른다. 기준선은 q_1만 있을 때의 식 (24.3.5)이고(체크로 켬, 처음에는 꺼 둠)
 // q_1만 있고 q_1이 지금과 같은 점은 채우고 나머지는 속 빈 점이다. 1/r 축에서 채운 점이 둘 이상이면 원점을 지나는 직선의 기울기(kq_1)를 적는다.
 // 다른 전하를 더하면 점이 기준선을 벗어나고, 음전하를 더하면 V = 0인 자리를 탐침으로 찾을 수 있다. "등퍼텐셜선"을 켜면 색 지도와
 // ±100, 200, 500, 1000, 2000, 5000 V 등퍼텐셜선(0 V는 점선)을 보인다. ↺는 기록을 지우고 처음 배치로 돌린다.
@@ -10,6 +10,7 @@ import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { K as KC, pointV } from './epot.js';
 import { num, numSvg, paints, ball, draggable } from './scene.js';
+import { autoRecord } from '../../core/autorec.js';
 import { recPanel, legendRow, slopeThroughOrigin, upTo, it, subs, INK, BLUE } from './recplot.js';
 
 const $ = id => document.getElementById(id);
@@ -197,11 +198,13 @@ for (let i = 1; i <= 3; i++) $(`q${i}`).addEventListener('input', () => draw(tru
 $('map').addEventListener('change', () => draw(true));
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 탐침 자리의 점을 찍는다. 이미 찍은 점이면 건너뛴다.
+autoRecord({ every: 0.4, take() {
   const c = { r: Math.round(r1() * 1000) / 1000, V: Vat(P.x, P.y), solo: solo(), q1: qn(0) };
-  if (!recs.some(o => o.r === c.r && Math.abs(o.V - c.V) < 1e-9)) recs.push(c);
-  drawGraph();
-});
+  if (recs.some(o => o.r === c.r && Math.abs(o.V - c.V) < 1e-9)) return false;
+  recs.push(c); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   Q.forEach((c, i) => Object.assign(c, START.Q[i])); P = { ...START.P }; recs = [];
   START.q.forEach((v, i) => { $(`q${i + 1}`).value = v; });

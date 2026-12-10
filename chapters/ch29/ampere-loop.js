@@ -4,7 +4,7 @@
 //   읽기 칸의 ∮B·ds는 고리 변마다 400칸으로 나눈 중점 합(수치 적분)이고 μ0 i_enc의 i_enc는 고리가 감은 횟수로 센 알짜 전류다(magfield.js).
 // 굵은 도선: 반지름 R = 2 cm인 도선에 전류 i가 고르게 흐른다. 반지름 r인 원형 고리(끌거나 slider)의 ∮B·ds = B(2πr)와 i_enc를 보인다.
 // 기록(2026-12-09 더함). 오른쪽 그래프에 전류 세 개 장면은 (i_enc, 잰 ∮B·ds)를, 굵은 도선 장면은 (r, B)를 찍는다. 고리 모양, 도선 자리, 바깥 전류를
-//   바꿔 찍어도 점이 기울기 μ0인 한 직선 위에 오는 것을 학생이 찾는다. 기준선 μ0 i_enc (29.3.1)과 굵은 도선의 (29.3.7), (29.3.4) 곡선은 체크로 켠다(처음에는 꺼 둠).
+//   바꿔 찍어도 점이 기울기 μ0인 한 직선 위에 오는 것을 학생이 찾는다. "기록"은 연속 기록이다. 켜 두면 0.4 s마다 지금 점을 찍되 직전 점과 같으면 건너뛴다. 기준선 μ0 i_enc (29.3.1)과 굵은 도선의 (29.3.7), (29.3.4) 곡선은 체크로 켠다(처음에는 꺼 둠).
 //   읽기 칸에는 μ0를 곱하지 않은 i_enc를 둔다. ↺는 장면, 전류, 도선과 고리 자리를 처음으로 돌리고 기록을 지운다.
 // 자기장선은 A가 일정한 선이고 선 간격이 1/B에 비례한다. B 화살표는 굵기가 작은 bigArrow이고 길이는 B에 비례하되 1.4 cm에서 자른다.
 import { wiresA, wiresB, loopIntegral, enclosed, segDist, thickB, thickEnc, circleIntegral, MU0 } from './magfield.js';
@@ -12,6 +12,7 @@ import { sig } from './fieldlines.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
 import { recPlot, legend, italic, GREEN } from './lab.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, board, wireDot, sym, note, draggable, fieldLines, chevron, grip, BF, INK } from './scenery.js';
 
 const RW = 0.3, GAP = 0.5, MINW = 1.2, DA = 2e-7 * 5 * 0.3, RT = 2, RMAX = 6, BMAX = 100;
@@ -221,12 +222,13 @@ function rebuild() {
 }
 $('mode').addEventListener('change', rebuild);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!now) return;
+// 기록을 켜 두면 0.4 s마다 지금 점을 찍는다. 직전 점과 장면, 전류, 값이 같으면 건너뛴다(가만히 있으면 점이 쌓이지 않는다).
+autoRecord({ every: 0.4, take() {
+  if (!now) return false;
   const last = recs[recs.length - 1];
-  if (last && last.mode === mode() && last.x === now.x && last.y === now.y && last.key === now.key) return;
-  recs.push({ mode: mode(), ...now }); if (recs.length > 60) recs.shift(); drawGraph();
-});
+  if (last && last.mode === mode() && last.x === now.x && last.y === now.y && last.key === now.key) return false;
+  recs.push({ mode: mode(), ...now }); if (recs.length > 60) recs.shift(); drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const id in START) $(id).value = START[id];
   $('ref').checked = false; wires = WIRES0.map(q => ({ ...q })); loop = LOOP0.map(q => [...q]); recs = []; rebuild();

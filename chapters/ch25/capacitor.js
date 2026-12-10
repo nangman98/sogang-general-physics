@@ -4,13 +4,14 @@
 // 아래 극판 오른쪽 손잡이를 끌면 넓이 A(50–400 cm²)가 바뀐다. 극판 한 변의 그림 길이는 √A에, 간격의 그림 길이는 d에 비례한다.
 // 전하계는 전지에서 위 극판으로 흘러 들어간 전하 q를, 전압계는 극판 사이 전위차 V를 잰다. 읽기 칸은 두 계기 값으로 구한 C = q/V다.
 // 극판 사이 전기력선(초록)은 E = q/(ε0 A) (25.2.5)에 반비례하는 간격으로 그리고 선마다 위 극판에 양전하, 아래 극판에 음전하 알갱이를 둔다.
-// "기록"은 (A, d, C)를 그래프에 찍는다. 가로축은 A, 1/d, A/d 가운데 고르고 식 (25.2.7)을 기준선으로 겹친다. A 축은 d가 지금과 같은 점,
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (A, d, C)를 그래프에 찍고 이미 찍은 설정은 다시 찍지 않는다. 가로축은 A, 1/d, A/d 가운데 고르고 식 (25.2.7)을 기준선으로 겹친다. A 축은 d가 지금과 같은 점,
 // 1/d 축은 A가 같은 점을 채워 그린다. A/d 축에서는 모든 점이 한 직선에 놓이고 기울기가 ε0이다. ↺는 기록을 지우고 처음 값으로 돌린다.
 import { plates, sig, sigText } from './capacitance.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, valText, draggable, cell, chargeDot, headAt, digiMeter, EFLD, INK } from './scenery.js';
 import { recPanel, legendRow, slopeThroughOrigin, upTo, it, BLUE } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const START = { A: 200, d: 4, V: 12 };
@@ -124,7 +125,6 @@ function texts() {
   $('Aval').innerHTML = tex(`${Acm()}\\ \\mathrm{cm^2}`);
   $('dval').innerHTML = tex(`${sig(dmm())}\\ \\mathrm{mm}`);
   $('Vval').innerHTML = tex(`${sig(Vb())}\\ \\mathrm{V}`);
-  $('rec').disabled = C === null;
 }
 
 // 기록 그래프. 세로축 C (pF). 가로축 A (cm²), 1/d (mm⁻¹), A/d (m).
@@ -168,13 +168,13 @@ function drawGraph() {
 for (const id of ['A', 'd', 'V']) $(id).addEventListener('input', draw);
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const C = Cmeas();
-  if (C === null) return;
-  const r = { A: Acm(), d: dmm(), C: C * 1e12 };
-  if (!recs.some(o => o.A === r.A && o.d === r.d)) recs.push(r);
-  drawGraph();
-});
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 이미 찍은 설정이면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (Cmeas() === null ? 'V > 0이면 기록' : ''), take() {
+  const r = { A: Acm(), d: dmm(), C: Cmeas() * 1e12 };
+  if (recs.some(o => o.A === r.A && o.d === r.d)) return false;
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('axis').value = 'A'; $('ref').checked = false; recs = []; draw(); });
 texts();
 stage($('scene'), buildScene);

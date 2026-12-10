@@ -5,12 +5,13 @@
 // 코일 면의 법선이 x축과 이루는 각을 α라 하면 μ(초록 화살표)는 법선 방향이고 μ와 B 사이 각이 θ다. 세로 변 1, 3이 받는 힘(주황) F = NisB(s = √A)가
 // 짝힘이 되어 축 둘레 토크(검정 화살표)를 만든다. 토크계(읽기 칸)는 이 두 힘과 팔 길이 (s/2)sin θ로 구한 τ다.
 // 재생하면 코일이 I α̈ = τ_z − cω (I = 5.00×10⁻³ kg·m², 축 마찰 c = 5.00×10⁻³ N·m·s)로 μ가 B 쪽을 지나며 흔들리다 멎는다.
-// 오른쪽 그래프는 "기록"으로 찍은 (NiA, 토크계 τ) 점과 기준선 τ = μB (28.8.2, 체크로 켬, 처음에 꺼 둠)다. 같은 B인 점은 채운다.
-// "기록"은 θ가 90° ± 1° 안일 때만 켜진다(처음 θ = 60°). 코일을 옆으로 끌거나 θ slider로 돌린다. 빈 곳을 끌면 시점이 돈다.
+// 오른쪽 그래프는 연속 기록 "기록"이 0.3 s마다 찍은 (NiA, 토크계 τ) 점과 기준선 τ = μB (28.8.2, 체크로 켬, 처음에 꺼 둠)다. 같은 B인 점은 채운다.
+// 기록은 θ가 90° ± 1° 안일 때만 점을 찍는다(처음 θ = 60°). 같은 NiA, B의 점은 새 값으로 바꾼다. 코일을 옆으로 끌거나 θ slider로 돌린다. 빈 곳을 끌면 시점이 돈다.
 // ↺는 설정을 처음 값으로 돌리고 기록을 지운다. (2026-12-09 전동기 부분, 곧 전류 뒤집기, 정류자, 회전 빠르기 그래프를 뺐다. 점검 요약의 "줄여도 됨")
 import { dipoleMoment, coilTorqueFromSides, sigTex } from './magnet.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, upTo, italic, recPlot, legend, GREEN as REF } from './lab.js';
 import { camera, orbit, scaleOf, sym, place, block, arrow3, ptsAttr, halo, rad, deg, declutter, readoutRect, BFLD, FORCE, INK } from './view.js';
 
@@ -78,7 +79,6 @@ function fill() {
   const t = theta();
   $('muval').innerHTML = tex(`\\mu = NiA = ${sigTex(mu())}\\ \\mathrm{A\\cdot m^2}`);
   $('tauval').innerHTML = `토크계 ${tex(`\\textcolor{#840025}{\\tau = ${num(meterTau(t))}\\ \\mathrm{N\\cdot m}}`)}`;
-  const why = aimed(); $('rec').disabled = !!why; $('why').textContent = why;
   $('Nv').innerHTML = tex(String(N()));
   $('iv').innerHTML = tex(`${sigTex(I())}\\ \\mathrm{A}`);
   $('Av').innerHTML = tex(`${sigTex(A())}\\ \\mathrm{m^2}`);
@@ -154,13 +154,14 @@ function draw() {
 }
 
 function restart() { al = rad(Number($('th').value)); w = 0; draw(); }
-$('rec').addEventListener('click', () => {
-  if (aimed()) return;
+// 기록을 켜 두면 θ가 90°에 맞는 동안 0.3 s마다 점을 찍는다. 같은 NiA, B의 점은 새 값으로 바꾸고 값까지 같으면 건너뛴다.
+autoRecord({ every: 0.3, ready: aimed, take() {
   const c = { mu: mu(), B: B(), tau: meterTau(theta()) };
   const j = recs.findIndex(d => Math.abs(d.mu - c.mu) < 1e-12 && d.B === c.B);
-  if (j >= 0) recs[j] = c; else recs.push(c);
-  drawGraph();
-});
+  if (j >= 0 && recs[j].tau === c.tau) return false;
+  if (j >= 0) recs[j] = c; else { recs.push(c); if (recs.length > 120) recs.shift(); }
+  drawGraph(); return true;
+} });
 const ck = clock({
   step(dt) {
     const n = Math.max(1, Math.ceil(dt / 0.001)), h = dt / n;

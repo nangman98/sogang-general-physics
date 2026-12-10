@@ -5,12 +5,14 @@
 // 노란 띠는 검출 구간 x_1–x_2이고 그 구간의 검출 확률 ∫ψ_n² dx (39.2.4)와 실제로 그 구간에서 검출된 비율을 읽기 칸에 보인다.
 // 구간 끝은 slider나 그래프 아래 세모 손잡이를 끌어 바꾼다. 검출 횟수에 이르면 멈춘다. 1× 배속에서 약 6 s 걸린다. n을 바꾸면 처음으로 돌아간다.
 // 학생이 알아내는 것 하나 "같은 구간에서 검출되는 비율은 n에 따라 달라지고 n이 크면 균일 분포의 값 (x₂ − x₁)/L에 다가간다."
-// 검출 횟수를 다 채우면 "기록"이 켜져 (n, 구간 검출 비율) 점을 오른쪽 그래프에 찍는다. 구간을 바꾸면 기록을 지운다.
+// "기록"은 연속 기록이다. 켜 두면 검출 횟수를 다 채울 때마다 (n, 구간 검출 비율) 점을 오른쪽 그래프에 찍는다(같은 n의 점은 새 값으로 바꾼다).
+// 기록이 켜져 있으면 n을 바꿀 때 검출을 처음부터 다시 재생한다. 구간을 바꾸면 기록한 점을 지운다.
 // "식 (39.2.4)"를 켜면(처음에는 꺼 둔다) 읽기 칸에 지금 구간의 ∫ψ_n² dx를, 오른쪽 그래프에 n = 1…15의 ∫ψ_n² dx 점선과 (x₂ − x₁)/L 선을 보인다.
 // ↺는 n, 구간, 검출 횟수, 체크를 처음 값으로 돌리고 기록을 지운다.
 import { density, probability, sampleX } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, dragger, setSlider, plotFrame, it, sb, halo, clamp, sig, SERIF } from './scenery.js';
 
 const L = 100, DUR = 6, YMAX = 0.03;   // pm, 1× 배속에서 다 검출하는 시간(s), 세로축 끝(pm⁻¹)
@@ -117,7 +119,6 @@ function reads() {
   $('Pval').style.display = $('ref').checked ? '' : 'none';
   $('Pval').innerHTML = tex(`\\textstyle\\int${lim}\\psi_n^2\\,dx = ${sig(probability(n(), a, b, L))}`);
   $('fval').innerHTML = N ? tex(`\\textcolor{${done ? '#840025' : '#8a8a8a'}}{\\text{구간 검출 비율 } ${hits}/${N} = ${sig(hits / N)}}`) : tex('\\textcolor{#8a8a8a}{\\text{구간 검출 비율 (검출 전)}}');
-  $('rec').disabled = !done; $('why').textContent = done ? '' : '검출 횟수를 다 채우면 기록';
   $('nval').innerHTML = tex(String(n()));
   $('Nval').textContent = `${N}/${Nt()}`;
   $('x1val').innerHTML = tex(`${$('x1').value}\\ \\mathrm{pm}`);
@@ -176,13 +177,19 @@ const ck = clock({
 function reset() { log = []; BINS = bn(); bins = new Array(BINS).fill(0); N = 0; hits = 0; acc = 0; recent = []; time = 0; draw(); }
 // 구간을 바꾸면 기록해 둔 검출 자리로 그 구간의 비율을 다시 센다.
 function recount() { const [a, b] = xs(); hits = log.filter(x => x >= a && x <= b).length; }
-$('n').addEventListener('input', () => { ck.stop(); reset(); drawCurve(); draw(); });
+$('n').addEventListener('input', () => { ck.stop(); reset(); drawCurve(); draw(); if (ar.on) ck.start(); });
 for (const id of ['x1', 'x2']) $(id).addEventListener('input', () => { recount(); recs = []; draw(); graph(); });
 $('ref').addEventListener('change', () => { draw(); graph(); });
-$('rec').addEventListener('click', () => {
-  if (N < Nt()) return;
-  recs = recs.filter(r => r[0] !== n()); recs.push([n(), hits / N]); graph();
-});
+// 기록을 켜 두면 검출 횟수를 다 채웠을 때 (n, 구간 검출 비율)을 찍는다. 같은 n, 같은 값이면 건너뛰고 같은 n의 다른 값은 바꾼다.
+// 다 채운 뒤 기록을 켜면 처음부터 다시 재생하지 않고 그 결과를 찍는다(clock.start는 다 채운 뒤에 처음으로 돌린다).
+const ar = autoRecord({ every: 0.3,
+  clock: { get running() { return ck.running || N >= Nt(); }, start() { ck.start(); } },
+  ready: () => (N < Nt() ? '검출 횟수를 다 채우면 기록' : ''),
+  take() {
+    const v = hits / N;
+    if (recs.some(r => r[0] === n() && r[1] === v)) return false;
+    recs = recs.filter(r => r[0] !== n()); recs.push([n(), v]); graph(); return true;
+  } });
 $('reset').addEventListener('click', () => {   // clock의 reset 다음에 불린다. 설정과 기록까지 처음으로
   $('n').value = 2; $('x1').value = 0; $('x2').value = 25; $('N').value = '1000'; $('ref').checked = false; recs = [];
   reset(); drawCurve(); draw(); graph();

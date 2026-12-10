@@ -11,7 +11,8 @@
 .bar label .read { display: inline-block; min-width: 4.6em; }
 .bar input[type=range] { width: 104px; }
 #tval { display: inline-block; min-width: 6.6em; }
-.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #777777; font-size: 14px; }
 .sim-head .eq-no { line-height: 1.5; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 430px; } .page.screen svg.graphs { height: 520px; } }
 </style>
@@ -27,7 +28,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="group" aria-label="가로 길이 L_x를 바꿀 수 있는 상자 속에서 벽과 탄성 충돌하는 기체 분자들, 빗금 친 오른쪽 벽에 부딪친 자리의 반짝임, 흰 분자의 속도 v와 벽에 넘겨준 운동량 2mv_x 화살표, 빗금 벽이 받은 충격량으로 압력을 재는 압력계, 끌어서 온도를 바꾸는 온도계, 끌어서 옮기는 오른쪽 벽" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="vval"></div><div class="read" id="pval"></div><div class="read" id="rval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <span class="read" id="tval"></span>
 <label for="T">온도 <span data-tex="T"></span> <input type="range" id="T" min="50" max="1000" step="10" value="300"> <span class="read" id="Tval"></span></label>

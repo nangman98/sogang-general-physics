@@ -5,10 +5,11 @@
 // 자기장선은 두 줄을 단위 길이당 전류 in인 전류 판으로 본 2차원 모형의 A 등고선이다(magfield.js solenoidA, 그림용).
 // 자기장 측정기를 단면 어디로나 끈다(도선 줄에서 0.4 cm 안으로는 들어가지 않는다). 측정기 값은 감은 고리 N = round(n·길이)개가
 // 그 점에 만드는 자기장을 고리마다 비오–사바르 법칙으로 구해 더한 것이다(magfield.js coilField). 분홍 화살표는 그 방향이다.
-// "기록"은 (자리 x 또는 n, 잰 B)를 오른쪽 그래프에 찍는다. 기준선은 B = μ0 i n (29.4.3)이다. 가로축이 x이면 솔레노이드 양 끝을 점선으로 보이고
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (자리 x 또는 n, 잰 B)를 오른쪽 그래프에 찍되 직전 점과 같으면 건너뛴다. 기준선은 B = μ0 i n (29.4.3)이다. 가로축이 x이면 솔레노이드 양 끝을 점선으로 보이고
 // 같은 i, n, 길이인 점을 채운다. 가로축이 n이면 같은 i, 길이인 점을 채운다. 읽기 칸은 측정기 자리와 잰 B다. ↺는 기록을 지우고 처음으로 돌린다.
 import { solenoidA, solenoidB, coilField } from './magfield.js';
 import { num, numTxt, upTo, italic, halo, recPlot, legend, GREEN } from './lab.js';
+import { autoRecord } from '../../core/autorec.js';
 import { sig } from './fieldlines.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
@@ -119,5 +120,10 @@ $('i').addEventListener('input', () => { drawLines(); draw(); });
 for (const id of ['n', 'len']) $(id).addEventListener('input', () => { drawLines(); draw(); });
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => { recs.push({ i: I(), n: N(), len: LEN(), x: pr.x, y: pr.y, B: meas().B * 1e3 }); drawGraph(); });
+// 기록을 켜 두면 0.4 s마다 지금 점을 찍는다. 직전 점과 설정, 측정기 자리가 같으면 건너뛴다(가만히 있으면 점이 쌓이지 않는다).
+autoRecord({ every: 0.4, take() {
+  const r = { i: I(), n: N(), len: LEN(), x: pr.x, y: pr.y }, last = recs[recs.length - 1];
+  if (last && ['i', 'n', 'len', 'x', 'y'].every(q => last[q] === r[q])) return false;
+  recs.push({ ...r, B: meas().B * 1e3 }); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { $('ref').checked = false; for (const key in START) $(key).value = START[key]; pr = { ...PROBE0 }; recs = []; drawLines(); draw(); });

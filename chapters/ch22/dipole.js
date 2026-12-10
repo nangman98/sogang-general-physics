@@ -3,13 +3,15 @@
 // 같은 q인 점전하(1/z²)보다 빨리 준다. 그 거리에서는 정확한 값(22.3.1)과 근삿값 p/2πε0z³(22.3.5)이 만난다.
 // 장면: 쌍극자 축 위에 거리 d만큼 떨어진 −q, +q와 쌍극자 모멘트 p. 전기장 측정기를 평면 어디로나 끌 수 있고
 // 그 점에서 +q가 만든 E(+), −q가 만든 E(−)(옅은 화살표, 평행사변형 점선)와 합 E(굵은 화살표)를 그린다.
-// 측정기를 축 가까이 놓으면 축에 붙고 두 전하 바깥이면 중심에서의 거리 z와 근삿값을 읽고 "기록"으로 (z, E)를 찍는다.
+// 측정기를 축 가까이 놓으면 축에 붙고 두 전하 바깥이면 중심에서의 거리 z와 근삿값을 읽는다. "기록"은 연속 기록이다.
+// 켜 두면 0.3 s마다 (z, E)를 찍는다(직전 점과 자리, q, d가 같으면 건너뛴다).
 // 그래프는 로그 눈금 E–z. 기록한 점과, "교재 식"을 켜면(처음에는 꺼 둠) 정확한 값 곡선, 근삿값(진한 빨강 점선), 같은 q인 점전하 곡선을 겹치고
-// 측정기가 축 밖이면 기록 단추를 흐리게 하고 읽기 칸에 회색으로 "축 밖, 기록은 축 위에서"를 적는다.
+// 측정기가 축 밖이면 찍지 않고 읽기 칸에 회색으로 "축 밖, 기록은 축 위에서"를 적는다.
 // 마지막 두 기록을 잇는 선의 기울기를 적는다(멀리서 −3, 점전하는 −2). ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { dipoleAt, dipoleAxis, dipoleFar, pointE, axisZ, logSlope } from './efield.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, arrowScale, barValue, numShort, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, arrowBoxes, readoutBox, scaleOf, EFLD, FORCE, BLUE, PINK, CRIMSON, INK, SERIF } from './view.js';
 import { fieldLines, meterDefs, meter, italic } from './probe.js';
 
@@ -190,7 +192,6 @@ function draw() {
     { t: S.np, at: [xp, AY], dir: [0.5, -1], r: R + 12 * q },
     { t: S.npv, at: [XC, yp], dir: [0, 1], r: 14 * q },
   ], obst, { x: 4, y: 4, width: k.w - 8, height: k.h - 8 });
-  $('rec').disabled = m.z === null;
   drawGraph();
   texts();
 }
@@ -237,13 +238,14 @@ function texts() {
 for (const id of ['q', 'd']) $(id).addEventListener('input', draw);
 for (const id of ['parts', 'lines']) $(id).addEventListener('change', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 연속 기록. 측정기를 축 위로 끄는 동안 점이 이어지고 가만히 있으면 직전 점과 같아 늘지 않는다.
+autoRecord({ every: 0.3, ready: () => (meas().z === null ? '측정기를 축 위에 놓으면 기록' : ''), take() {
   const m = meas(), last = recs[recs.length - 1];
-  if (m.z === null || (last && last.x === at[0] && last.q === val('q') && last.d === val('d'))) return;
+  if (last && last.x === at[0] && last.q === val('q') && last.d === val('d')) return false;
   recs.push({ x: at[0], z: m.z, E: m.E1, q: val('q'), d: val('d') });
   if (recs.length > MAXREC) recs.shift();
-  draw();
-});
+  draw(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('q').value = START.q; $('d').value = START.d; $('parts').checked = true; $('lines').checked = false; $('ref').checked = false;
   at = [...START.at]; sc = 0; recs = []; draw();

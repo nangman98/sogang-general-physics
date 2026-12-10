@@ -14,7 +14,7 @@
 .bar input[type=range] { width: 84px; }
 .bar { gap: 6px 14px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
-.bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar .why { color: #777777; font-size: 14px; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } .sim-head .eq-no { white-space: normal; } .readout { font-size: 15px; } }
 </style>
@@ -30,7 +30,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="잉크젯 프린터의 방울 발생기에서 나온 대전 잉크 방울이 길이 L인 두 판 사이 아래 방향 균일한 전기장 E 속을 지나며 휘어 오른쪽 종이에 닿음, 방울이 받는 힘 F, 처음 속도 v_x, 지나온 길, 종이에 닿은 자리와 그 옆 mm 자" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Fread"></div><div class="read" id="qmread"></div><div class="read" id="yread"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
 <label for="q">전하 <span data-tex="q"></span> <input type="range" id="q" min="-3" max="3" step="0.05" value="-1.5"> <span class="read" id="qval"></span></label>
 <label for="E">전기장 <span data-tex="E"></span> <input type="range" id="E" min="0" max="2" step="0.05" value="1.4"> <span class="read" id="Eval"></span></label>

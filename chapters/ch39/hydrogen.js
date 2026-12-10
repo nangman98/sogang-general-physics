@@ -8,10 +8,12 @@
 // (1/n_high², 1/λ) 점을 찍는다. 맞게 고른 점은 기울기 −R인 직선(n_low마다 하나) 위에 놓인다. "식 (39.5.15)"를 켜면 그 직선들을 겹친다.
 // 고른 n_low와 같은 기록 점이 둘 이상이면 그 점들에 맞춘 직선의 기울기를 아래 칸 오른쪽 위에 적는다.
 // 커서가 광자가 쌓인 선(칸 다섯 개 넘게 센 봉우리)에서 log λ로 0.005(약 1 %) 안에 있을 때만 커서 λ와 hc/λ를 검정으로 보이고 기록을 받는다.
-// 그 밖에서는 회색으로 "맞추기 전"을 보이고 기록 단추를 흐리게 한다. 식 체크는 처음에 꺼 둔다. ↺는 커서, n, 체크를 처음 값으로 돌리고 기록을 지운다.
+// 그 밖에서는 회색으로 "맞추기 전"을 보인다. "기록"은 연속 기록이다. 켜 두면 커서가 선에 맞고 n_high > n_low일 때 0.4 s마다 점을 찍는다
+// (같은 n_high, n_low의 점은 새 점으로 바꾼다). 식 체크는 처음에 꺼 둔다. ↺는 커서, n, 체크를 처음 값으로 돌리고 기록을 끄고 지운다.
 import { hydrogenEV, rydbergLambda, photonEV, excite, cascade, rng, RYD } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, dragger, setSlider, plotFrame, it, sb, halo, clamp, sig, wavePath } from './scenery.js';
 
 const NTOP = 6, NA = 12, LG0 = 1.903, LG1 = 3.903, NB = 240, CAS = 160;   // 그리는 준위, 화면 원자 수, log10 λ(nm) 구간, 칸 수, 1초에 더 세는 관 속 원자 수
@@ -168,8 +170,6 @@ function draw() {
   const ok = onLine(), gc = s => ok ? s : `\\textcolor{#8a8a8a}{${s}}`;
   $('lamval').innerHTML = `${ok ? '커서' : '<span style="color:#8a8a8a">맞추기 전</span>'} ${tex(gc(`\\lambda = ${sig(lam)}\\ \\mathrm{nm}`))}`;
   $('hcval').innerHTML = tex(gc(`hc/\\lambda = ${sig(photonEV(lam * 1e-9))}\\ \\mathrm{eV}\\ \\ {\\scriptsize (hc = 1240\\ \\mathrm{eV\\cdot nm})}`));
-  $('rec').disabled = !ok || a <= b;
-  $('why').textContent = !ok ? '커서를 스펙트럼 선에 맞추면 기록' : a <= b ? 'n_high > n_low로 고르면 기록' : '';
   $('dEval').innerHTML = a > b ? tex(`\\textcolor{#840025}{E_{${a}} - E_{${b}} = ${sig(hydrogenEV(a) - hydrogenEV(b))}\\ \\mathrm{eV}}`) : tex(`n_{\\text{high}} > n_{\\text{low}}\\text{로 고른다}`);
 }
 
@@ -200,13 +200,16 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { fresh(); rec = []; $('cur').value = 2.5; $('nh').value = '3'; $('nl').value = '2'; $('ref').checked = false; draw(); } });
+const ck = clock({ step, reset() { fresh(); rec = []; $('cur').value = 2.5; $('nh').value = '3'; $('nl').value = '2'; $('ref').checked = false; draw(); } });
 $('cur').addEventListener('input', draw);
 for (const id of ['nh', 'nl', 'ref']) $(id).addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
-  if (nh() <= nl() || !onLine()) return;
-  const p = { h: nh(), l: nl(), lam: cur() };
-  rec = rec.filter(o => !(o.h === p.h && o.l === p.l)); rec.push(p);
-  draw();
-});
+// 기록을 켜 두면 0.4 s마다 (n_high, n_low, 커서 λ)를 찍는다. 같은 n_high, n_low의 점은 새 점으로 바꾸고, 셋 다 같으면 건너뛴다.
+autoRecord({ clock: ck, every: 0.4,
+  ready: () => (!onLine() ? '커서를 스펙트럼 선에 맞추면 기록' : nh() <= nl() ? 'n_high > n_low로 고르면 기록' : ''),
+  take() {
+    const p = { h: nh(), l: nl(), lam: cur() };
+    if (rec.some(o => o.h === p.h && o.l === p.l && o.lam === p.lam)) return false;
+    rec = rec.filter(o => !(o.h === p.h && o.l === p.l)); rec.push(p);
+    draw(); return true;
+  } });
 draw();

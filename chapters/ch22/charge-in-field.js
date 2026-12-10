@@ -4,16 +4,17 @@
 // 판 사이 전기장은 아래 방향 균일하고 크기 E다. 방울의 길은 식 대신 F = qE (22.6.1)로 한 걸음씩 날려 얻는다(efield.js flyDrop).
 // 판 사이가 ±3 mm라 그보다 크게 휘면 방울은 판에 닿아 멈춘다. 판 앞에서 D = 21 mm에 종이가 있고 종이 옆 자(mm)로 닿은 자리 y_P를 읽는다.
 // 재생하면 방울이 하나씩 날아간다(실제 1 ms를 화면 1 s로). 종이에는 최근 12개 방울이 닿은 자리가 남는다.
-// "기록"은 지금 설정으로 종이에 닿은 자리를 (q/m, y_P) 점으로 찍는다. E와 vx가 지금과 같은 기록은 채운 점, 나머지는 속 빈 점이다.
+// "기록"은 연속 기록이다. 켜 두면 재생하고, 지금 설정의 방울이 종이에 닿으면 그 자리를 (q/m, y_P) 점으로 찍는다(이미 찍은 설정은 건너뛴다). E와 vx가 지금과 같은 기록은 채운 점, 나머지는 속 빈 점이다.
 // "계산값"을 켜면 F = qE와 등가속도 운동으로 얻은 직선 y_P = (−qE/m)(L/vx²)(D − L/2)를 겹친다. ↺는 기록과 종이를 지우고 처음 설정으로 돌린다.
 import { flyDrop, paperY } from './efield.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numShort, halo, sym, ballDefs, ball, placeLabels, readoutBox, scaleOf, EFLD, FORCE, BLUE, PINK, INK, SERIF } from './view.js';
 import { italic } from './probe.js';
 
 const L = 0.016, D = 0.021, GAP = 3, PAPER = 21, HEAD = -2, SLOW = 1000, PAUSE = 0.35, F_MAX = 6e-7, QM = 6, YP = 5;
-const START = { q: -1.5, E: 1.4, v: 18, m: 1.3 };
+const START = { q: -1.5, E: 1.4, v: 18, m: 1.3 }, MAXREC = 120;
 const $ = id => document.getElementById(id);
 const val = id => Number($(id).value);
 const SI = () => ({ q: val('q') * 1e-13, E: val('E') * 1e6, v: val('v'), m: val('m') * 1e-10 });
@@ -224,7 +225,6 @@ function draw() {
     { t: S.nF, at: [dx, dy - Math.sign(Fy) * (10 * q + Fl)], dir: [1, -Math.sign(Fy) * 0.3], r: 16 * q },
     { t: S.nE, at: [S.fieldX[4], (S.py[0] + S.py[1]) / 2], dir: [1, 0], r: 22 * q },
   ], obst, { x: 4, y: 4, width: k.w - 8, height: k.h - 8 });
-  $('rec').disabled = !(last && last.key === kk && last.end === 'paper');
   texts();
   drawGraph();
 }
@@ -242,7 +242,7 @@ function texts() {
 }
 
 function reset() { t = 0; marks = []; last = null; rec = []; for (const id in START) $(id).value = START[id]; $('ref').checked = false; draw(); }
-clock({
+const ck = clock({
   step(dt) {
     const f = path(), end = f.t0 + f.T;
     const before = t;
@@ -259,10 +259,16 @@ clock({
 });
 for (const id of ['q', 'E', 'v', 'm']) $(id).addEventListener('input', () => { t = 0; draw(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!(last && last.key === key() && last.end === 'paper')) return;
-  const r = { qm: val('q') / val('m'), y: last.y, E: val('E'), v: val('v'), key: last.key };
-  if (!rec.some(c => c.key === r.key)) rec.push(r);
-  drawGraph();
-});
+// 연속 기록. 설정을 바꾸고 새 방울이 종이에 닿으면 점이 하나 생긴다. 판에 닿은 방울은 찍지 않는다.
+autoRecord({ clock: ck, every: 0.3,
+  ready() {
+    if (last && last.key === key()) return last.end === 'paper' ? '' : '방울이 판에 닿아 기록하지 않음';
+    return '방울이 종이에 닿으면 기록';
+  },
+  take() {
+    const r = { qm: val('q') / val('m'), y: last.y, E: val('E'), v: val('v'), key: last.key };
+    if (rec.some(c => c.key === r.key)) return false;
+    rec.push(r); if (rec.length > MAXREC) rec.shift();
+    drawGraph(); return true;
+  } });
 draw();

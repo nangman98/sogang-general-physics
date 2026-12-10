@@ -5,13 +5,14 @@
 // 학생이 알아내는 것 하나(2026-12-09 측정과 기록을 더함)
 //   "ε0Φ는 면 안 전하의 합 q_enc만 따른다. 면 밖 전하를 어디에 두든, 면 모양과 크기를 어떻게 바꾸든 같다."
 // 읽기 칸은 면 적분으로 잰 Φ와 ε0Φ 둘이다. q_enc는 학생이 전하 이름표를 보고 센다.
-// "기록"은 (가로축 값, ε0Φ)를 그래프에 찍는다. 가로축은 면 안 전하의 합 q_enc와 모든 전하의 합 가운데 고른다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (가로축 값, ε0Φ)를 그래프에 찍고 같은 설정의 점은 다시 찍지 않는다. 가로축은 면 안 전하의 합 q_enc와 모든 전하의 합 가운데 고른다.
 // q_enc를 고르면 점이 한 직선에 서고, 모든 전하의 합을 고르면 흩어진다. "식 (23.2.1)"을 켜면 ε0Φ = q_enc 직선을 겹친다(처음에는 꺼 둔다).
 // ↺는 전하 자리와 크기, 면 모양과 크기를 처음으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { EPS0, netFlux, qEnclosed, inside } from './gausslaw.js';
 import { C, num, paints, ball, sym, draggable, fieldLines, chevrons, poly } from './scene.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const GAP = 2.4;   // cm
@@ -186,11 +187,13 @@ $('who').addEventListener('change', draw);
 $('q').addEventListener('input', () => { Q[who()].q = Number($('q').value); draw(); });
 $('axis').addEventListener('change', graph);
 $('ref').addEventListener('change', graph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 이미 찍은 점이면 건너뛴다.
+autoRecord({ every: 0.4, take() {
   const m = measure(), c = { enc: m.enc, tot: m.tot, e0phi: m.e0phi, sh: shape() };
-  if (!rec.some(o => o.enc === c.enc && o.tot === c.tot && Math.abs(o.e0phi - c.e0phi) < 1e-6 && o.sh === c.sh)) rec.push(c);
-  graph();
-});
+  if (rec.some(o => o.enc === c.enc && o.tot === c.tot && Math.abs(o.e0phi - c.e0phi) < 1e-6 && o.sh === c.sh)) return false;
+  rec.push(c); if (rec.length > 120) rec.shift();
+  graph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   START.forEach((c, i) => Object.assign(Q[i], c));
   $('shape').value = 'sphere'; Object.assign($('size'), { min: 1, max: 7, step: 0.5 }); $('size').value = 5;

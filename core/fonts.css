@@ -1,0 +1,21 @@
+/* 사이트 글꼴 (2026-12-10 사용자 결정). 파일은 vendor/fonts, 만드는 법은 tools/build_fonts.py.
+   장 제목은 IBM Plex Sans KR 굵게, 쪽 이름과 본문 설명은 고운돋움, 단추·조작 이름·측정값은 IBM Plex Sans KR 보통 굵기(숫자 폭 고정),
+   수식 글자와 장면 기호는 STIX Two. */
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 400; font-display: swap; src: url("../vendor/fonts/plex-kr-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 500 900; font-display: swap; src: url("../vendor/fonts/plex-kr-700.woff2") format("woff2"); }
+@font-face { font-family: "Gowun Dodum"; font-weight: 400; font-display: swap; src: url("../vendor/fonts/gowun-dodum-400.woff2") format("woff2"); }
+@font-face { font-family: "STIX Two"; font-style: normal; font-display: swap; src: url("../vendor/fonts/stix-two-text-400.woff2") format("woff2"); }
+@font-face { font-family: "STIX Two"; font-style: italic; font-display: swap; src: url("../vendor/fonts/stix-two-text-400i.woff2") format("woff2"); }
+:root {
+  --font-ui: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-text: "Gowun Dodum", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-math: "STIX Two", "Times New Roman", serif;
+}
+/* KaTeX 글자를 STIX Two로. 큰 괄호, 근호, 적분 기호 같은 늘어나는 기호는 KaTeX 글꼴 그대로 둔다 */
+.katex { font-family: var(--font-math), KaTeX_Main; }
+.katex .mathnormal, .katex .mathit, .katex .boldsymbol { font-family: var(--font-math), KaTeX_Math; font-style: italic; }
+.katex .mathrm, .katex .textrm, .katex .mainrm, .katex .mord.mtight, .katex .mop { font-family: var(--font-math), KaTeX_Main; }
+.katex .mathbf, .katex .textbf { font-family: var(--font-math), KaTeX_Main; font-weight: 700; }
+.katex .text, .katex .text .mord { font-family: var(--font-text); }
+/* 장면 SVG의 Times 기호도 STIX Two로 (CSS가 SVG font-family 속성보다 앞선다) */
+svg [font-family*="Times"], svg[font-family*="Times"] { font-family: var(--font-math); }

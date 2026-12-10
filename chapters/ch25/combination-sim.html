@@ -11,9 +11,11 @@
 #C1, #C2, #C3, #V { width: 84px; }
 .bar { gap: 6px 12px; }
 #scene { user-select: none; -webkit-user-select: none; }
-.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#rec { width: auto; padding: 0 16px; min-width: 116px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 460px; } .page.screen svg.graphs { height: 380px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+.bar .why { font-size: 13px; color: #6b6b6b; }
+.bar #reset { position: relative; z-index: 1; }
 </style>
 </head>
 <body>
@@ -33,7 +35,7 @@
 <label for="C2"><span data-tex="C_2"></span> <input type="range" id="C2" min="1" max="10" step="0.5" value="4"> <span class="read" id="C2val"></span></label>
 <label for="C3"><span data-tex="C_3"></span> <input type="range" id="C3" min="1" max="10" step="0.5" value="6"> <span class="read" id="C3val"></span></label>
 <label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span id="why" class="why"></span>
 <label for="axis">가로축 <select id="axis"><option value="sum" selected>ΣCⱼ</option><option value="inv">1/Σ(1/Cⱼ)</option></select></label>
 <label for="ref"><input type="checkbox" id="ref"> 기준선</label>
 </div>

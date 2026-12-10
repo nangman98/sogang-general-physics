@@ -11,6 +11,8 @@
 .bar { gap: 6px 14px; }
 .bar input[type=range] { width: 120px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #777777; font-size: 14px; }
+.bar .why:empty { display: none; }
 .bar button#rec:disabled { opacity: 0.4; cursor: default; }
 .readout .gray { color: #8a8a8a; }
 .readout.br { top: auto; bottom: 10px; left: auto; right: 12px; }
@@ -32,7 +34,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위아래 두 매질과 경계면, 법선, 레이저에서 나온 입사 광선과 반사 광선과 굴절 광선, 굴절 쪽 매질에 놓인 반원 각도기와 끌어 돌리는 각도기 팔, 법선에서 잰 입사각 θ_1" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="r1"></div><div class="read" id="r2"></div><div class="read" id="r3"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="top">위 매질 <select id="top"><option value="air" selected>공기</option><option value="water">물</option><option value="crown">크라운 유리</option><option value="diamond">다이아몬드</option></select></label>
 <label for="bot">아래 매질 <select id="bot"><option value="air">공기</option><option value="water" selected>물</option><option value="crown">크라운 유리</option><option value="diamond">다이아몬드</option><option value="unknown">미지 물질</option></select></label>
 <label for="side">레이저 <select id="side"><option value="top" selected>위 매질에</option><option value="bot">아래 매질에</option></select></label>

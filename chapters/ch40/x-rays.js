@@ -5,15 +5,17 @@
 // X선은 슬릿을 지나 플루오린화 리튬(LiF) 결정에 각 θ로 들어가고 1차 브래그 반사 λ = 2d sin θ를 만족하는 광자만 2θ 방향으로 반사된다.
 // 그 방향 팔 끝의 계수기가 θ ± 0.1° 안에 든 광자를 센다. "자동 훑기"를 켜고 재생하면 θ를 0.2°씩 올리며 0.3 s(화면 시간 × 배속)씩 세어
 // 위 그래프에 (λ, 계수율) 점을 찍는다. 관 전압이나 표적을 바꾸면 지금 스펙트럼은 회색으로 남고(앞선 셋까지) 새로 센다.
-// 주황 커서를 스펙트럼이 시작하는 자리로 끌어 "기록"하면 아래 그래프에 (1/V, λ_min) 점을 찍는다. "식 (40.6.1)"을 켜면
+// "기록"은 연속 기록이다. 켜 두고 주황 커서를 스펙트럼이 시작하는 자리로 끌면 0.4 s마다 아래 그래프에 (1/V, λ_min) 점을 찍는다
+// (같은 V의 점은 새 값으로 바꾼다). "식 (40.6.1)"을 켜면
 // 위 그래프에 hc/K_0 자리 선을, 아래 그래프에 기울기 hc/e = 1240 pm·kV 직선을 겹친다. 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다.
 // 계수기 팔 끝을 끌어도 θ가 바뀐다. ↺는 관 전압, 표적, 커서, 체크를 처음 값으로 돌리고 스펙트럼과 기록을 지운다.
 // 커서는 지금 스펙트럼이 차단 파장 너머까지 훑어졌고 커서가 차단 파장에서 2 pm 안에 있을 때만 이름을 주황으로 보이고 기록을 받는다.
-// 그 밖에서는 이름을 회색 "맞추기 전"으로 두고 기록 단추를 흐리게 한다. 앞 스펙트럼은 40점 넘게 훑은 것만 회색으로 남긴다.
+// 그 밖에서는 이름을 회색 "맞추기 전"으로 두고 기록하지 않는다. 앞 스펙트럼은 40점 넘게 훑은 것만 회색으로 남긴다.
 // 범례가 세로축 이름에 닿으면 그래프 칸 안 오른쪽 위에 줄을 바꿔 적는다.
 import { lambdaMin, TARGETS, braggLambda, xPhoton, rng, H, C, EV } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, dragger, setSlider, plotFrame, it, sb, halo, clamp, sig, wavePath } from './scenery.js';
 
 const XMAX = 200, DW = 0.3, DTH = 0.1, PH = 60000, TH0 = 2, TH1 = 30;   // 파장 축 끝(pm), 한 각에서 세는 시간(s), 계수기 반폭(°), 1초에 나오는 광자 수
@@ -244,7 +246,6 @@ function draw() {
   $('cval').innerHTML = `계수율 ${tex(`${Math.round(rate)}\\ \\mathrm{/s}`)}`;
   $('Vval').innerHTML = tex(`${V()}\\ \\mathrm{kV}`);
   $('thval').innerHTML = tex(`${t.toFixed(1)}^\\circ`);
-  const w = why(); $('rec').disabled = !!w; $('why').textContent = w;
 }
 
 function step(dt) {
@@ -280,14 +281,15 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { $('V').value = 35; $('target').value = 'Mo'; $('ref').checked = false; cursor = 60; build(); data = new Map(); data.V = V(); data.sym = tg().sym; old = []; rec = []; cnt = 0; tdw = 0; els = []; xs = []; hits = []; $('th').value = TH0; $('scan').checked = true; buildGraph(); } });
+const ck = clock({ step, reset() { $('V').value = 35; $('target').value = 'Mo'; $('ref').checked = false; cursor = 60; build(); data = new Map(); data.V = V(); data.sym = tg().sym; old = []; rec = []; cnt = 0; tdw = 0; els = []; xs = []; hits = []; $('th').value = TH0; $('scan').checked = true; buildGraph(); } });
 $('V').addEventListener('input', () => { newScan(); build(); buildGraph(); });
 $('target').addEventListener('change', () => { newScan(); build(); buildGraph(); });
 $('th').addEventListener('input', () => { cnt = 0; tdw = 0; draw(); });
 $('ref').addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
-  if (why()) return;
+// 기록을 켜 두면 0.4 s마다 (V, 커서 λ_min)를 찍는다. 같은 V, 같은 커서면 건너뛰고 같은 V의 다른 값은 바꾼다.
+autoRecord({ clock: ck, every: 0.4, ready: why, take() {
+  if (rec.some(p => p.V === V() && p.l === cursor)) return false;
   rec = rec.filter(p => p.V !== V()); rec.push({ V: V(), l: cursor });
-  draw();
-});
+  draw(); return true;
+} });
 build(); draw();

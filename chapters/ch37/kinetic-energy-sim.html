@@ -9,8 +9,8 @@
 <style>
 .bar label .read { display: inline-block; min-width: 5.2em; }
 .bar input[type=range] { width: 120px; }
-.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
-.bar button#rec:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar button#rec { min-width: 114px; width: auto; border-radius: 18px; padding: 0 16px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #6b6b6b; font-size: 14px; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .page.screen svg.graphs { height: 420px; } }
 @media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }
 </style>
@@ -25,7 +25,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="전자총과 가속관, 그 뒤 진공 비행관. 비행관의 두 검출기 D1, D2 사이 8.40 m를 입자가 지나는 시간을 타이머가 잰다. 위 칸에는 D1에서 함께 떠난 빛 펄스" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="Kval"></div><div class="read" id="tval"></div><div class="read" id="bval"></div></div></div>
 <div class="bar">
-<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="play" aria-label="재생">▶</button><button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="speed">배속 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <label for="part">입자 <select id="part"><option value="electron" selected>전자</option><option value="proton">양성자</option></select></label>
 <label for="W">가속 전압 <span data-tex="V"></span> <input type="range" id="W" min="-2" max="2" step="0.01" value="0.29"> <span class="read" id="Wval"></span></label>

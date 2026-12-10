@@ -4,7 +4,7 @@
 // 전류는 고리 규칙 L di/dt + Ri + q/C = ℰ_m sin ω_d t를 구동 주기의 1/200 간격으로 풀어서 생긴다(ac.js rlcRun). 식 31.4.9의 값을 그리지 않는다.
 // 처음에는 과도 진동이 섞이고 시간이 지나면 잦아들어 전류가 구동 진동수로 고르게 진동한다. 위 도선의 교류 전류계는
 // 지난 한 구동 주기 동안 잰 |i|의 가장 큰 값을 보인다. 오른쪽 신호 발생기의 손잡이를 돌리면(또는 slider) ω_d가 바뀌고 회로는 이어서 돈다.
-// 오른쪽 위는 i-t 그래프(창을 다 쓰면 다음 창), 오른쪽 아래는 기록 그래프다. "기록"은 (ω_d, 잰 I)를 찍는다. R, L, C가 같은 기록끼리
+// 오른쪽 위는 i-t 그래프(창을 다 쓰면 다음 창), 오른쪽 아래는 기록 그래프다. "기록"은 연속 기록이다. 켜 두면 0.5 s마다 (ω_d, 잰 I)를 찍는다. 같은 R, L, C, ω_d의 점은 새로 잰 값으로 바꾼다(과도 진동이 잦아드는 것이 보인다). R, L, C가 같은 기록끼리
 // 같은 색이고 체크를 켜면 지금 R, L, C의 식 31.4.9 곡선을 같은 색 점선으로 겹친다(처음에는 꺼 둠). R을 바꾸고 다시 찍으면 새 색이다.
 // ↺는 slider, 회로, 기록을 처음으로 돌린다.
 import { rlcRun, omegaLC, rlc } from './ac.js';
@@ -12,6 +12,7 @@ import { tex } from '../../core/simkit.js';
 import { stage, clock, span } from '../../core/simshell.js';
 import { paints, wire, inductor, resistor, generator, halo, num, numText, clamp, scope, niceUp, setSlider, ammeter, meterPaint, peakMeter, CUR, SERIF, it } from './scenery.js';
 import { recPanel } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const EM = 10, WMIN = 100, WMAX = 4000, INK = '#1a1a1a', SER = ['#0072B2', '#009E73', '#CC79A7', '#000000'], START = { wd: '800', R: '20', L: '100', C: '10' };   // 기록 색에서 i-t 곡선의 주황은 뺀다
 const $ = id => document.getElementById(id);
@@ -118,7 +119,6 @@ function drawRec() {
   P.dots(recs.map(r => ({ x: r.wd, y: r.I, fill: colorOf(r.key), stroke: r.key === key ? INK : '#ffffff', r: r.key === key ? 5.5 : 4.5 })));
   const I = meter.read(per());
   GK.now.style.display = Number.isFinite(I) ? '' : 'none';
-  $('rec').disabled = !Number.isFinite(I);   // 전류계가 한 주기를 잴 때까지
   if (Number.isFinite(I)) GK.k.set(GK.now, { cx: P.gx(p.wd), cy: Math.max(P.T, P.gy(I)), stroke: c });
   // 범례: 식 곡선, 1/√(LC) 점선, 기록 묶음(R, L, C)
   const el = GK.k.el, g = GK.lg; g.replaceChildren();
@@ -159,7 +159,7 @@ function draw() {
 }
 
 function restart() { t = 0; st = { q: 0, i: 0 }; hist = [{ t: 0, i: 0 }]; meter.clear(0); ranges(); draw(); }
-clock({
+const ck = clock({
   step(dt) {
     const p = par(), e = u => EM * Math.sin(p.wd * u);
     st = rlcRun(st, { ...p, e }, t, dt, per() / 200, (u, s) => { hist.push({ t: u, i: s.i }); meter.push(u, s.i); });
@@ -172,12 +172,14 @@ clock({
 // ω_d를 바꾸면 회로는 그대로 이어 돌고 전류계만 다시 잰다. R, L, C를 바꿔도 이어 돈다(새 과도 진동이 생긴다).
 for (const id of ['wd', 'R', 'L', 'C']) $(id).addEventListener('input', () => { meter.clear(t); ranges(); draw(); });
 $('ref').addEventListener('change', drawRec);
-$('rec').addEventListener('click', () => {
-  const p = par(), I = meter.read(per()); if (!Number.isFinite(I)) return;
-  const key = keyOf(p);
+// 기록을 켜 두면 0.5 s마다 지금 (ω_d, I)를 찍는다. 전류계가 한 주기를 잴 때까지는 기다린다.
+// 같은 R, L, C, ω_d의 점은 새로 잰 값으로 바꾸므로 가만히 두면 점이 늘지 않고 값만 자리 잡는다. 값까지 같으면 건너뛴다.
+autoRecord({ every: 0.5, clock: ck, ready: () => (Number.isFinite(meter.read(per())) ? '' : '전류계가 한 주기를 재는 중'), take() {
+  const p = par(), I = meter.read(per()), key = keyOf(p);
+  if (recs.some(r => r.key === key && r.wd === p.wd && r.I === I)) return false;
   if (!series.includes(key)) series.push(key);
   recs = recs.filter(r => !(r.key === key && r.wd === p.wd));
   recs.push({ wd: p.wd, I, key }); if (recs.length > 80) recs.shift();
-  drawRec();
-});
+  drawRec(); return true;
+} });
 restart();

@@ -4,13 +4,14 @@
 // 학생은 각도 눈금판 둘레의 망원경을 끌어(또는 slider로) 선을 찾고 망원경 각 θ로 d sin θ를 읽어 파장을 구한다.
 // 오른쪽 위는 망원경 시야다. 시야 폭(2°, 0.2°, 0.05°)을 골라 확대하고 시야 안 세기 단면을 함께 그린다. 세기는 아주 좁은 슬릿 N개의
 // 위상자 합 [sin Nβ/(N sin β)]²를 두 파장에 대해 더한 것이다. 두 선 사이 골 깊이를 읽기 칸에 적는다.
-// 두 선이 겨우 갈라져 보이는 가장 작은 N에서 "기록"하면 (λ/(mΔλ), N)이 오른쪽 아래 로그 그래프에 찍힌다. 기준선은 두 선의 각 간격이
-// 반폭 Δθ_hw = λ/(N d cos θ) (36.5.4)와 같아지는 N = λ/(mΔλ)다(체크, 처음에는 끔). 두 선이 갈라져 보일 때(골 0.5 % 넘음)만 기록한다.
+// "기록"은 연속 기록이다. 켜 두고 N을 줄여 가면 두 선이 겨우 갈라져 보이는 가장 작은 N에서 (λ/(mΔλ), N)이 오른쪽 아래 로그 그래프에 남는다. 기준선은 두 선의 각 간격이
+// 반폭 Δθ_hw = λ/(N d cos θ) (36.5.4)와 같아지는 N = λ/(mΔλ)다(체크, 처음에는 끔). 두 선이 갈라져 보일 때(골 0.5 % 넘음)만 찍고 같은 λ/(mΔλ)에는 갈라져 보인 가장 작은 N 하나만 둔다.
 // 망원경이 선에서 벗어나 있으면 d sin θ를 회색 "맞추기 전"으로 둔다. θ slider 한 칸은 시야 폭의 1/100이다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { gratingI, SOURCES, needN, spectrumLines } from './diffraction.js';
 import { spectral, css, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const NS = [2, 3, 5, 10, 20, 50, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 4000, 5000, 7000, 10000, 20000];
 const START = { src: 'Na', d: '1666.7', N: 6, th: 20, fov: '2' }, BLUE = '#0072B2', NOW = '#D55E00', INK = '#1a1a1a', DEG = Math.PI / 180;
@@ -186,7 +187,6 @@ function texts() {
   const v = `d\\sin\\theta = ${sig(dnm() * Math.sin(th() * DEG), 4)}\\ \\mathrm{nm}`;
   $('r2').innerHTML = onLine() ? tex(`\\textcolor{#840025}{${v}}`) : `<span class="gray">${tex(v)}</span>`;
   $('r3').innerHTML = !L ? '시야에 두 선이 없음' : dp > 0.005 ? `두 선 사이 골 ${tex(`${sig(100 * dp)}\\ \\%`)}` : '두 선이 하나로 보임';
-  $('rec').disabled = !(L && dp > 0.005);
   $('th').step = Math.max(0.001, fov() / 100);
 }
 
@@ -198,12 +198,13 @@ function update() {
 
 for (const id of ['N', 'th']) $(id).addEventListener('input', update);
 for (const id of ['src', 'd', 'fov']) $(id).addEventListener('change', update);
-$('rec').addEventListener('click', () => {
-  const L = inField(); if (!L || !(depth(L) > 0.005)) return;
-  const x = needN(src().lams, Math.abs(L.m)), y = N();
-  if (recs.some(r => Math.abs(r.x - x) < 1e-6 && r.y === y)) return;
+// 기록을 켜 두면 0.4 s마다 찍는다. 같은 λ/(mΔλ)의 점이 있으면 지금 N이 더 작을 때만 그 점을 바꾼다.
+autoRecord({ every: 0.4, ready: () => { const L = inField(); return !L ? '시야에 선 없음' : depth(L) > 0.005 ? '' : '두 선이 하나로 보임'; }, take() {
+  const L = inField(), x = needN(src().lams, Math.abs(L.m)), y = N(), i = recs.findIndex(r => Math.abs(r.x - x) < 1e-6);
+  if (i >= 0 && recs[i].y <= y) return false;
+  if (i >= 0) recs.splice(i, 1);
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
-  drawGraphs();
-});
+  drawGraphs(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; update(); });
 $('ref').addEventListener('change', drawGraphs);

@@ -1,13 +1,14 @@
 // 22장 "점전하의 전기장" 시뮬레이션(계산 efield.js, 장면 도우미 view.js·probe.js, 2026-12-08 다시 만듦).
 // 학생이 알아내는 것: 점전하의 전기장 크기는 거리 제곱에 반비례하고(E ∝ 1/r²) |q|에 비례하며, 방향은 q의 부호로 정해진다.
 // 1 cm 격자 평면 가운데에 점전하 q. 전기장 측정기를 끌어 옮기면 그 점의 전기장 E(초록 굵은 화살표)와 q까지 거리 r을 읽는다.
-// "기록"을 누르면 (r, E)를 오른쪽 그래프에 점으로 찍는다. 가로축은 r와 1/r² 가운데 고른다(2026-12-09 두 칸을 한 칸으로 줄임).
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (r, E)를 오른쪽 그래프에 점으로 찍는다(직전 점과 자리, q가 같으면 건너뛴다). 가로축은 r와 1/r² 가운데 고른다(2026-12-09 두 칸을 한 칸으로 줄임).
 // "식 (22.2.2)"를 켜면 지금 q의 교재 식 곡선(가로축 r)이나 직선(가로축 1/r², 기울기 |q|/4πε0)을 겹친다. 처음에는 꺼 둔다.
 // 1/r² 가로축은 SI(m⁻²)라 기울기가 바로 |q|/4πε0이다. 기록한 점이 원점을 지나는 직선 위에 오면 E ∝ 1/r²이다.
 // q를 바꾸면 전에 기록한 점은 속 빈 점이 되고 직선의 기울기가 |q|에 비례해 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { fieldAt } from './efield.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numShort, arrowScale, barValue, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, arrowBoxes, readoutBox, scaleOf, EFLD, FORCE, CRIMSON, INK, SERIF } from './view.js';
 import { fieldGrid, fieldLines, meterDefs, meter, upTo, linPanel, italic } from './probe.js';
 
@@ -160,13 +161,14 @@ function texts() {
 $('q').addEventListener('input', draw);
 for (const id of ['axis', 'ref']) $(id).addEventListener('change', drawGraph);
 for (const id of ['grid', 'lines']) $(id).addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
+// 연속 기록. 측정기를 끄는 동안 점이 이어지고 가만히 있으면 직전 점과 같아 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const m = meas(), last = recs[recs.length - 1];
-  if (last && last.x === at[0] && last.y === at[1] && last.q === qnC()) return;
+  if (last && last.x === at[0] && last.y === at[1] && last.q === qnC()) return false;
   recs.push({ x: at[0], y: at[1], r: m.r, E: m.E, q: qnC() });
   if (recs.length > MAXREC) recs.shift();
-  draw();
-});
+  draw(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('q').value = START.q; $('grid').checked = true; $('lines').checked = false; $('axis').value = 'r'; $('ref').checked = false;
   at = [...START.at]; sc = 0; recs = []; draw();

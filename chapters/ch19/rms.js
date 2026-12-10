@@ -8,22 +8,24 @@
 // 속도는 맥스웰 분포에서 뽑은 뒤 세 성분 제곱합을 같게 맞추고 rms가 √(3RT/M)이 되게 한다(kinetic.js와 gasmd.js isotropize).
 // T를 바꾸면 모든 속도에 √(T_new/T_old)를, 기체를 바꾸면 √(M_old/M_new)를 곱한다. 오른쪽 벽을 끌거나 slider로 부피를 바꾸면
 // 점의 가로 자리만 같은 비율로 옮긴다(속도는 그대로). 무엇이든 바꾸면 측정을 처음부터 다시 한다.
-// 오른쪽 위 칸은 압력의 시간 그래프, 아래 칸은 "기록"으로 찍은 점(측정 p 대 v_rms² 또는 nMv_rms²/3V)이다. "식 (19.3.4)"를 켜면
+// 오른쪽 위 칸은 압력의 시간 그래프, 아래 칸은 "기록"으로 찍은 점(측정 p 대 v_rms² 또는 nMv_rms²/3V)이다. "기록"은 연속 기록이다.
+// 켜 두면 3 ms 넘게 잰 뒤 1 s마다 지금 설정의 점을 처음부터 평균한 p로 고쳐 찍고, 설정을 바꾸면 새 점을 찍는다. "식 (19.3.4)"를 켜면
 // 두 칸에 기준선(위 nRT/V, 아래 p = nMv_rms²/3V)을 겹친다(처음에는 꺼 둔다).
 // 분자는 실제 속력으로 실제 크기의 상자를 움직이고 시간만 느리게 돌린다(화면 1 s = 실제 1 ms, t 읽기는 실제 시간).
 import { GASES, R, vrms, rng } from './kinetic.js';
 import { makeGas, place, maxwellVel, isotropize, scaleVel, step, sumV2 } from './gasmd.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, box, cubeBack, cubeFront, thermometer, dragger, setSlider, plotFrame, qname, sub, halo, sym, clamp, SERIF } from './scenery.js';
 
-const LY = 0.3, LZ = 0.3, A = LY * LZ, DOT = 0.01, SLOW = 1e-3, WIN = 5e-4, T_END = 0.06, LX_MAX = 0.6;
+const LY = 0.3, LZ = 0.3, A = LY * LZ, DOT = 0.01, SLOW = 1e-3, WIN = 5e-4, T_END = 0.06, LX_MAX = 0.6, TREC = 3e-3, MAXREC = 60;
 const $ = id => document.getElementById(id);
 // 유효숫자 3자리(0은 0.0). 1000 kPa 넘으면 10 단위로 반올림
 const sig3 = x => { if (x === 0) return '0.0'; const d = 2 - Math.floor(Math.log10(Math.abs(x))); return d >= 0 ? fmt(x, d) : fmt(Math.round(x * 10 ** d) / 10 ** d, 0); };
 const T = () => Number($('T').value), nMol = () => Number($('n').value), Vol = () => Number($('V').value), gas = () => GASES.find(g => g.key === $('gas').value);
 const Lx = () => Vol() / A;
-let g = null, Tnow = T(), Mnow = gas().M, t = 0, J = 0, hits = [], series = [], recs = [];
+let g = null, Tnow = T(), Mnow = gas().M, t = 0, J = 0, hits = [], series = [], recs = [], run = 0;   // run: 측정을 처음부터 다시 한 횟수
 let S = null, G = null, Gk = null, kick = null;
 const drag = { scene: dragger($('scene')) };
 const it = s => `<tspan font-style="italic" font-family="${SERIF}" font-size="1.12em">${s}</tspan>`;
@@ -240,7 +242,7 @@ function draw() {
 }
 
 // 측정을 처음부터. 점들은 그대로 둔다.
-function restart() { t = 0; J = 0; hits = []; series = []; kick = null; if (S) for (const f of S.flashes) f.age = 9; }
+function restart() { run++; t = 0; J = 0; hits = []; series = []; kick = null; if (S) for (const f of S.flashes) f.age = 9; }
 // ↺는 설정(T, n, V, 기체, 가로축, 기준선)을 처음 값으로 돌리고 기록을 지운다.
 const START = { T: 300, n: 1, V: 0.027, gas: 'N2', axis: 'v2' };
 function reset() {
@@ -249,7 +251,7 @@ function reset() {
   restart(); recs = []; newGas(); S && buildBox(); S && buildDial(); buildGraphs(); draw();
 }
 
-clock({
+const ck = clock({
   step(dt) {
     const real = dt * SLOW;
     if (S) for (const f of S.flashes) f.age += dt;
@@ -288,5 +290,11 @@ $('V').addEventListener('input', () => {
   S && buildBox(); changed();
 });
 for (const id of ['axis', 'ref']) $(id).addEventListener('input', () => { buildGraphs(); });
-$('rec').addEventListener('click', () => { if (t > 0) { recs.push(now()); buildGraphs(); } });
+// 연속 기록. 같은 측정(설정을 바꾸지 않은 동안)의 점은 하나만 두고 처음부터 평균한 p로 고친다. 설정을 바꾸면 새 점이다.
+autoRecord({ clock: ck, every: 1, ready: () => (t < TREC ? `${TREC * 1000} ms 넘게 잰 뒤 기록` : ''), take() {
+  const c = { ...now(), run }, last = recs[recs.length - 1];
+  if (last && last.run === run) { if (last.p === c.p) return false; recs[recs.length - 1] = c; }
+  else { recs.push(c); if (recs.length > MAXREC) recs.shift(); }
+  buildGraphs(); return true;
+} });
 reset();

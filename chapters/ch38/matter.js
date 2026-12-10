@@ -4,12 +4,13 @@
 // 화면은 |y| ≤ 1.00 mm만 보인다. 왼쪽은 옆에서 본 장치, 오른쪽은 앞에서 본 화면이다. 날아가는 전자는 초당 수가 적을 때만 하나씩 보인다.
 // 학생이 알아내는 것 하나 "전자 하나는 한 점에 찍히지만 쌓이면 간섭 무늬가 되고, 그 간격에서 얻은 파장이 h/p와 같다."
 // 오른쪽 위 그래프는 y를 120칸으로 나눈 칸마다 찍힌 전자 수 막대와 끌어 옮기는 두 표시선 y₁, y₂다. 두 표시선을 이웃한 밝은 무늬 가운데에 맞추면
-// (무늬 간격의 15 % 안, 전자 300개 넘게 쌓인 뒤) 간격 Δy에서 얻은 λ = dΔy/D (35장 무늬 간격)를 진한 빨강으로 보이고 "기록"이 켜진다.
-// 기록은 (1/p, λ) 점을 아래 그래프에 찍는다. "식 (38.5.1) 직선"을 켜면(처음에는 꺼 둔다) 기울기 h인 직선 λ = h/p와 위 그래프의 기댓값 곡선을 겹친다.
+// (무늬 간격의 15 % 안, 전자 300개 넘게 쌓인 뒤) 간격 Δy에서 얻은 λ = dΔy/D (35장 무늬 간격)를 진한 빨강으로 보인다.
+// "기록"은 연속 기록이다. 켜 두면 맞춘 동안 0.4 s마다 (1/p, λ) 점을 아래 그래프에 찍는다. 같은 K의 점은 새 값으로 바꾼다. "식 (38.5.1) 직선"을 켜면(처음에는 꺼 둔다) 기울기 h인 직선 λ = h/p와 위 그래프의 기댓값 곡선을 겹친다.
 // K를 바꾸면 화면을 비운다. ↺는 K, 초당 수, 표시선, 체크를 처음 값으로 돌리고 기록까지 지운다. 20 000개가 찍히면 멈춘다.
 import { momentum, deBroglie, prob } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, nice } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, sub, text, plotFrame, texNum, svgNum, qname, cardBox, dragger } from './scenery.js';
 
 const d = 1e-6, D = 1, Y = 1e-3, BINS = 120, NMAX = 20000, FLY = 0.5;   // m, 보이는 화면 반폭, 칸 수, 최대 수, 비행 화면 시간(s)
@@ -36,7 +37,6 @@ function reads() {
   $('pval').innerHTML = tex(`p = ${texNum(momentum(K()))}\\ \\mathrm{kg\\cdot m/s}`);
   const w = why(), t = `\\lambda = d\\,\\Delta y/D = ${texNum(lamMeas() * 1e9)}\\ \\mathrm{nm}`;
   $('lval').innerHTML = tex(`\\textcolor{${w ? '#8a8a8a' : '#840025'}}{${t}}`);
-  $('rec').disabled = !!w; $('why').textContent = w;
   $('Kv').innerHTML = tex(`${K()}\\ \\mathrm{eV}`);
   $('rv').innerHTML = tex(`${rate()}\\ \\mathrm{s^{-1}}`);
 }
@@ -156,7 +156,7 @@ function graph() {
 
 function reset() { hits = []; bins = new Array(BINS).fill(0); fly = []; acc = 0; reads(); redraw(); }
 function resetAll() { $('K').value = 50; $('rate').value = 40; $('ref').checked = false; cur = { a: -0.6, b: 0.45 }; recs = []; reset(); }
-clock({
+const ck = clock({
   step(dt) {
     if (!S) return;
     acc += rate() * dt;
@@ -187,10 +187,11 @@ $('K').addEventListener('input', () => { reset(); });
 $('rate').addEventListener('input', reads);
 $('ref').addEventListener('change', graph);
 $('reset').addEventListener('click', resetAll);   // 끝난 뒤 재생할 때의 reset은 화면만 비운다
-$('rec').addEventListener('click', () => {
-  if (why()) return;
-  const x = 1 / momentum(K()) / 1e23, j = recs.findIndex(r => Math.abs(r[0] - x) < 1e-9);
+// 기록을 켜 두면 0.4 s마다 맞춘 표시선으로 읽은 점을 찍는다. 같은 K에 같은 λ가 이미 있으면 건너뛰고, λ가 다르면 그 K의 점을 바꾼다.
+autoRecord({ clock: ck, every: 0.4, ready: why, take() {
+  const x = 1 / momentum(K()) / 1e23, y = lamMeas() * 1e9, j = recs.findIndex(r => Math.abs(r[0] - x) < 1e-9);
+  if (j >= 0 && Math.abs(recs[j][1] - y) < 1e-9) return false;
   if (j >= 0) recs.splice(j, 1);
-  recs.push([x, lamMeas() * 1e9]); graph();
-});
+  recs.push([x, y]); if (recs.length > 60) recs.shift(); graph(); return true;
+} });
 reset();

@@ -4,7 +4,7 @@
 // 2.5 cm마다 그리고 값을 적는다. E = 0이면 판 사이 전체가 한 퍼텐셜이라 등퍼텐셜면을 그리지 않는다.
 // 시험 전하 q0 = +1.00 nC를 끌어 옮기면 점 i에서 지금 자리 f까지 지나온 경로를 그리고, 그 경로를 따라 전기장이 한 일
 // W = q0∫E·ds를 수치 적분(epot.js pathWork)해 보인다. 읽기 칸은 경로 길이 s, V_f − V_i, W 셋이다.
-// "기록"은 (V_f − V_i, W)를 오른쪽 그래프에 찍는다. 같은 끝점을 다른 경로로 가도 점은 한자리에 온다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (V_f − V_i, W)를 오른쪽 그래프에 찍고 이미 찍은 점은 다시 찍지 않는다. 같은 끝점을 다른 경로로 가도 점은 한자리에 온다.
 // "식 (24.2.4)"를 켜면 W = −q0(V_f − V_i) 직선을 겹친다(처음에는 꺼 둔다). E를 바꿔 기록해도 같은 직선 위다.
 // 점 i(빈 고리)도 끌어 옮길 수 있고, 옮기면 경로가 새로 시작한다. ↺는 E와 i, f를 처음 자리로 돌리고 기록을 지운다.
 // 점전하 모드는 뺐다(2026-12-09, 점전하의 등퍼텐셜면은 다음 쪽 "점전하의 퍼텐셜"에서 다룬다).
@@ -13,6 +13,7 @@ import { stage } from '../../core/simshell.js';
 import { pathWork } from './epot.js';
 import { recPanel, legendRow, upTo, it, subs, INK, BLUE } from './recplot.js';
 import { C, num, numSvg, paints, ball, sym, draggable, chevrons, poly } from './scene.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const Q0 = 1e-9, HALF = 10, E0 = 1000;   // C, cm, V/m
@@ -97,7 +98,6 @@ function draw() {
   $('ro').innerHTML = [`\\text{경로 길이 } s = ${num(pathLen())}\\ \\mathrm{cm}`, `\\textcolor{#840025}{V_f - V_i = ${num(Vf - Vi)}\\ \\mathrm{V}}`,
     `W = q_0\\!\\int_i^f \\vec E\\cdot d\\vec s = ${num(W * 1e9)}\\ \\mathrm{nJ}`].map(s => `<div class="read">${tex(s)}</div>`).join('');
   $('Eval').innerHTML = tex(`${Ef()}\\ \\mathrm{V/m}`);
-  $('rec').disabled = path.length < 2;
   // 이름 i, f(q0). 서로, 읽기 칸과 겹치지 않는 자리
   S.lab.replaceChildren();
   const ro = box($('ro')), used = [ro];
@@ -156,11 +156,12 @@ function drawGraph() {
 $('reset').addEventListener('click', () => { $('E').value = E0; $('ref').checked = false; I = [...START.i]; path = [[...START.i], [...START.f]]; recs = []; draw(); });
 $('E').addEventListener('input', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (path.length < 2) return;
+// 기록을 켜 두면 0.4 s마다 지금 끝점의 점을 찍는다. 이미 찍은 점이면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (path.length < 2 ? 'f를 끌면 기록' : ''), take() {
   const c = { dV: V(...path[path.length - 1]) - V(...I), W: work() * 1e9 };
-  if (!recs.some(o => Math.abs(o.dV - c.dV) < 1e-9 && Math.abs(o.W - c.W) < 1e-9)) recs.push(c);
-  drawGraph();
-});
+  if (recs.some(o => Math.abs(o.dV - c.dV) < 1e-9 && Math.abs(o.W - c.W) < 1e-9)) return false;
+  recs.push(c); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 stage($('scene'), build);
 stage($('graphs'), buildGraph);

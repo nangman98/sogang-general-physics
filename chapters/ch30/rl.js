@@ -5,8 +5,8 @@
 // 스위치는 장면에서 눌러도, 조작 막대에서 골라도 바뀐다. 바뀔 때마다 그 순간의 i와 V_L을 바로 전(속 빈 점)과 바로 뒤(채운 점)로 그래프에 남기고
 // 두 값의 차 Δi, ΔV_L을 적는다. 회로 안 두 막대는 V_R = iR(노랑)과 V_L(파랑)이고 12 V가 막대 칸 반 높이다.
 // 오른쪽 위는 같은 시간축의 i(ℰ/R 점선)와 V_L 그래프다. 그래프 위 측정 커서(세로선)를 끌면 마지막 스위치 뒤 지난 시간 t − t_S와
-// 그동안 전류가 끝값까지 바뀐 몫을 읽는다. 그 몫이 63.2 %(1 − 1/e, 30.6.8)인 자리에 커서를 놓고 "기록"하면 (L/R, t − t_S) 점이 오른쪽 아래 그래프에 찍힌다.
-// 커서가 바뀐 몫 63.2 % ± 1.5 %에 있고 마지막 스위치 뒤 L, R을 바꾸지 않았을 때만 "기록"이 켜진다(2026-12-09).
+// 그동안 전류가 끝값까지 바뀐 몫을 읽는다. "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (L/R, t − t_S) 점을 오른쪽 아래 그래프에 찍는다.
+// 커서가 바뀐 몫 63.2 %(1 − 1/e, 30.6.8) ± 1.5 %에 있고 마지막 스위치 뒤 L, R을 바꾸지 않았을 때만 찍는다(2026-12-09). 직전 점과 같으면 건너뛴다.
 // 기록 그래프의 τ_L = L/R (30.6.7) 직선은 체크로 켠다(처음에는 꺼 둠). ↺는 slider와 스위치를 처음 값으로 돌리고 기록을 지운다.
 // 10 s가 지나 멈춘 뒤 ℰ, R, L을 바꾸면 t = 0부터 다시 한다.
 import { rlStep, vL, tauL, energyB } from './induction.js';
@@ -15,6 +15,7 @@ import { tex, fmt } from '../../core/simkit.js';
 import { stage, clock, timeGraphs, span, qty } from '../../core/simshell.js';
 import { paints, sym, note, chevron, INK } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const T_END = 10, VMAX = 12, BLUE = '#0072B2';
 const $ = id => document.getElementById(id);
@@ -187,8 +188,7 @@ function drawRec() {
   P.curve(GK.line, x => x, 2);
   for (const e of [GK.line, GK.lg]) e.style.display = $('ref').checked ? '' : 'none';
   P.dots(recs.map(r => ({ x: r.x, y: r.y, fill: same(r) ? INK : '#ffffff', stroke: INK })));
-  const c = cursorRead(), why = !c ? (cur > t ? '커서를 지나온 시각에 두기' : '') : c.why;
-  $('rec').disabled = !c || !!why; $('why').textContent = why;
+  const c = cursorRead();
   GK.now.style.display = c && !c.why ? '' : 'none';
   if (c) GK.k.set(GK.now, { cx: P.gx(tauL(Ll(), Rr())), cy: Math.max(P.T, P.gy(c.dt)) });
 }
@@ -206,12 +206,13 @@ const ck = clock({
 });
 let swPrev = SW();
 $('sw').addEventListener('change', () => { flip(swPrev, SW()); swPrev = SW(); record(); setRanges(false); draw(); });   // 바뀌는 순간 V_L이 뛰는 것을 곧게 남긴다
-$('rec').addEventListener('click', () => {
-  const c = cursorRead(); if (!c || c.why) return;
-  const r = { x: tauL(Ll(), Rr()), y: c.dt, L: Ll(), R: Rr() }, last = recs[recs.length - 1];
-  if (last && last.x === r.x && last.y === r.y) return;
-  recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
-});
+// 기록을 켜 두면 0.4 s마다 커서 자리를 찍는다. 찍을 수 없는 이유는 #why에 보인다. 아직 재생하지 않았으면 재생을 시작한다(지나온 그래프는 지우지 않는다).
+const recWhy = () => { const c = cursorRead(); return !c ? (cur > t ? '커서를 지나온 시각에 두기' : '') : c.why; };
+autoRecord({ every: 0.4, ready: recWhy, clock: { get running() { return ck.running || t > 0; }, start: () => ck.start() }, take() {
+  const c = cursorRead(), r = { x: tauL(Ll(), Rr()), y: c.dt, L: Ll(), R: Rr() }, last = recs[recs.length - 1];
+  if (last && last.x === r.x && last.y === r.y) return false;
+  recs.push(r); if (recs.length > 60) recs.shift(); drawRec(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; swPrev = SW(); reset(); });
 $('ref').addEventListener('change', drawRec);
 for (const id of ['E', 'R', 'L']) $(id).addEventListener('input', () => { if (!ck.running && (t === 0 || t >= T_END - 1e-9)) reset(); else { chg.push(t); setRanges(false); record(); draw(); } });

@@ -9,12 +9,14 @@
 // 읽기 칸은 원자를 세어 얻은 N_x/N_0(진한 빨강), 흡수와 유도 방출 횟수, 거울 사이의 광자 수다.
 // 장면 오른쪽(좁으면 아래) 도표는 두 준위에 놓인 원자를 점으로 쌓은 것이다. 온도를 바꾸거나 밀도 반전을 켜고 끄면 횟수를 0으로 돌린다.
 // 학생이 알아내는 것 하나 "열평형에서는 들뜬 원자가 적어 흡수가 많고 빛이 불어나지 않으며, 밀도 반전일 때만 거울 사이 광자 수가 늘어난다."
-// 오른쪽 위 그래프는 거울 사이 광자 수의 시간 기록(최근 30 s)이다. 아래 그래프는 열평형에서 "기록"을 누를 때 센 (T, N_x/N_0) 점이고
-// "식 (40.7.2)"를 켜면(처음에는 꺼 둔다) e^{−(E_x − E_0)/kT} 곡선을 겹친다. 밀도 반전 중에는 온도가 쓰이지 않으므로 온도 slider를 막고 기록도 막는다.
+// 오른쪽 위 그래프는 거울 사이 광자 수의 시간 기록(최근 30 s)이다. 아래 그래프는 열평형에서 센 (T, N_x/N_0) 점이다. "기록"은 연속 기록이라
+// 켜 두면 1 s마다 점을 찍는다. "식 (40.7.2)"를 켜면(처음에는 꺼 둔다) e^{−(E_x − E_0)/kT} 곡선을 겹친다.
+// 밀도 반전 중에는 온도가 쓰이지 않으므로 온도 slider를 막고 기록도 쉰다.
 // ↺는 온도, 밀도 반전, 체크를 처음 값으로 돌리고 기록과 시간 기록을 지운다.
 import { boltzmann, thermalExcited } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, it, sb, halo, clamp, sig, wavePath, SERIF, plotFrame } from './scenery.js';
 
 const ROWS = 3, COLS = 10, N = ROWS * COLS, DE = 2.0;          // 원자 배치, 두 준위 간격(eV)
@@ -171,7 +173,6 @@ function reads() {
   const nx = atoms.filter(a => a.up).length, n0 = N - nx;
   $('rval').innerHTML = tex(`\\textcolor{#840025}{${n0 ? `N_x/N_0 = ${nx}/${n0} = ${sig(nx / n0)}` : `N_x/N_0 = ${nx}/0`}}`);
   $('T').disabled = inv();
-  $('rec').disabled = inv(); $('why').textContent = inv() ? '밀도 반전을 끄면 기록' : '';
   $('cval').innerHTML = tex(`\\text{흡수 } ${nAbs}\\quad\\text{유도 방출 } ${nStim}`);
   $('pval').innerHTML = tex(`\\text{광자 수 } ${photons.length}`);
   $('Tval').innerHTML = tex(`${sig(T())}\\ \\mathrm{K}`);
@@ -211,12 +212,12 @@ $('inject').addEventListener('click', () => { if (!S) return; inject(); if (!ck.
 $('T').addEventListener('input', () => { nAbs = 0; nStim = 0; if (!inv()) thermalize(); draw(); });
 $('inv').addEventListener('change', () => { nAbs = 0; nStim = 0; draw(); });
 $('ref').addEventListener('change', graph);
-$('rec').addEventListener('click', () => {
-  if (inv()) return;
-  const nx = nUp(), n0 = N - nx, Tk = T() / 1e4;
-  if (!n0) return;
-  recs = recs.filter(r => r[0] !== Tk); recs.push([Tk, nx / n0]); graph();
-});
+// 기록을 켜 두면 1 s마다 (T, 센 N_x/N_0)를 찍는다. 원자 수가 흔들리므로 같은 T에서도 점을 따로 남기고, 직전 점과 T, 값이 모두 같으면 건너뛴다.
+autoRecord({ clock: ck, every: 1, ready: () => (inv() ? '밀도 반전을 끄면 기록' : nUp() === N ? '바닥 상태 원자가 없어 기록하지 않음' : ''), take() {
+  const nx = nUp(), r = [T() / 1e4, nx / (N - nx)], last = recs[recs.length - 1];
+  if (last && last[0] === r[0] && last[1] === r[1]) return false;
+  recs.push(r); if (recs.length > 80) recs.shift(); graph(); return true;
+} });
 $('reset').addEventListener('click', () => {   // clock의 reset 다음. 설정과 기록까지 처음으로
   $('T').value = 10000; $('inv').checked = false; $('ref').checked = false; recs = []; trace = []; tt = 0;
   reset(); graph();

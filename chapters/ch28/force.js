@@ -5,12 +5,13 @@
 // 속도를 돌린다, magnet.js). 궤적은 처음 구간(ωt = 1.4 rad까지)만 그리고 되풀이한다. 화면 길이는 반지름 mv/|q|B를 판 반 너비의
 // 0.55배로 줄인 것이다. 힘 측정기는 짧은 시간 Δt = 0.02/ω 동안의 속도 변화 Δv를 재서 F = m|Δv|/Δt와 그 방향을 낸다.
 // 원점의 F 화살표(주황)는 잰 힘이다. 읽기 칸은 잰 F(빨간 식), F와 v(Δt/2 때) 사이 각, F와 B 사이 각이다.
-// "기록"은 (ϕ, 잰 F)를 오른쪽 그래프에 찍고 기준선은 F_B = |q|vB sin ϕ (28.1.3)다. 같은 입자, v, B인 점은 채운다.
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (ϕ, 잰 F)를 오른쪽 그래프에 찍고(이미 찍은 설정은 건너뛴다) 기준선은 F_B = |q|vB sin ϕ (28.1.3)다. 같은 입자, v, B인 점은 채운다.
 // v 머리 손잡이를 끌거나 slider로 ϕ와 v를 바꾼다. 빈 곳을 끌면 시점이 돈다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { PARTICLES, measureForce, track, forceMag, sinD, cosD } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow, clock } from '../../core/simshell.js';
 import { camera, orbit, scaleOf, sym, place, particle, arrow3, ptsAttr, rad, deg, declutter, readoutRect, BFLD, VEL, FORCE, INK } from './view.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, upTo, italic, recPlot, legend, GREEN } from './lab.js';
 
 const START = { phi: 70, kind: 'p', v: 8, B: 1.5, yaw: -60, pitch: 22 }, AR = 1.3, PL = 1.4, D = 0.55 * PL, SMAX = 1.4, LAP = 2.6, HOLD = 0.8;
@@ -149,8 +150,10 @@ clock({
 for (const id of ['phi', 'v', 'B']) $(id).addEventListener('input', () => { s = 0; draw(); });
 $('kind').addEventListener('change', () => { s = 0; draw(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.3 s마다 지금 설정을 찍는다. 이미 찍은 설정은 건너뛰므로 ϕ를 움직이면 점이 이어지고 가만히 있으면 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const c = { kind: $('kind').value, v: v(), B: B(), phi: phi(), F: meas().F };
-  if (!recs.some(d => d.kind === c.kind && d.v === c.v && d.B === c.B && d.phi === c.phi)) recs.push(c);
-  drawGraph();
-});
+  if (recs.some(d => d.kind === c.kind && d.v === c.v && d.B === c.B && d.phi === c.phi)) return false;
+  recs.push(c); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });

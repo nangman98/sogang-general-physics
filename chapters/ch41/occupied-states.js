@@ -6,10 +6,11 @@
 // 반지름 √(E_F/(h²/2mL²))인 점선 원으로 그린다. 전자를 더 부으면 채운 영역이 공처럼 커진다.
 // 위 그래프의 막대는 채운 전자를 0.5 eV 칸으로 세어 부피 L³과 칸 폭으로 나눈 값이라 0 K의 점유 상태 밀도 N_o(E) (41.1.7)다.
 // 교재 식 기준선은 상태 밀도 N(E) (41.1.5, 파랑 점선)와 0 K의 N_o(E) = N(E)P(E) (진한 빨강, E_F는 식 41.1.9)다.
-// "기록"은 (n, E_F)를 아래 그래프에 찍고 식 (41.1.9) 곡선을 겹친다. 가로축을 n^{2/3}로 바꾸면 기록 점이 원점을 지나는 직선에 놓이고
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 지금 상자의 (n, E_F)를 아래 그래프에 찍는다(같은 n은 한 번만). "식" 체크는 식 (41.1.9) 곡선을 겹친다. 가로축을 n^{2/3}로 바꾸면 기록 점이 원점을 지나는 직선에 놓이고
 // 채운 점이 둘 이상이면 그 기울기(교재 0.121h²/m)를 적는다. 금속을 고르면 그 금속의 n (41.1.2–41.1.4)에 맞게 N을 정한다.
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { dos, boxStates, topFilled, filledHist, fermi0121 } from './solids.js';
 import { plotFrame, sub, halo, sym, clamp, it, texNum, svgNum } from './scenery.js';
 
@@ -210,11 +211,12 @@ $('metal').addEventListener('change', () => {
   draw();
 });
 for (const id of ['axis', 'ref']) $(id).addEventListener('change', () => { legend(); draw(); });
-$('rec').addEventListener('click', () => {
-  if (Nc !== Nt()) { cancelAnimationFrame(anim); anim = 0; Nc = Nt(); }
+// 기록을 켜 두면 0.3 s마다 지금 상자에 든 전자 수 Nc로 (n, E_F)를 찍는다. 전자를 붓는 동안에도 찍고, 이미 찍은 n이면 건너뛴다.
+autoRecord({ every: 0.3, take() {
   const p = { n: nOf(Nc), EF: topFilled(B, Nc) };
-  if (!rec.some(o => o.n === p.n)) rec.push(p);
-  draw();
-});
+  if (rec.some(o => o.n === p.n)) return false;
+  rec.push(p); if (rec.length > 120) rec.shift();
+  draw(); return true;
+} });
 $('reset').addEventListener('click', () => { cancelAnimationFrame(anim); anim = 0; $('N').value = START; $('metal').value = ''; Nc = START; rec = []; $('axis').value = 'n'; $('ref').checked = false; legend(); draw(); });
 draw();

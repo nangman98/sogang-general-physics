@@ -3,12 +3,13 @@
 // 베르토치(Bertozzi) 실험처럼 전자총에서 나온 입자(전자 또는 양성자)를 가속 전압 V로 가속해 운동 에너지 K = eV를 준다. 가속관 안의 움직임은
 // 식 (37.6.13)이 아니라 일정한 힘 F와 p = γmv (37.6.2)로 시간 단계마다 푼다(relativity.js accelerate). 입자는 비행관의 두 검출기 D1, D2 사이
 // 8.40 m를 지나고 D1이 켠 타이머를 D2가 멈춘다. 잰 시간 Δt로 v = 8.40 m/Δt를 구한다. 위 칸에는 D1에서 함께 떠난 빛 펄스가 간다.
-// "기록"은 (K/mc², v/c)를 오른쪽 그래프에 찍는다. ½mv²로 기대한 속력 √(2K/m)(초록 점선)은 c를 넘지만 잰 점은 c 점선 아래 식 (37.6.13) 곡선 위에 놓인다.
+// "기록"은 연속 기록이다. 켜 두면 입자가 D2에 닿아 Δt를 잰 뒤 (K/mc², v/c)를 오른쪽 그래프에 찍는다. 가속 전압을 바꿔 가면 점이 이어진다. ½mv²로 기대한 속력 √(2K/m)(초록 점선)은 c를 넘지만 잰 점은 c 점선 아래 식 (37.6.13) 곡선 위에 놓인다.
 // slider는 K/mc²의 상용로그(10⁻²–10²)다. "식 (37.6.13)"을 켜면(처음에는 꺼 둔다) 그 곡선과 범례를 보인다.
 // ↺는 입자, 가속 전압, 체크를 처음 값으로 돌리고 기록을 지운다. 세로축 0 눈금 숫자는 가로축 10⁻² 숫자와 겹쳐 적지 않는다.
 import { accelerate, PARTICLES, FLIGHT, C } from './relativity.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, text, texNum, svgNum, plotFrame, qname, SERIF } from './scenery.js';
 
 const ACC = 0.8, RUN = 1.2, HOLD = 0.8;   // 가속 구간 화면 시간, 빛이 비행관을 지나는 화면 시간, 쉬는 시간(s, 1배속)
@@ -33,7 +34,6 @@ function reads() {
   $('tval').innerHTML = `타이머 ${tex(`\\Delta t = ${done ? texNum(r.dt * 1e9) : '\\ldots'}\\ \\mathrm{ns}`)}`;
   $('bval').innerHTML = tex(`v = \\dfrac{8.40\\ \\mathrm{m}}{\\Delta t} = ${done ? texNum(FLIGHT / r.dt / C) : '\\ldots'}\\,c`);
   $('Wval').innerHTML = tex(`${texNum(K() * vf)}\\ \\mathrm{${vu}}`);
-  $('rec').disabled = !done;
 }
 reads();
 
@@ -140,17 +140,17 @@ function draw() {
 }
 
 function reset() { tt = 0; done = false; draw(); }
-clock({
+const ck = clock({
   step(dt) { tt += dt; if (tt >= ACC + flightScreen() + HOLD) tt = 0; draw(); },
   reset() { recs = []; $('part').value = 'electron'; $('W').value = 0.29; $('ref').checked = false; ballPaint(); reset(); },
 });
 $('W').addEventListener('input', () => { tt = 0; done = false; draw(); reads(); drawGraph(); });
 $('part').addEventListener('change', () => { tt = 0; done = false; ballPaint(); draw(); reads(); drawGraph(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!done) return;
+// 기록을 켜 두면 0.4 s마다 지금 잰 점을 찍는다. 이미 찍은 K/mc²는 건너뛴다(같은 설정에서는 값이 같다).
+autoRecord({ clock: ck, every: 0.4, ready: () => (done ? '' : '입자가 D2에 닿으면 기록'), take() {
   const x = Number($('W').value), y = FLIGHT / result().dt / C;
-  if (recs.some(p => p.x === x)) return;
-  recs.push({ x, y }); drawGraph();
-});
+  if (recs.some(p => p.x === x)) return false;
+  recs.push({ x, y }); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 reset();

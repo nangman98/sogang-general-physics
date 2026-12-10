@@ -4,12 +4,13 @@
 // 오른쪽 위 스펙트럼의 칸에 하나씩 쌓는다. 광자 하나의 파장은 식 (38.3.5)가 아니라 에너지 보존 (38.3.2)과 운동량 보존 (38.3.3, 38.3.4)을
 // 풀어 구한다(quantum.js graphitePhoton). 느슨한 전자와 부딪친 광자는 파장이 늘고, 원자에 묶인 전자와 부딪친 광자는 탄소 원자 전체가 튕겨
 // 파장이 거의 그대로라 봉우리가 둘 생긴다. 학생은 두 표시선 λ, λ′을 끌어 두 봉우리에 맞추고 Δλ = λ′ − λ를 읽는다.
-// "기록"은 (1 − cos ϕ, Δλ)를 아래 그래프에 찍고 h/mc = 2.43 pm 기울기 직선 (38.3.5)을 기준선으로 겹친다. 팔을 끌거나 slider로 ϕ를 바꾸면
-// 스펙트럼을 새로 센다. 표시선이 두 봉우리에서 0.3 pm 안에 있고 광자를 150개 넘게 센 뒤에만 Δλ를 진한 빨강으로 보이고 기록을 받는다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (1 − cos ϕ, Δλ)를 아래 그래프에 찍고 h/mc = 2.43 pm 기울기 직선 (38.3.5)을 기준선으로 겹친다. 팔을 끌거나 slider로 ϕ를 바꾸면
+// 스펙트럼을 새로 센다. 표시선이 두 봉우리에서 0.3 pm 안에 있고 광자를 150개 넘게 센 뒤에만 Δλ를 진한 빨강으로 보이고 점을 찍는다.
 // 직선 체크는 처음에 꺼 둔다. ↺는 ϕ, X선, 표시선, 체크를 처음 값으로 돌리고 스펙트럼과 기록을 지운다.
 import { graphitePhoton, comptonWavelength, scatterLambda, ME } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, nice } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, text, dragger, setSlider, plotFrame, texNum, qname, cardBox } from './scenery.js';
 
 const LIN = '#0072B2', LOUT = '#D55E00', REF = '#009E73', RATE = 260, BIN = 0.2, LO = -3, HI = 8;   // 초당 센 광자(1배속), 칸 폭, 스펙트럼 범위(λ에서 pm)
@@ -30,8 +31,6 @@ function reads() {
   $('phval2').innerHTML = tex(`\\phi = ${phiDeg()}^\\circ,\\ 1 - \\cos\\phi = ${texNum(1 - Math.cos(phi()) + 0)}`);
   const ok = fitted(), dl = `\\Delta\\lambda = \\lambda' - \\lambda = ${texNum(cur.b - cur.a)}\\ \\mathrm{pm}`;
   $('dlval').innerHTML = tex(`\\textcolor{${ok ? '#840025' : '#8a8a8a'}}{${dl}}`);
-  $('rec').disabled = !ok;
-  $('why').textContent = ok ? '' : count < NMIN ? '스펙트럼을 더 센 뒤 기록' : '두 표시선을 봉우리에 맞추면 기록';
   $('nval').innerHTML = `센 광자 ${tex(String(count))}개`;
 }
 reads();
@@ -147,7 +146,7 @@ function draw() {
 
 function clear() { hist = new Array(NB).fill(0); count = 0; carry = 0; fly = []; }
 function reset() { clear(); reads(); draw(); drawGraphs(); }
-clock({
+const ck = clock({
   step(dt) {
     carry += RATE * dt;
     const l0 = lam0() * 1e-12;
@@ -171,11 +170,13 @@ $('phi').addEventListener('input', reset);
 $('line').addEventListener('change', () => { const d = lam0() - cur.l0; cur.a += d; cur.b += d; cur.l0 = lam0(); reset(); });
 cur.l0 = lam0();
 $('ref').addEventListener('change', drawGraphs);
-$('rec').addEventListener('click', () => {
-  const x = 1 - Math.cos(phi()), y = cur.b - cur.a;
-  if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
-  if (!fitted()) return;
-  recs.push({ x, y }); if (recs.length > 40) recs.shift();
-  drawGraphs();
-});
+// 기록을 켜 두면 0.4 s마다 맞춘 표시선으로 읽은 점을 찍는다. 이미 찍은 (1 − cos ϕ, Δλ)는 건너뛴다.
+autoRecord({ clock: ck, every: 0.4,
+  ready: () => (fitted() ? '' : count < NMIN ? '스펙트럼을 더 센 뒤 기록' : '두 표시선을 봉우리에 맞추면 기록'),
+  take() {
+    const x = 1 - Math.cos(phi()), y = cur.b - cur.a;
+    if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return false;
+    recs.push({ x, y }); if (recs.length > 40) recs.shift();
+    drawGraphs(); return true;
+  } });
 reset();

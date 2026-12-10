@@ -5,15 +5,16 @@
 // 가운데 전압계. 전압계의 두 탐침(+ 주황, − 검정)을 끌어 도선 위 아무 곳에나 댄다. 탐침은 부품 몸통 위에는 서지 않고
 // 가까운 끝으로 비킨다. 전압계는 V(+) − V(−)를 보인다. 두 탐침이 한 부품의 양 끝에 있으면 오른쪽 위 고리 표에 그 부품을
 // 시계 방향으로 지날 때의 전위 변화를 적고, 세 칸이 차면 합을 적는다. ℰ, r, R을 바꾸면 표를 비운다.
-// "기록"은 (전류계 i, 전압계 V)를 오른쪽 아래 그래프에 찍는다. 같은 ℰ, r인 점이 둘 이상이면 최소제곱 직선의 기울기와 절편을 적고
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (전류계 i, 전압계 V)를 오른쪽 아래 그래프에 찍는다(이미 찍은 설정은 건너뛴다). 같은 ℰ, r인 점이 둘 이상이면 최소제곱 직선의 기울기와 절편을 적고
 // 식 (27.1.13) 직선 V = ℰ − ir을 기준선으로 겹친다(체크로 켬, 처음에 꺼 둠). 재생하면 전하 운반자(노란 점)가 전류 방향으로 i에 비례해 움직인다.
 // ↺는 설정과 탐침 자리를 처음으로 돌리고 기록과 표를 지운다.
-// (2026-12-09) 두 탐침은 처음에 R 아래 도선과 아래 도선(둘 다 마디 a)에 있어 전압계가 0을 보인다. "기록"은 + 탐침이 b, − 탐침이 a에 있어
-// 전압계가 단자 전위차를 잴 때만 켜지고, 그 밖에는 단추를 흐리게 하고 이유를 짧게 적는다.
+// (2026-12-09) 두 탐침은 처음에 R 아래 도선과 아래 도선(둘 다 마디 a)에 있어 전압계가 0을 보인다. 기록은 + 탐침이 b, − 탐침이 a에 있어
+// 전압계가 단자 전위차를 잴 때만 점을 찍고, 그 밖에는 기록이 켜져 있는 동안 이유를 짧게 적는다.
 import { singleLoop } from './circuit.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, scaleOf, wire, joint, battery, resistor, polyLen, pointAt, nearestS, carriers, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, upTo, lineFit, halo, sym, italic, grip, lcd, recPlot, legend, readoutBox, BLUE, ORANGE, GREEN, BLACK } from './lab.js';
 
 const START = { E: 12, r: 2, R: 4 }, CUR = BLUE;
@@ -166,8 +167,6 @@ function draw() {
   const np = nodeAt(probe.p), nm = nodeAt(probe.m), comp = { 'a,c': ['bat', 'a', 'c'], 'b,c': ['r', 'c', 'b'], 'a,b': ['R', 'b', 'a'] }[[np, nm].sort().join(',')];
   if (comp) { const [key, from] = comp; table[key] = nm === from ? meterV() : -meterV(); }
   fill();
-  const why = aimed();
-  $('rec').disabled = !!why; $('why').textContent = why;
   drawGraph();
 }
 // 전압계가 전지 단자 전위차 V_b − V_a를 재는 자리인가. 아니면 이유 글.
@@ -184,9 +183,10 @@ clock({
 });
 for (const id of ['E', 'r', 'R']) $(id).addEventListener('input', () => { table = {}; draw(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (aimed()) return;
+// 기록을 켜 두면 탐침이 단자에 있는 동안 0.3 s마다 지금 설정을 찍는다. 이미 찍은 설정은 건너뛰므로 R을 움직이면 점이 이어지고 가만히 있으면 늘지 않는다.
+autoRecord({ every: 0.3, ready: aimed, take() {
   const c = { E: E(), r: r(), R: R(), i: singleLoop(E(), r(), R()).i, V: meterV() };
-  if (!recs.some(d => d.E === c.E && d.r === c.r && d.R === c.R && Math.abs(d.V - c.V) < 1e-12)) recs.push(c);
-  drawGraph();
-});
+  if (recs.some(d => d.E === c.E && d.r === c.r && d.R === c.R && Math.abs(d.V - c.V) < 1e-12)) return false;
+  recs.push(c); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });

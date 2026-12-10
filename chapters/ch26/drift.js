@@ -4,12 +4,13 @@
 // 점은 무작위로 움직이며(그림의 무작위 빠르기는 실제보다 훨씬 느리다) 유동 속도 v_d로 떠밀린다. 양전하는 E 방향, 전자는 반대 방향이다.
 // 가운데 단면의 계수기는 단면을 지난 점을 센다(오른쪽으로 지난 양전하와 왼쪽으로 지난 전자를 +로 센다). 초시계는 실제 시간 Δt이고
 // 화면 1초가 실제 20초다. 읽기 칸은 Δt, 계수기 값으로 구한 i = Δq/Δt (26.1.1), J = i/A다(빨간 식과 견줌).
-// "기록"은 (A, v_d, i)를 그래프에 찍는다. 가로축은 A나 v_d이고 기준선 i = neAv_d는 체크로 켠다(처음에 꺼 둠). A 축은 v_d가 지금과 같은 점, v_d 축은 A가 같은 점을 채운다.
+// "기록"은 연속 기록이다. 켜 두면 잰 i가 안정될 때마다 (A, v_d, i)를 그래프에 찍고 계수기와 초시계를 0으로 돌려 새로 잰다. 가로축은 A나 v_d이고 기준선 i = neAv_d는 체크로 켠다(처음에 꺼 둠). A 축은 v_d가 지금과 같은 점, v_d 축은 A가 같은 점을 채운다.
 // 설정을 바꾸면 계수기와 초시계를 0으로 돌린다. ↺는 기록도 지운다. 충돌은 그리지 않는다(26-3 옴의 법칙 쪽에서 다룬다).
 import { N_CU, DOT_Q, currentDensity, current, carrierBox, stepCarriers, sig, sigText } from './current.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 
 const LSEG = 6e-3, U_RAND = 1.5e-4, TAU_RAND = 1.5, TS = 20;   // m, m/s, s(실제), 실제 s / 화면 s
@@ -19,8 +20,8 @@ const vd = () => Number($('vd').value) * 1e-5, Amm = () => Number($('A').value),
 let S = null, G = null, box = null, N = 0, t = 0, recs = [];
 const iMeas = () => (t > 0 ? N * DOT_Q / t : null);
 // 잰 i의 흔들림(2026-12-09). 무작위 운동으로 단면을 오가는 점 수의 흔들림(확산 계수 u²τ/2)과 점이 띄엄띄엄 놓인 데서 오는 흔들림을
-// 더한 σ_N으로 σ_i = σ_N·(점 하나 전하)/Δt를 어림한다. σ_i가 잰 i의 3 % 이하이거나 0.05 A 이하가 되어야 "기록"이 켜진다.
-// (교재 식 값은 쓰지 않는다. 기본 설정에서 1×로 약 30 s, 4×로 약 8 s 재면 켜진다.)
+// 더한 σ_N으로 σ_i = σ_N·(점 하나 전하)/Δt를 어림한다. σ_i가 잰 i의 3 % 이하이거나 0.05 A 이하가 되면 기록이 점을 찍는다.
+// (교재 식 값은 쓰지 않는다. 기본 설정에서 1×로 약 30 s, 4×로 약 8 s 재면 찍힌다.)
 const steady = () => {
   if (!(t >= 10)) return false;
   const n = box.P.length, D = U_RAND * U_RAND * TAU_RAND / 2;
@@ -116,9 +117,6 @@ function texts() {
   $('Nread').innerHTML = tex(i === null ? '\\textcolor{#840025}{J = i/A = \\text{—}}' : `\\textcolor{#840025}{J = i/A = ${sig(i / A())}\\ \\mathrm{A/m^2}}`);
   $('vdval').innerHTML = tex(`${sig(vd())}\\ \\mathrm{m/s}`);
   $('Aval').innerHTML = tex(`${sig(Amm())}\\ \\mathrm{mm^2}`);
-  const ok = steady();
-  $('rec').disabled = !ok;
-  $('why').textContent = ok ? '' : t > 0 ? '더 오래 재야 i가 안정됨' : '▶로 재기 시작';
 }
 
 // 기록 그래프. 세로 i (A), 가로 A (mm²) 또는 v_d (10⁻⁵ m/s)
@@ -169,12 +167,11 @@ $('vd').addEventListener('input', () => { N = 0; t = 0; draw(); });
 $('carrier').addEventListener('change', () => { N = 0; t = 0; draw(); });
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const i = iMeas();
-  if (i === null || !steady()) return;
-  recs.push({ A: Amm(), vd: Number($('vd').value), i });
-  drawGraph();
-});
+// 기록을 켜 두면 잰 i가 안정될 때마다 점을 하나 찍고 계수기와 초시계를 0으로 돌린다. 같은 설정에서도 점마다 따로 잰 값이다.
+autoRecord({ clock: ck, every: 0, ready: () => (iMeas() !== null && steady() ? '' : 'i가 안정될 때까지 재는 중'), take() {
+  recs.push({ A: Amm(), vd: Number($('vd').value), i: iMeas() }); if (recs.length > 120) recs.shift();
+  N = 0; t = 0; draw();
+} });
 fresh(); texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

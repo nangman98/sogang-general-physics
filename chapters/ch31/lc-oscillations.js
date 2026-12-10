@@ -6,14 +6,16 @@
 // 위 도선 위의 전류 i 화살표, 오른쪽 끝의 전기 에너지 U_E와 자기 에너지 U_B 막대(점선은 처음 에너지 Q²/2C)다.
 // 오른쪽 위는 q-t 그래프이고 창 폭(약 세 주기)을 다 쓰면 다음 창으로 넘긴다. 진동은 멈추지 않는다.
 // 그래프 위 측정 커서 둘(아래 손잡이)을 끌어 놓으면 가까운 마루에 붙고 두 커서 사이 Δt를 읽는다.
-// 두 커서가 이웃한 두 마루에 붙어 있을 때만 Δt와 2π/Δt를 진한 빨강으로 보이고 "기록"을 켠다. 그 전에는 값을 회색으로 두고 이유를 적는다(2026-12-09).
-// "기록"은 (√(LC), Δt)를 오른쪽 아래 그래프에 찍는다. T = 2π√(LC) 직선은 체크로 켜며 처음에는 꺼 둔다. 감쇠를 보이던 R slider는 뺐다.
+// 두 커서가 이웃한 두 마루에 붙어 있을 때만 Δt와 2π/Δt를 진한 빨강으로 보인다. 그 전에는 값을 회색으로 둔다(2026-12-09).
+// "기록"은 연속 기록이다. 켜 두면 두 커서가 이웃한 마루에 붙어 있는 동안 0.4 s마다 (√(LC), Δt)를 오른쪽 아래 그래프에 찍고
+// 직전 점과 같으면 건너뛴다. 찍을 수 없는 이유는 기록이 켜져 있을 때 적는다. T = 2π√(LC) 직선은 체크로 켜며 처음에는 꺼 둔다. 감쇠를 보이던 R slider는 뺐다.
 // ↺는 L, C를 처음 값으로 돌리고 기록도 지운다. L, C를 바꾸면 t = 0부터 다시 한다. 실제 주기가 수 ms라 배속은 1/10000×–1/300×이다.
 import { rlcRun, peaks } from './ac.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, wire, inductor, capacitorPlates, sym, sub, halo, num, numText, scope, niceUp, clamp, EFLD, BFLD, CUR, it } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const Q = 100e-6, RED = '#840025', INK = '#1a1a1a', ORANGE = '#D55E00';
 const $ = id => document.getElementById(id);
@@ -198,7 +200,6 @@ function draw() {
 }
 function texts() {
   const dt = Math.abs(cur[1] - cur[0]), why = G ? fit() : '...', col = why ? '#8a8a8a' : RED;
-  $('rec').disabled = !!why; $('why').textContent = why;
   $('sqval').innerHTML = tex(`\\sqrt{LC} = ${num(sqLC() * 1e3)}\\ \\mathrm{ms}`);
   $('Tval').innerHTML = tex(`\\textcolor{${col}}{\\Delta t = ${dt > 0 ? num(dt * 1e3) : '0'}\\ \\mathrm{ms}}`);
   $('wval').innerHTML = tex(`\\textcolor{${col}}{2\\pi/\\Delta t = ${dt > 0 ? num(2 * Math.PI / dt) : '\\text{—}'}\\ \\mathrm{rad/s}}`);
@@ -208,7 +209,7 @@ function texts() {
 }
 
 function restart() { t = 0; st = { q: Q, i: 0 }; hist = [{ t: 0, q: Q, i: 0 }]; ranges(); draw(); }
-clock({
+const ck = clock({
   step(dt) {
     const p = par();
     st = rlcRun(st, p, t, dt, period(p) / 400, (u, s) => hist.push({ t: u, q: s.q, i: s.i }));
@@ -220,11 +221,11 @@ clock({
   reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; restart(); },
 });
 $('ref').addEventListener('change', drawRec);
-$('rec').addEventListener('click', () => {
-  const dt = Math.abs(cur[1] - cur[0]) * 1e3; if (!(dt > 0) || fit()) return;
-  const r = { x: sqLC() * 1e3, y: dt, ...par() }, last = recs[recs.length - 1];
-  if (last && last.x === r.x && last.y === r.y) return;
-  recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
-});
+// 기록을 켜 두면 0.4 s마다 두 커서 사이 Δt를 찍는다. 커서가 이웃한 두 마루에 붙어 있지 않으면 기다리고 직전 점과 같으면 건너뛴다.
+autoRecord({ every: 0.4, clock: ck, ready: () => (!G ? '...' : fit() || (Math.abs(cur[1] - cur[0]) > 0 ? '' : '두 커서를 이웃한 두 마루에 놓기')), take() {
+  const dt = Math.abs(cur[1] - cur[0]) * 1e3, r = { x: sqLC() * 1e3, y: dt, ...par() }, last = recs[recs.length - 1];
+  if (last && last.x === r.x && last.y === r.y) return false;
+  recs.push(r); if (recs.length > 60) recs.shift(); drawRec(); return true;
+} });
 for (const id of ['L', 'C']) $(id).addEventListener('input', restart);
 restart();

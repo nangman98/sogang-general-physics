@@ -5,8 +5,9 @@
 // 자기장 안 왼쪽 변이 힘 F_1 = iLB를 왼쪽으로 받는다(30.2.4, 30.2.7). 운동은 m dv/dt = F − F_1을 그대로 풀어서 생긴다(induction.js pullStep).
 // 왼쪽 변이 경계에 닿거나(고리가 다 나오기 직전) 10 s가 되면 끝난다. 다 나온 뒤 F/m로 빨라지는 구간은 두지 않는다(그 속력이 기록되던 문제).
 // 오른쪽 위는 같은 시간축의 v(종단 속력 FR/B²L² 점선)와 일률 P(손의 일률 Fv 진한 빨강, 열이 생기는 빠르기 i²R 검은 점선)다.
-// 오른쪽 아래는 기록 그래프다. "기록"은 지금 (F, v)를 찍고 지금 B, R의 v = FR/B²L² 직선을 겹친다. B, R가 지금과 같은 점은 채우고 다른 점은 속을 비운다.
-// 기록은 고리가 경계를 지나는 동안(끝난 뒤 포함) 속력이 자리 잡았을 때만 된다(2026-12-09 점검 상 1건). 질량을 2.00 g으로 두어
+// 오른쪽 아래는 기록 그래프다. "기록"은 연속 기록이다. 켜 두면 0.5 s마다 지금 (F, v)를 찍고(같은 F, B, R의 점이 이미 직전에 있으면 건너뜀) 지금 B, R의 v = FR/B²L² 직선을 겹친다. B, R가 지금과 같은 점은 채우고 다른 점은 속을 비운다.
+// 점은 고리가 경계를 지나는 동안(끝난 뒤 포함) 속력이 자리 잡았을 때만 찍힌다(2026-12-09 점검 상 1건). 기록을 켜면 재생이 시작되고
+// 기록이 켜진 채 slider를 바꾸면 고리를 처음 자리로 돌린 뒤 바로 다시 끈다. 질량을 2.00 g으로 두어
 // 가장 느리게 자리 잡는 설정(F 10 mN, B 0.4 T, R 0.05 Ω, τ = mR/B²L² = 62.5 ms)에서도 고리가 다 나오기 전에 종단 속력에 이른다.
 // 교재 식 기준선(시간 그래프 점선, 기록 그래프 직선)은 체크로 켜며 처음에는 꺼 둔다.
 // slider를 바꾸면 고리를 처음 자리로 돌린다. ↺는 slider를 처음 값으로 돌리고 기록도 지운다.
@@ -16,6 +17,7 @@ import { tex, fmt } from '../../core/simkit.js';
 import { stage, clock, timeGraphs, bigArrow, span, nice, qty } from '../../core/simshell.js';
 import { paints, sym, chevron, BF, INK } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const D = 10, Lw = 10, M = 0.002, X_END = D, T_END = 10, FORCE = '#D55E00', VEL = '#0072B2', RED = '#840025';
 const $ = id => document.getElementById(id);
@@ -104,8 +106,6 @@ function draw() {
   GK.vt.style.display = refOn() && vt() * 100 <= GK.vhi ? '' : 'none';
   for (const e of [GK.line, GK.lg1, GK.lg2]) e.style.display = refOn() ? '' : 'none';
   drawRec();
-  const why = recWhy();
-  $('rec').disabled = !!why; $('why').textContent = why;
   $('tval').innerHTML = tex(`t = ${fmt(t, 2)}\\ \\mathrm{s}`);
   $('Fvalb').innerHTML = tex(`${sig(Fn())}\\ \\mathrm{mN}`);
   $('Bval').innerHTML = tex(`${sig(Bf())}\\ \\mathrm{T}`);
@@ -161,13 +161,15 @@ const ck = clock({
   reset,
   ended: done,
 });
-for (const id of ['F', 'B', 'R']) $(id).addEventListener('input', () => { ck.stop(); reset(); });
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.5 s마다 지금 (F, v)를 찍는다. 직전 점과 F, B, R가 같으면 건너뛴다(같은 설정의 종단 속력은 한 점).
+// 끝까지 간 뒤 기록을 켜면 그 자리에서 바로 찍도록 끝난 상태는 재생 중으로 친다.
+const rec = autoRecord({ every: 0.5, ready: recWhy, clock: { get running() { return ck.running || done(); }, start: () => ck.start() }, take() {
   const last = recs[recs.length - 1], r = { F: Fn(), v: st.v * 100, B: Bf(), R: Rr() };
-  if (last && last.F === r.F && last.B === r.B && last.R === r.R && Math.abs(last.v - r.v) < 1e-6) return;
-  recs.push(r); if (recs.length > 40) recs.shift();
-  drawRec();
-});
+  if (last && last.F === r.F && last.B === r.B && last.R === r.R) return false;
+  recs.push(r); if (recs.length > 60) recs.shift();
+  drawRec(); return true;
+} });
+for (const id of ['F', 'B', 'R']) $(id).addEventListener('input', () => { ck.stop(); reset(); if (rec.on) ck.start(); });
 $('ref').addEventListener('change', draw);
 const init = Object.fromEntries(['F', 'B', 'R'].map(id => [id, $(id).value]));
 $('reset').addEventListener('click', () => { for (const id in init) $(id).value = init[id]; $('ref').checked = false; recs = []; reset(); });

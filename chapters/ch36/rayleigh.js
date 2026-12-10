@@ -5,12 +5,13 @@
 // 오른쪽 상을 좌우로 끌어 θ를 바꾼다(2026-12-08 다시 만듦). 학생이 알아내는 것 하나
 //   "겨우 구별되는 각(한 상의 중심이 다른 상의 첫 어두운 고리에 놓이는 각)은 λ/d에 비례하고 비례 상수는 1.22다."
 // 읽기 칸은 θ를 λ/d 단위로 적은 값, 광원 1 상 중심에 광원 2가 보낸 세기, 두 봉우리 사이 골 깊이다(모두 무늬를 더해 잰 값).
-// "기록"은 (λ/d, θ)를 오른쪽 그래프에 찍고 체크를 켜면 레일리 기준 θ_R = 1.22 λ/d (36.3.3) 직선을 겹친다(처음에는 끔). 기록 점이 둘 이상이면
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (λ/d, θ)를 오른쪽 그래프에 찍고(같은 λ/d에는 마지막 θ 하나) 체크를 켜면 레일리 기준 θ_R = 1.22 λ/d (36.3.3) 직선을 겹친다(처음에는 끔). 기록 점이 둘 이상이면
 // 원점을 지나는 직선으로 맞춘 기울기를 적는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { rayleigh, airy, pairDip } from './diffraction.js';
 import { spectral, css, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const sep = () => +$('sep').value * 1e-4, dm = () => +$('d').value * 1e-3, lam = () => +$('lam').value * 1e-9;   // rad, m, m
@@ -161,12 +162,15 @@ function update() {
 }
 
 for (const id of ['sep', 'd', 'lam']) $(id).addEventListener('input', update);
-$('rec').addEventListener('click', () => {
-  const x = lam() / dm() * 1e4, y = sep() * 1e4;
-  if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
+// 기록을 켜 두면 0.4 s마다 (λ/d, θ)를 찍는다. 같은 λ/d의 점이 있으면 θ가 달라졌을 때만 그 점을 바꾼다
+// (θ를 끌어 겨우 구별되는 각을 찾는 동안 세로로 점이 쌓이지 않게).
+autoRecord({ every: 0.4, take() {
+  const x = lam() / dm() * 1e4, y = sep() * 1e4, i = recs.findIndex(r => Math.abs(r.x - x) < 1e-9);
+  if (i >= 0 && Math.abs(recs[i].y - y) < 1e-9) return false;
+  if (i >= 0) recs.splice(i, 1);
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('ref').checked = false; recs = []; update(); });
 $('ref').addEventListener('change', drawGraph);
 update();

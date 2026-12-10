@@ -8,12 +8,13 @@
 // 학생이 알아내는 것 하나 "은 원자는 두 점으로만 갈라지고, 그 점의 자리 z는 dB/dz에 비례한다(F_z = μ_z dB/dz에서 μ_z = ±μ_B 두 값뿐)."
 // 유리판 오른쪽에 실제 크기(mm) 눈금을 두고 파란 표시선을 끌어 점 줄기의 가운데에 맞춘다. 눈금은 교재 예제 값(은 원자 M, v = 750 m/s,
 // 자석 길이 w = 3.5 cm)과 자석에서 유리판까지 D = 3.5 cm로 계산한 자리 z = F_z w²/(2Mv²) · (1 + 2D/w)에 맞춘 것이다(atoms.js sgPlate).
-// 양자 모형에서 한쪽 점에 원자가 20개 넘게 쌓이고 표시선이 그 점에서 0.015 mm 안이면 표시선 z를 검정으로 보이고 "기록"이 켜져
-// (dB/dz, |z|) 점을 오른쪽 그래프에 찍는다. 그 밖에서는 회색과 "맞추기 전"이다. "식 (40.2.3) 직선"을 켜면(처음에는 꺼 둔다)
+// 양자 모형에서 한쪽 점에 원자가 20개 넘게 쌓이고 표시선이 그 점에서 0.015 mm 안이면 표시선 z를 검정으로 보인다. 그 밖에서는 회색과 "맞추기 전"이다.
+// "기록"은 연속 기록이다. 켜 두면 표시선이 맞았을 때 0.4 s마다 (dB/dz, |z|) 점을 오른쪽 그래프에 찍는다(같은 dB/dz의 점은 새 값으로 바꾼다). "식 (40.2.3) 직선"을 켜면(처음에는 꺼 둔다)
 // F_z = μ_B dB/dz로 계산한 z 직선을 겹친다. ↺는 기울기, 모형, 표시선, 체크를 처음 값으로 돌리고 기록을 지운다.
 import { MU_B, spinMuZ, sgForce, sgPlate, AG } from './atoms.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, it, sb, halo, clamp, sig, SERIF, dragger, plotFrame } from './scenery.js';
 
 const GAP = 0.12, FLY = 1.2, GMAX = 2.0;   // 쏘는 간격(s), 오븐에서 유리판까지 걸리는 시간(s), slider 끝 기울기(T/mm)
@@ -200,7 +201,6 @@ function reads() {
   $('gradval').innerHTML = tex(`${grad().toFixed(1)}\\ \\mathrm{T/mm}`);
   const w = why(), zt = `\\text{표시선 } z = ${sig(mark)}\\ \\mathrm{mm}`.replace('-', '−');
   $('zval').innerHTML = w ? `${tex(`\\textcolor{#8a8a8a}{${zt}}`)} <span style="color:#8a8a8a">맞추기 전</span>` : tex(zt);
-  $('rec').disabled = !!w; $('why').textContent = w;
 }
 
 const ck = clock({
@@ -245,10 +245,12 @@ $('fire').addEventListener('click', () => { if (!ck.running) { ck.start(); } fir
 $('grad').addEventListener('input', () => { reset(); drawField(); });
 $('model').addEventListener('change', reset);
 $('ref').addEventListener('change', graph);
-$('rec').addEventListener('click', () => {
-  if (why()) return;
-  recs = recs.filter(r => r[0] !== grad()); recs.push([grad(), Math.abs(mark)]); graph();
-});
+// 기록을 켜 두면 0.4 s마다 (dB/dz, |z|)를 찍는다. 같은 dB/dz, 같은 |z|면 건너뛰고 같은 dB/dz의 다른 값은 바꾼다.
+autoRecord({ clock: ck, every: 0.4, ready: why, take() {
+  const r = [grad(), Math.abs(mark)];
+  if (recs.some(o => o[0] === r[0] && o[1] === r[1])) return false;
+  recs = recs.filter(o => o[0] !== r[0]); recs.push(r); graph(); return true;
+} });
 $('reset').addEventListener('click', () => {   // clock의 reset 다음. 설정과 기록까지 처음으로
   $('grad').value = 1.4; $('model').value = 'quantum'; $('ref').checked = false; mark = 0; recs = [];
   reset(); drawField(); placeMark(); graph();

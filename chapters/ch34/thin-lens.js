@@ -6,13 +6,14 @@
 // 측정: 상 찾는 도구를 광학대 따라 끈다. 렌즈 뒤에서는 스크린(광선이 닿은 점), 물체 쪽에서는 핀(연장선이 지나는 점)이다.
 // 점이 한 점으로 모이는 자리(흐림 폭이 가장 작은 자리)에서 i를 읽고(렌즈 뒤 +, 물체 쪽 −) "기록"으로 (1/p, 1/i)를 찍는다.
 // 같은 렌즈의 기록이 둘 이상이면 기울기 −1 직선을 맞춰 절편 1/f와 f를 적는다. 미지 렌즈는 f를 숨기고 식 직선도 숨긴다.
-// 도구가 상 자리에서 1 cm 넘게 벗어나 있으면 i를 회색 "맞추기 전"으로 두고 기록을 막는다(2026-12-09).
+// 도구가 상 자리에서 1 cm 넘게 벗어나 있으면 i를 회색 "맞추기 전"으로 두고 찍지 않는다(2026-12-09). "기록"은 연속 기록이라 켜 두면 0.4 s마다 찍는다.
 // 촛불을 끌면 p, 초점을 끌면 |f|가 바뀐다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { lensFocal, imageDistance, lensRays, heightsAt, spreadAt, bestFocus, sig } from './optics.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, candle, bench, ray, toEdge, sym, place, cardBox, benchBoxes, dragHub, finder } from './scenery.js';
 import { panel, legend, dot, it, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const HO = 10, PMAX = 100, RIGHT = 90, NR = 7, F_UNKNOWN = 16, RAYC = '#D55E00', START = { kind: 'converging', p: 45, fa: 20, xt: 50 };
 const $ = id => document.getElementById(id);
@@ -110,11 +111,10 @@ function readout() {
   $('fa').disabled = unknown();
   $('faval').innerHTML = unknown() ? tex('?') : tex(`${fa()}\\ \\mathrm{cm}`);
   $('pread').innerHTML = tex(`p = ${p()}\\ \\mathrm{cm}`);
-  // 도구가 상 자리에서 1 cm(광학대 눈금 한 칸) 안이면 맞춘 것으로 본다. 맞추기 전에는 i를 회색으로 두고 기록을 막는다.
+  // 도구가 상 자리에서 1 cm(광학대 눈금 한 칸) 안이면 맞춘 것으로 본다. 맞추기 전에는 i를 회색으로 두고 기록하지 않는다.
   const ok = fitted();
   $('iread').innerHTML = ok ? `${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`\\textcolor{#840025}{i = ${sig(xt)}\\ \\mathrm{cm}}`)}`
     : `<span class="gray">${xt > 0 ? '스크린' : '핀'} 자리 ${tex(`i = ${sig(xt)}\\ \\mathrm{cm}`)} 상에 맞추기 전</span>`;
-  $('rec').disabled = !ok;
   $('wread').innerHTML = Number.isFinite(S.spread) ? `흐림 폭 ${tex(`${sig(S.spread)}\\ \\mathrm{cm}`)}` : '흐림 폭 없음';
 }
 
@@ -162,12 +162,14 @@ dragHub($('scene'), () => S.k.toSvg, {
 });
 for (const id of ['kind', 'p', 'fa', 'block']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!fitted()) return;
-  recs.push({ p: p(), i: xt, key: `${kind()}|${unknown() ? '' : fa()}` });
+// 기록을 켜 두면 0.4 s마다 (p, i)를 찍는다. 직전 점과 렌즈, p, i가 모두 같으면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (fitted() ? '' : '상에 맞추기 전'), take() {
+  const q = { p: p(), i: xt, key: `${kind()}|${unknown() ? '' : fa()}` }, last = recs[recs.length - 1];
+  if (last && last.p === q.p && last.i === q.i && last.key === q.key) return false;
+  recs.push(q);
   if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const id of ['kind', 'p', 'fa']) $(id).value = START[id];
   $('block').checked = false; $('ref').checked = false; xt = START.xt; recs = []; draw();

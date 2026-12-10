@@ -4,16 +4,17 @@
 // q1 = +2.00 μC는 맨 위 식 옆에 적는다. 오른쪽은 입자 1의 자유물체도다. 다른 입자가 주는 힘 F12, F13, F14(주황)를 꼬리가 입자 1에 붙게 그리고
 // 같은 힘을 꼬리에서 머리로 이어 붙인 옅은 화살표의 끝을 알짜힘 F1,net(진한 빨강)이 가리킨다. 방향 각 θ는 +x축에서 반시계로 잰다.
 // 처음 배치는 q2 = +2 μC(−10, 0), q3 = +8 μC(10, 0), q4 = 0이라 두 전하 사이 축 위 x = −10/3 cm에서 F1,net이 0이 된다.
-// "기록"은 지금 입자 1의 자리와 |F1,net|을 판 위 점과 오른쪽 그래프(가로축 입자 1의 x)에 찍는다. 다른 입자 배치와 입자 1의 y가 지금과 같은 기록만
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 지금 입자 1의 자리와 |F1,net|을 판 위 점과 오른쪽 그래프(가로축 입자 1의 x)에 찍는다(이미 찍은 자리와 배치는 건너뛴다). 다른 입자 배치와 입자 1의 y가 지금과 같은 기록만
 // 채운 점이고 나머지는 속 빈 점이다. "식 (21.1.7)"을 켜면 입자 1이 놓인 가로줄 위에서 계산한 |F1,net| 기준선과 그 가장 작은 자리를 겹친다.
 // 읽기 칸은 F1,net과 θ 둘이다(2026-12-09 F12, F13, F14 줄을 뺌, 그 힘은 자유물체도 화살표로 본다).
 // 화살표 길이는 힘에 비례하고 눈금 막대 단위는 1·2·5다(가장 긴 화살표가 칸을 넘거나 아주 짧아질 때만 바꾼다). ↺는 기록을 지우고 처음 배치로 돌린다.
 import { netForce, lineMin } from './coulomblaw.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow, minus } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, numShort, nice125, arrowScale, barValue, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, arrowBoxes, readoutBox, scaleOf, FORCE, CRIMSON, BLUE, INK, SERIF } from './view.js';
 
-const Q1 = 2, XR = 20, YR = 15, DMIN = 2;
+const Q1 = 2, XR = 20, YR = 15, DMIN = 2, MAXREC = 120;
 const START = { q2: 2, q3: 8, q4: 0, pos: [[0, 0], [-10, 0], [10, 0], [-8, -10]] };
 const $ = id => document.getElementById(id);
 const qs = () => [Q1, ...['q2', 'q3', 'q4'].map(id => Number($(id).value))];
@@ -248,11 +249,13 @@ function texts(res = result()) {
 
 for (const id of ['q2', 'q3', 'q4']) $(id).addEventListener('input', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 연속 기록. 입자 1을 끄는 동안 점이 이어지고 가만히 있으면 같은 자리라 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const r = { x: pos[0][0], y: pos[0][1], F: result().mag, key: config() };
-  if (!rec.some(c => c.x === r.x && c.y === r.y && c.key === r.key)) rec.push(r);
-  draw();
-});
+  if (rec.some(c => c.x === r.x && c.y === r.y && c.key === r.key)) return false;
+  rec.push(r); if (rec.length > MAXREC) rec.shift();
+  draw(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const id of ['q2', 'q3', 'q4']) $(id).value = START[id];
   $('ref').checked = false;

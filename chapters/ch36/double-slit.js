@@ -4,12 +4,13 @@
 // 오른쪽 위 띠는 스크린 무늬, 아래는 세기 그래프다. 세기는 닫힌 식이 아니라 두 슬릿 속 점 파원 NS개씩의 위상자를 더해 구한다
 // (35장 이중 슬릿은 두 점 파원, 여기서는 폭이 있는 두 슬릿). 점선은 슬릿 하나만의 무늬를 같은 방법으로 구한 회절 포락선이다.
 // 학생이 띠나 그래프의 밝은 무늬를 누르면 가장 가까운 극대에 표시가 붙고(다시 누르면 지운다) 표시 수를 센다. 마지막에 누른 무늬의
-// 각과 세기를 읽는다. "기록"은 (d/a, 표시 수)를 오른쪽 그래프에 찍고 체크를 켜면 중앙 포락선 안 무늬 수 2⌈d/a⌉ − 1 계단을 겹친다(처음에는 끔).
+// 각과 세기를 읽는다. "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (d/a, 표시 수)를 오른쪽 그래프에 찍고(같은 d/a에는 마지막 표시 수 하나) 체크를 켜면 중앙 포락선 안 무늬 수 2⌈d/a⌉ − 1 계단을 겹친다(처음에는 끔).
 // 한 슬릿을 가리면 진폭이 절반이라 세기는 단일 슬릿 무늬의 1/4이다. d는 a보다 작아지지 않는다. ↺는 설정을 처음으로 돌리고 표시와 기록을 지운다.
 import { slitSources, doubleSources, phasorSum, peaks, brightInEnvelope } from './diffraction.js';
 import { spectral, css, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const START = { d: 19.4, a: 4.05, lam: 550, cover: false }, NS = 24, ROOM = 54, BLUE = '#0072B2', NOW = '#D55E00', INK = '#1a1a1a', MARK = '#CC79A7';
@@ -158,7 +159,6 @@ function texts() {
   $('count').innerHTML = `표시한 밝은 무늬 ${marks.length}개`;
   $('Ival').style.display = last === null ? 'none' : '';
   $('Ival').innerHTML = last === null ? '' : tex(`\\textcolor{#840025}{I/I_m = ${sig(Ideg(last))}}\\ (\\theta = ${sig(last)}{}^\\circ)`);
-  $('rec').disabled = cover() || !marks.length;
 }
 
 function update() {
@@ -173,12 +173,15 @@ $('a').addEventListener('input', () => { if (a() > d()) $('d').value = a(); upda
 $('lam').addEventListener('input', update);
 $('cover').addEventListener('change', update);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const x = d() / a(), y = marks.length;
-  if (recs.some(r => Math.abs(r.x - x) < 1e-9 && r.y === y)) return;
+// 기록을 켜 두면 0.4 s마다 (d/a, 표시 수)를 찍는다. 같은 d/a의 점이 있으면 표시 수가 달라졌을 때만 그 점을 바꾼다
+// (무늬를 하나씩 누르는 동안 1, 2, 3, … 점이 쌓이지 않게).
+autoRecord({ every: 0.4, ready: () => (cover() ? '한 슬릿 가림' : marks.length ? '' : '무늬 표시 전'), take() {
+  const x = d() / a(), y = marks.length, i = recs.findIndex(r => Math.abs(r.x - x) < 1e-9);
+  if (i >= 0 && recs[i].y === y) return false;
+  if (i >= 0) recs.splice(i, 1);
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const key of ['d', 'a', 'lam']) $(key).value = START[key];
   $('cover').checked = START.cover; $('ref').checked = false; recs = []; update(); drawGraph();

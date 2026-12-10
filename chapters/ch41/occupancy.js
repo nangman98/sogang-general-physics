@@ -5,11 +5,13 @@
 // 전자 하나와 빈자리 하나를 무작위로 골라, 에너지가 내려가거나 같으면 늘 옮기고 ΔE만큼 오르면 확률 e^{−ΔE/kT}로만 옮긴다.
 // 오른 에너지는 격자(구리 이온의 떨림)에서 받고 내린 에너지는 격자에 준다. 빈자리로만 옮기므로 한 자리에 전자는 하나다(파울리 배타 원리).
 // 위 그래프의 점은 준위마다 찬 자리 비율을 온도를 바꾼 뒤 1 s부터 시간 평균한 값이고, 식 (41.1.6) 곡선(진한 빨강)을 기준선으로 겹친다.
-// "기록"은 지금 온도의 평균 점을 남기고(다른 온도는 속 빈 회색 점) 아래 그래프에 (T, E_F 위 전자 수 평균)을 찍는다.
+// "기록"은 연속 기록이다. 켜 두면 평균을 1 s 넘게 모은 뒤 1 s마다 지금 온도의 평균 점을 남기고(다른 온도는 속 빈 회색 점)
+// 아래 그래프에 (T, E_F 위 전자 수 평균)을 찍는다. 같은 온도의 점은 새 평균으로 바꾼다.
 // 아래 그래프의 점선은 교재 식으로 기대하는 값 Σ 6·P(E_i) (E_i > E_F)이고 kT에 거의 비례한다. 온도계 손잡이를 끌어도 T가 바뀐다.
 // T의 범위 0–1350 K는 구리가 고체인 온도(녹는점 1358 K)다.
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { occupancy, K_B, ladder, groundState, mcTry, levelCounts, excitedNow, excitedExpected, slotLevel, rng } from './solids.js';
 import { dragger, setSlider, plotFrame, sub, halo, sym, clamp, it, texNum } from './scenery.js';
 
@@ -222,12 +224,14 @@ function step(dt) {
   return true;
 }
 
-clock({ step, reset() { $('T').value = 1000; $('ref').checked = false; fresh(); rec = []; legend(); draw(); } });
+const ck = clock({ step, reset() { $('T').value = 1000; $('ref').checked = false; fresh(); rec = []; legend(); draw(); } });
 $('T').addEventListener('input', () => { restartAvg(); draw(); });
 $('ref').addEventListener('change', () => { legend(); draw(); });
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 1 s마다 지금 온도의 평균을 찍는다. 같은 온도의 점은 새 평균으로 바꾸고, 평균이 그대로면(멈춤) 건너뛴다.
+autoRecord({ clock: ck, every: 1, ready: () => (tAvg < 1 ? '평균을 1 s 넘게 모은 뒤 기록' : ''), take() {
   const r = { T: T(), n: avgN(), occ: avgOcc() };
-  rec = rec.filter(o => o.T !== r.T); rec.push(r);
-  draw();
-});
+  if (rec.some(o => o.T === r.T && o.n === r.n)) return false;
+  rec = rec.filter(o => o.T !== r.T); rec.push(r); if (rec.length > 60) rec.shift();
+  draw(); return true;
+} });
 draw();

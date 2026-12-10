@@ -5,7 +5,7 @@
 // 판 사이에서 본 쪽의 자기장 측정기를 아무 곳으로나 끌면 중심축에서의 거리 r가 정해지고, 측정기를 지나는 반지름 r 원(점선)이 앙페르–맥스웰 고리다.
 // 측정기는 그 고리를 지나는 전기 선속 Φ_E = E·π(min(r, R))²의 한 프레임 동안 변화량에서 B = μ0ε0(ΔΦ_E/Δt)/2πr (32.3.5)를 잰다.
 // 충전을 멈추면 Φ_E가 변하지 않아 0을 가리킨다. 고리 위 여덟 화살표는 잰 B다(대칭이라 고리 위 어디서나 같다).
-// "기록"은 (r, 잰 B)를 오른쪽 그래프에 찍는다. 판 안쪽 B = μ0 i_d r/2πR² (32.3.7), 바깥 B = μ0 i_d/2πr (32.3.8) 곡선은 체크로 켜는 점선 기준선이다(처음에는 꺼 둠).
+// "기록"은 연속 기록이다. 켜 두면 충전하는 동안 0.4 s마다 (r, 잰 B)를 오른쪽 그래프에 찍고 직전 점과 같으면 건너뛴다. 기록을 켜면 충전도 시작한다. 판 안쪽 B = μ0 i_d r/2πR² (32.3.7), 바깥 B = μ0 i_d/2πr (32.3.8) 곡선은 체크로 켜는 점선 기준선이다(처음에는 꺼 둠).
 // i, R이 지금과 같은 점은 채우고 다른 점은 속을 비운다. ↺는 slider를 처음 값으로 돌리고 판의 전하와 기록을 지운다.
 // 측정기 손잡이는 판 가장자리 쪽에서 중심을 향해 눕혀 칸 밖으로 나가지 않게 한다. 잰 값은 읽기 칸의 B 한 곳에만 둔다(고리 점선과 겹치던 측정기 옆 글을 뺐다, 2026-12-09).
 import { inducedB, fluxE, bFromRate, EPS0 } from './matter.js';
@@ -13,6 +13,7 @@ import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, halo, num, numText, clamp, dragger, setSlider, plotFrame, niceUp, it, EFLD, BFLD, CUR, RED } from './scenery.js';
 import { legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const T_END = 10, RMAX = 0.15, START = { i: '2', R: '60', r: '40' };
 const $ = id => document.getElementById(id);
@@ -185,11 +186,15 @@ $('ref').addEventListener('change', () => { buildGraph(); draw(); });
 $('R').addEventListener('input', () => { build(); buildGraph(); draw(); });
 // 측정기를 옮기면 새 고리의 선속 변화율로 다시 잰다
 $('r').addEventListener('input', () => { const p = par(); rate = t > 0 ? (phiE(p.i * t, p.R, p.r) - phiE(p.i * Math.max(0, t - 0.016), p.R, p.r)) / Math.min(t, 0.016) : 0; draw(); });
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 충전하는 동안 0.4 s마다 측정기 값을 찍는다. 직전 점과 r, i, R가 같고 B가 백만분의 1 안에서 같으면 건너뛴다
+// (프레임마다 차분으로 잰 B의 끝자리 흔들림은 같은 값으로 본다. 가만히 있으면 점이 쌓이지 않는다).
+// 기록을 켜면 충전을 시작한다. 10 s 충전이 끝난 뒤에는 ▶ 없이 다시 시작하지 않는다(▶는 처음으로 돌리며 기록을 지운다).
+autoRecord({ every: 0.4, ready: () => (charging() ? '' : t >= T_END ? '충전이 끝남' : '충전하는 동안 기록'),
+  clock: { get running() { return ck.running || t >= T_END; }, start: () => { ck.start(); setTimeout(draw); } }, take() {
   const p = par(), r = { r: p.r * 1e3, B: Bmeas() * 1e6, i: p.i, R: p.R * 1e3 }, last = recs[recs.length - 1];
-  if (last && last.r === r.r && last.B === r.B && last.i === r.i) return;
-  recs.push(r); if (recs.length > 40) recs.shift();
+  if (last && last.r === r.r && last.i === r.i && last.R === r.R && Math.abs(last.B - r.B) <= 1e-6 * Math.abs(r.B)) return false;
+  recs.push(r); if (recs.length > 80) recs.shift();
   if (r.B > G.yr[1]) buildGraph();
-  draw();
-});
+  draw(); return true;
+} });
 draw();

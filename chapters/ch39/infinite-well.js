@@ -4,14 +4,15 @@
 // 왼쪽 광원이 파장 λ인 광자를 쏜다. 광자 에너지 hf = hc/λ (39.1.6)가 전자가 있는 준위에서 위 준위까지의 간격과 1 % 안에서 같으면
 // 흡수되어 전자가 그 준위로 뛰고 그 준위가 사다리에 드러난다. 아니면 우물을 지나 나간다. 들뜬 전자는 잠시 뒤 아래 준위 하나를 골라 내려오며 광자를 낸다.
 // "자동 훑기"를 켜고 재생하면 전자가 바닥 상태에 있을 때마다 λ를 0.9 %씩 줄이며 광자를 쏜다. 그래프 맨 위 띠에 쏜 광자의 hf마다
-// 흡수(진한 빨강)와 통과(회색)를 표시하므로 흡수선이 드러난다. "기록"은 지금 L에서 흡수된 준위마다 (n, E_n = E_1 + hf) 점을 가운데 칸에,
-// 1 → 2 흡수가 있으면 (L, E_2 − E_1) 점을 아래 칸(로그 눈금)에 찍는다. 읽기 칸 둘째 줄은 마지막 흡수 광자의 hf 값을 수로 적어
+// 흡수(진한 빨강)와 통과(회색)를 표시하므로 흡수선이 드러난다. "기록"은 연속 기록이다. 켜 두면 0.5 s마다 지금 L에서 흡수된 준위마다
+// (n, E_n = E_1 + hf) 점을 가운데 칸에, 1 → 2 흡수가 있으면 (L, E_2 − E_1) 점을 아래 칸(로그 눈금)에 찍는다(같은 L, n의 점은 새 값으로 바꾼다). 읽기 칸 둘째 줄은 마지막 흡수 광자의 hf 값을 수로 적어
 // 첫 줄의 지금 광자 hf와 헷갈리지 않게 한다. "식 (39.1.4)"를 켜면 지금 L의 E_n 곡선과 E_2 − E_1 = 3h²/8mL² 곡선을 겹친다.
 // 아래 칸에서 기록 점이 둘 이상이면 마지막 두 점을 잇는 선의 기울기를 적는다(−2).
 // hf 화살표(파랑)는 전자의 준위에서 위로 hf만큼 뻗고 끝을 끌면 λ가 바뀐다. 오른쪽 벽을 끌면 L이 바뀐다(드러난 준위는 다시 숨는다).
 import { wellEnergyEV, photonEV, photonLambda, absorbTo } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow, stepOf, minus } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, dragger, setSlider, plotFrame, it, sb, halo, clamp, sig, wavePath, SERIF } from './scenery.js';
 
 const NMAX = 5, V = 560, HOLD = 0.8, MOVE = 0.35, GAP = 1.0, SGAP = 0.06, SSTEP = 0.004;   // 광자 빠르기(px/s), 머무는 시간, 뛰는 시간, 쏘는 간격(s), 훑기 간격(s)과 log λ 걸음
@@ -217,7 +218,6 @@ function reads() {
     ? `마지막 흡수 ${tex(`\\textcolor{#840025}{E_{${absorbed.m}} = E_1 + ${sig(absorbed.hf)}\\ \\mathrm{eV} = ${sig(E(1) + absorbed.hf)}\\ \\mathrm{eV}}`)}`
     : tex(`\\textcolor{#840025}{E_1 = ${sig(E(1))}\\ \\mathrm{eV}}`);
   $('Lval').innerHTML = tex(`${Lpm()}\\ \\mathrm{pm}`);
-  $('rec').disabled = !absAll.size; $('why').textContent = absAll.size ? '' : '흡수가 일어나면 기록';
   $('lamval').innerHTML = tex(`${sig(lamNm())}\\ \\mathrm{nm}`);
 }
 
@@ -269,16 +269,20 @@ function step(dt) {
 }
 
 function reset() { n = 1; from = 1; move = 1; hold = 0; wait = GAP; last = null; absorbed = null; photons = []; time = 0; pending = false; found = new Set([1]); strip = []; absAll = new Map(); if (S) S.fired = -9; }
-clock({ step, reset() { reset(); rec = []; $('lam').value = 3.3; $('scan').checked = true; $('ref').checked = false; $('L').value = 300; build(); levels(); draw(); } });
+const ck = clock({ step, reset() { reset(); rec = []; $('lam').value = 3.3; $('scan').checked = true; $('ref').checked = false; $('L').value = 300; build(); levels(); draw(); } });
 $('L').addEventListener('input', () => { reset(); build(); draw(); });
 $('lam').addEventListener('input', draw);
 $('ref').addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
-  if (!absAll.size) return;
+// 기록을 켜 두면 0.5 s마다 지금 L에서 흡수된 준위를 모두 찍는다. 같은 L, n의 점은 새 값으로 바꾸고, 값까지 같으면 건너뛴다.
+autoRecord({ clock: ck, every: 0.5, ready: () => (absAll.size ? '' : '흡수가 일어나면 기록'), take() {
+  let added = false;
   for (const [m, h] of absAll) {
     const p = { L: Lpm(), n: m, hf: h, E: E(1) + h };
-    rec = rec.filter(o => !(o.L === p.L && o.n === p.n)); rec.push(p);
+    if (rec.some(o => o.L === p.L && o.n === p.n && o.hf === p.hf)) continue;
+    rec = rec.filter(o => !(o.L === p.L && o.n === p.n)); rec.push(p); added = true;
   }
-  draw();
-});
+  if (rec.length > 120) rec = rec.slice(-120);
+  if (added) draw();
+  return added;
+} });
 reset(); draw();

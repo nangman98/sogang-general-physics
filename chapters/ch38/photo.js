@@ -4,12 +4,13 @@
 // K > eV인 전자만 C에 닿고 나머지는 되돌아온다. 전류는 i = eR(1 − V/V_stop) (R 초당 광자 수)이고 V ≥ V_stop = K_max/e (38.2.1)이면 0이다.
 // 장면의 광자 점과 전자는 보이기 위한 표본이다(초당 광자 10¹⁰개마다 화면에 12개). 전자의 화면 속력은 √K에 비례하고 감속은 V에 비례한다.
 // 오른쪽 위는 V를 바꿀 때마다 전류계로 읽은 (V, i) 점, 아래는 V_stop–f 그래프다. 학생이 V를 올려 전류가 막 0이 된 자리(V_stop에서 0.06 V 안)를
-// 찾아야 K_max = eV_stop을 진한 빨강으로 보이고 "기록"이 켜진다. 기록은 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다.
+// 찾아야 K_max = eV_stop을 진한 빨강으로 보인다. "기록"은 연속 기록이다. 켜 두면 맞춘 동안 0.4 s마다 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다.
 // "식 (38.2.3) 직선"을 켜면 기울기 h/e인 직선 V_stop = (h/e)f − Φ/e를 겹친다(처음에는 꺼 둔다). 금속마다 점을 따로 모은다.
 // ↺는 표적, f, 세기, V, 체크를 처음 값으로 돌리고 점을 모두 지운다.
 import { HEV, C, E, photonEnergy, kmax, vstop, cutoff, current } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, sub, text, plotFrame, texNum, svgNum, qname, lightColor, rgb, cardBox, SERIF } from './scenery.js';
 
 const $ = id => document.getElementById(id);
@@ -34,7 +35,6 @@ function reads() {
   const w = why();
   $('Kval').innerHTML = w ? `${tex('\\textcolor{#8a8a8a}{K_{\\text{max}} = eV_{\\text{stop}}}')} <span style="color:#8a8a8a">저지 전압 찾기 전</span>`
     : tex(`\\textcolor{#840025}{K_{\\text{max}} = eV_{\\text{stop}} = ${texNum(V())}\\ \\mathrm{eV}}`);
-  $('rec').disabled = !!w; $('why').textContent = w;
   $('fval').innerHTML = tex(`${texNum(f())}\\ \\mathrm{Hz}`);
   $('Rval').innerHTML = tex(R() > 0 ? `${texNum(R())}\\ \\mathrm{s^{-1}}` : '0');
   $('Vval').innerHTML = tex(`${texNum(V())}\\ \\mathrm{V}`);
@@ -141,13 +141,13 @@ function graph() {
   }
 }
 
-// 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다. 같은 진동수의 점은 바꿔 넣는다.
+// 학생이 맞춘 V를 그 진동수의 V_stop 점으로 찍는다. 같은 진동수에 같은 V가 이미 있으면 건너뛰고, V가 다르면 바꿔 넣는다.
 function record() {
-  if (why()) return;
-  const arr = pts[$('metal').value], ff = f(), j = arr.findIndex(p => Math.abs(p[0] - ff) < 1e10);
+  const arr = pts[$('metal').value], ff = f(), v = V(), j = arr.findIndex(p => Math.abs(p[0] - ff) < 1e10);
+  if (j >= 0 && arr[j][1] === v) return false;
   if (j >= 0) arr.splice(j, 1);
-  arr.push([ff, V()]);
-  graph();
+  arr.push([ff, v]); if (arr.length > 60) arr.shift();
+  graph(); return true;
 }
 // 전류계 읽기 점. 같은 V는 바꿔 넣는다
 function sample() {
@@ -193,6 +193,6 @@ clock({
 });
 for (const id of ['f', 'R', 'V']) $(id).addEventListener('input', () => { if (id !== 'V') trace = []; sample(); reads(); paint(); });
 $('metal').addEventListener('change', () => { trace = []; sample(); elec = []; reads(); paint(); });
-$('rec').addEventListener('click', record);
+autoRecord({ every: 0.4, ready: why, take: record });
 $('ref').addEventListener('change', graph);
 sample(); reads(); reset();

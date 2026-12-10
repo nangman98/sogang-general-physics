@@ -5,14 +5,15 @@
 // 영역 한 변은 양성자 50.0 cm, 전자 0.300 mm다(전자는 같은 v, B에서 반지름이 1/1830이라 확대해 보인다). 화면 시간은 실제 시간에
 // 비례하고 B = 0.5 T일 때 한 바퀴가 1× 배속에서 3 s다(B를 바꾸면 화면에서도 빨라지거나 느려진다).
 // 초시계(읽기 칸)는 입자가 들어온 뒤의 실제 시간 t와, 입자가 출발점을 다시 지날 때마다 잰 한 바퀴 시간 T를 보인다.
-// 끌 수 있는 자로 궤적의 지름을 잴 수 있다. "기록"은 한 바퀴를 마친 뒤에만 되고, 그 바퀴의 궤적 가로 폭의 절반(잰 r)과 잰 T를
-// (v, r), (v, T) 두 그래프에 찍는다. 기준선은 r = mv/|q|B (28.4.3)와 T = 2πm/|q|B (28.4.4)다. 같은 입자와 B인 점은 채운다.
+// 끌 수 있는 자로 궤적의 지름을 잴 수 있다. "기록"은 연속 기록이다. 켜 두면 한 바퀴를 마친 뒤부터 0.5 s마다 그 바퀴의 궤적 가로 폭의 절반(잰 r)과 잰 T를
+// (v, r), (v, T) 두 그래프에 찍는다(같은 입자, B, v의 점은 새 값으로 바꾼다). 기준선은 r = mv/|q|B (28.4.3)와 T = 2πm/|q|B (28.4.4)다. 같은 입자와 B인 점은 채운다.
 // v, B, 입자를 바꾸면 입자를 다시 들여보낸다. ↺는 기록을 지우고 처음 설정으로 돌린다.
-// (2026-12-09) 반지름이 영역 반 변보다 커서 입자가 한 바퀴를 못 돌고 나가면 기록 단추 옆에 그 이유를 적는다. 기준선은 체크로 켠다(처음에 꺼 둠).
+// (2026-12-09) 반지름이 영역 반 변보다 커서 입자가 한 바퀴를 못 돌고 나가면 기록이 켜져 있는 동안 단추 옆에 그 이유를 적는다. 기준선은 체크로 켠다(처음에 꺼 둠).
 import { PARTICLES, borisStep, circulate } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { scaleOf, particle, BFLD, VEL, INK } from './view.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, numShort, upTo, italic, grip, recPlot, legend, readoutBox, GREEN, MONO } from './lab.js';
 
 const START = { kind: 'p', v: 6, B: 0.5 }, LAP = 3, SIDE = { p: 0.5, e: 3e-4 };
@@ -134,8 +135,6 @@ function fill() {
   $('Tval').innerHTML = `한 바퀴 ${tex(run.T === null ? 'T = \\text{—}' : `T = ${num(run.T)}\\ \\mathrm{s}`)}`;
   $('vv').innerHTML = tex(`${num(v())}\\ \\mathrm{m/s}`);
   $('Bv').innerHTML = tex(`${num(B())}\\ \\mathrm{T}`);
-  $('rec').disabled = run.T === null;
-  $('why').textContent = run.T !== null ? '' : run.left ? '입자가 자기장 영역을 벗어나 한 바퀴를 못 돎' : run.t > 0 ? '한 바퀴를 돌아야 기록됨' : '';
 }
 
 function draw() {
@@ -151,17 +150,20 @@ function draw() {
   for (const e of [S.trail, S.vA.g, S.dot.g, S.rul, S.rg.g]) e.parentNode.appendChild(e);
 }
 
-clock({
+const ck = clock({
   step(dt) { if (v() > 0) advance(dt); draw(); return true; },
   reset() { for (const id in START) $(id).value = START[id]; $('ref').checked = false; recs = []; ruler = [-0.42, -0.52]; launch(); drawRuler(); draw(); },
 });
 for (const id of ['v', 'B']) $(id).addEventListener('input', () => { launch(); draw(); });
 $('kind').addEventListener('change', () => { launch(); drawRuler(); draw(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (run.T === null) return;
-  const c = { kind: kind(), B: B(), v: v(), r: run.r, T: run.T };
-  const j = recs.findIndex(d => d.kind === c.kind && d.B === c.B && d.v === c.v);
-  if (j >= 0) recs[j] = c; else recs.push(c);
-  drawGraph();
-});
+// 기록을 켜 두면 한 바퀴를 마친 뒤 0.5 s마다 점을 찍는다. 같은 입자, B, v의 점은 새 값으로 바꾸고 값까지 같으면 건너뛴다.
+autoRecord({ clock: ck, every: 0.5,
+  ready: () => (run.T !== null ? '' : run.left ? '입자가 자기장 영역을 벗어나 한 바퀴를 못 돎' : '한 바퀴를 도는 중'),
+  take() {
+    const c = { kind: kind(), B: B(), v: v(), r: run.r, T: run.T };
+    const j = recs.findIndex(d => d.kind === c.kind && d.B === c.B && d.v === c.v);
+    if (j >= 0 && recs[j].r === c.r && recs[j].T === c.T) return false;
+    if (j >= 0) recs[j] = c; else { recs.push(c); if (recs.length > 120) recs.shift(); }
+    drawGraph(); return true;
+  } });

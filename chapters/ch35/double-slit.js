@@ -6,14 +6,15 @@
 // r1, r2는 두 슬릿에서 그 점까지의 실제 거리다. 그래서 무늬는 ▶ 뒤 몇 주기에 걸쳐 드러나고 스크린 옆 그래프는 쌓인 세기 I/I0(시간 평균)이다.
 // λ, d, D나 S2 가리기를 바꾸면 노출을 새로 시작한다.
 // 측정: 스크린 왼쪽 cm 자의 두 표시를 끌어 밝은 줄에 맞춘다. 두 표시 사이 길이를 "줄 간격 수" N으로 나눈 값이 잰 간격이다.
-// "기록"은 (λD/d, 잰 간격)을 오른쪽 그래프에 찍고 체크를 켜면 기울기 1 직선을 겹친다(처음에는 끔). 점 P는 스크린을 위아래로 끌어 옮기고 슬릿 옆에 P로 가는 두 광선과
-// 경로차 ΔL = d sin θ (35.2.1)를 그린다. 두 표시가 밝은 줄에 맞지 않으면 잰 간격을 회색 "맞추기 전"으로 두고 기록을 막는다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (λD/d, 잰 간격)을 오른쪽 그래프에 찍고 체크를 켜면 기울기 1 직선을 겹친다(처음에는 끔). 점 P는 스크린을 위아래로 끌어 옮기고 슬릿 옆에 P로 가는 두 광선과
+// 경로차 ΔL = d sin θ (35.2.1)를 그린다. 두 표시가 밝은 줄에 맞지 않으면 잰 간격을 회색 "맞추기 전"으로 두고 찍지 않는다.
 // ↺는 시간, 노출, 설정을 처음으로 돌리고 기록을 지운다.
 import { pathDiff, slitPaths, C } from './light.js';
 import { spectral, rgb255, raster, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
 import { panel, legend, dot, it, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const lam = () => +$('lam').value / 1000, d = () => +$('d').value, D = () => +$('D').value, yP = () => +$('y').value, cover = () => $('cover').checked, NC = () => +$('N').value;
@@ -211,7 +212,6 @@ function texts() {
   $('mval').innerHTML = tex(`\\textcolor{#840025}{d\\sin\\theta/\\lambda = ${sig(r)}}`);
   const ok = fitted();
   $('lval').innerHTML = ok ? `자 ${tex(`\\ell/N = ${sig(measured())}\\ \\mathrm{cm}`)}` : `<span class="gray">자 ${tex(`\\ell/N = ${sig(measured())}\\ \\mathrm{cm}`)} 밝은 줄에 맞추기 전</span>`;
-  $('rec').disabled = !ok;
 }
 
 function update() {
@@ -254,9 +254,11 @@ clock({
 for (const id of ['lam', 'd', 'D', 'y']) $(id).addEventListener('input', update);
 for (const id of ['cover', 'N']) $(id).addEventListener('change', update);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!fitted()) return;
-  recs.push({ x: lDd(), y: measured() });
+// 기록을 켜 두면 0.4 s마다 (λD/d, 잰 간격)을 찍는다. 직전 점과 두 값이 같으면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (cover() ? 'S₂ 가림' : fitted() ? '' : '밝은 줄에 맞추기 전'), take() {
+  const r = { x: lDd(), y: measured() }, last = recs[recs.length - 1];
+  if (last && last.x === r.x && last.y === r.y) return false;
+  recs.push(r);
   if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });

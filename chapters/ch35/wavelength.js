@@ -5,14 +5,15 @@
 // (렌즈부터 P까지 두 길은 길이가 같다). P의 빛 크기와 밝기는 두 빛의 위상차로 한 주기 동안 (E1 + E2)²의 평균을 구해 정한다.
 // 측정 1: 위 빛 아래 자의 두 표시를 끌어 마루에 맞춘다. 두 표시 사이 길이를 "마루 간격 수" N으로 나눈 값이 잰 파장이다.
 // 두 표시가 모두 막대 안이면 그 파장은 굴절률 n에서, 모두 막대 밖이면 진공(n = 1)에서 잰 것이다.
-// 잰 파장이 그 자리 파장에서 자 표시 반 칸 넘게 벗어나 있으면(두 표시 사이 길이로 40 nm) 회색 "맞추기 전"으로 두고 기록을 막는다.
-// "기록"은 (n, 잰 파장)을 그래프에 찍고 체크를 켜면 식 λ/n (35.1.6) 곡선을 겹친다(처음에는 끔). P 밝기 그래프는 2026-12-09에 뺐다.
+// 잰 파장이 그 자리 파장에서 자 표시 반 칸 넘게 벗어나 있으면(두 표시 사이 길이로 40 nm) 회색 "맞추기 전"으로 두고 찍지 않는다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (n, 잰 파장)을 그래프에 찍고 체크를 켜면 식 λ/n (35.1.6) 곡선을 겹친다(처음에는 끔). P 밝기 그래프는 2026-12-09에 뺐다.
 // 시간은 fs 단위이고 빛은 c = 0.3 µm/fs로 간다(1× 배속에서 화면 1 s가 1 fs). ↺는 시간과 설정을 처음으로 돌리고 기록을 지운다.
 import { mediumWavelength, meetBrightness, C } from './light.js';
 import { spectral, css, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
 import { panel, legend, dot, it, sb, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const lam = () => +$('lam').value / 1000, n = () => +$('n').value, L = () => +$('L').value, NC = () => +$('N').value;   // λ, L은 µm
@@ -153,7 +154,6 @@ function texts() {
   $('lnval').innerHTML = m.ok ? `자 ${tex(`\\textcolor{#840025}{\\ell/N = ${v}\\ \\mathrm{nm}}`)} ${where}`
     : `<span class="gray">자 ${tex(`\\ell/N = ${v}\\ \\mathrm{nm}`)} ${where}</span>`;
   $('Pval').innerHTML = m.ok ? tex(`\\lambda/(\\ell/N) = ${sig(lam() / m.l)}`) : '<span class="gray">표시를 마루에 맞추기 전</span>';
-  $('rec').disabled = !m.ok;
 }
 
 function update() { if (!S) return; slab(); draw(); drawGraphs(); }
@@ -190,11 +190,12 @@ clock({ step(dt) { t += dt; draw(); return true; }, reset() {
 for (const id of ['lam', 'n', 'L']) $(id).addEventListener('input', update);
 $('N').addEventListener('change', update);
 $('ref').addEventListener('change', drawGraphs);
-$('rec').addEventListener('click', () => {
-  const m = measured(), l = lam();
-  if (!m.ok) return;
+// 기록을 켜 두면 0.4 s마다 (n, 잰 파장)을 찍는다. 직전 점과 λ, n, 잰 파장이 같으면 건너뛰고 앞의 같은 점은 지운다.
+autoRecord({ every: 0.4, ready: () => (measured().ok ? '' : '마루에 맞추기 전'), take() {
+  const m = measured(), l = lam(), last = recs[recs.length - 1];
+  if (last && last.lam === l && last.n === m.n && Math.abs(last.ln - m.l * 1000) < 1e-6) return false;
   recs = recs.filter(r => !(r.lam === l && r.n === m.n && Math.abs(r.ln - m.l * 1000) < 1e-6));
   recs.push({ n: m.n, ln: m.l * 1000, lam: l });
   if (recs.length > 40) recs.shift();
-  drawGraphs();
-});
+  drawGraphs(); return true;
+} });

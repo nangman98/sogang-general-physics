@@ -5,13 +5,14 @@
 // 화면 1초는 실제 1.00×10⁻¹³ s다. 그림의 열운동 빠르기와 떠밀림 빠르기는 보이도록 정한 값이고(실제 비율은 10¹⁰배쯤 다르다),
 // 잰 값은 모형의 충돌 기록에서 낸다. 평균 자유 시간은 (전자 수 × 시간)/(충돌 수), 유동 속력은 충돌 뒤 전기장이 더해 준 속도
 // a·(마지막 충돌 뒤 시간)의 평균이다. 읽기 칸은 잰 τ, 잰 v_d, 잰 τ로 구한 ρ = m/(e²nτ)다. 전류계는 i = neAv_d (26.2.4)를 보인다.
-// (2026-12-09) 충돌을 3000번 넘게 센 뒤에만 "기록"이 켜진다. 처음 나이(마지막 충돌 뒤 시간)는 평형 분포에서 뽑는다.
-// "기록"은 (V, i, 1/τ)를 i–V 그래프에 찍는다. 충돌 빈도가 지금과 같은 점은 채우고 기준선(체크로 켬, 처음에 꺼 둠)은 지금 충돌 빈도의 i = (ne²τA/mL)V다.
+// (2026-12-09) 충돌을 3000번 넘게 센 뒤에만 기록이 점을 찍는다. 처음 나이(마지막 충돌 뒤 시간)는 평형 분포에서 뽑는다.
+// "기록"은 연속 기록이다. 켜 두면 0.5 s마다 (V, i, 1/τ)를 i–V 그래프에 찍는다. 같은 V, 1/τ의 점은 새로 잰 값으로 바꾼다. 충돌 빈도가 지금과 같은 점은 채우고 기준선(체크로 켬, 처음에 꺼 둠)은 지금 충돌 빈도의 i = (ne²τA/mL)V다.
 // 충돌 빈도를 바꿔 기록하면 기울기(1/R)가 τ에 비례해 바뀐다. 설정을 바꾸면 측정을 처음부터 다시 한다. ↺는 기록도 지운다.
 import { N_CU, E_CHARGE, M_E, rhoFree, currentDensity, current, drudeGas, stepDrude, resetDrude, tauMeasured, driftMeasured, mulberry, sig, sigText } from './current.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { recPanel, legendRow, slopeThroughOrigin, upTo, it, BLUE } from './recplot.js';
 
 const LEN = 1, AREA = 1e-6, V_MAX = 0.1, TS = 1e-13, NV = 40, TAU_REF = 1 / 4e13;   // m, m², V, 실제 s / 화면 s, 그림 전자 수
@@ -111,8 +112,6 @@ function texts() {
   $('rhoval').innerHTML = tex(m ? `\\textcolor{#840025}{\\rho = ${sig(m.rho)}\\ \\Omega{\\cdot}\\mathrm{m}}` : '\\textcolor{#840025}{\\rho = \\text{—}}');
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
   $('rateval').innerHTML = tex(`${sig(Number($('rate').value) * 1e13)}\\ \\mathrm{s^{-1}}`);
-  $('rec').disabled = !ready();
-  $('why').textContent = ready() ? '' : gas.T > 0 ? '더 오래 재야 기록됨' : '';
 }
 
 // i–V 그래프
@@ -147,7 +146,7 @@ function drawGraph() {
   if (a !== null) G.slope.textContent = `기록 점 기울기 ${sigText(a)} A/V`;
 }
 
-clock({
+const ck = clock({
   step(dt) { if (!S) return true; advance(dt); draw(); return true; },
   reset() {
     for (const key in START) $(key).value = START[key];
@@ -162,13 +161,13 @@ $('rate').addEventListener('input', () => {   // 지수 분포는 기억이 없�
   resetDrude(gas); draw();
 });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.5 s마다 점을 찍는다. 같은 V, 1/τ의 점은 더 오래 잰 값으로 바꾸므로 가만히 있으면 점 수가 늘지 않는다.
+autoRecord({ clock: ck, every: 0.5, ready: () => (ready() && meas() ? '' : '충돌을 더 세는 중'), take() {
   const m = meas();
-  if (!ready() || !m) return;
   recs = recs.filter(r => !(r.V === V() && r.rate === Number($('rate').value)));
-  recs.push({ V: V(), i: m.i, rate: Number($('rate').value) });
+  recs.push({ V: V(), i: m.i, rate: Number($('rate').value) }); if (recs.length > 120) recs.shift();
   drawGraph();
-});
+} });
 texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

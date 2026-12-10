@@ -3,13 +3,14 @@
 // 지나간 전자는 처음 에너지 E 그대로 같은 높이로 간다. 위 칸은 퍼텐셜 에너지 그림, 아래 칸은 같은 x축의 확률 밀도 |ψ|²다.
 // |ψ|²는 들어오는 파동의 진폭을 1로 둔 사각 장벽의 정상 상태 해(quantum.js barrier)로 그리고 세로축은 장벽 앞의 가장 큰 값에 맞춘다.
 // 학생이 알아내는 것 하나 "투과 확률은 장벽 두께가 늘면 지수 함수로 줄어 로그 눈금에서 직선이 된다."
-// 재생(쏘기)하면 1배속에서 초당 4개를 쏜다. 센 비율 k/N이 투과 계수의 측정값이다. 지나간 전자가 5개를 넘으면 진한 빨강으로 보이고
-// "기록"이 켜져 (L, k/N) 점을 오른쪽 로그 그래프에 남긴다. 그 전에는 회색으로 두고 기록을 막는다.
+// 재생(쏘기)하면 1배속에서 초당 4개를 쏜다. 센 비율 k/N이 투과 계수의 측정값이다. 지나간 전자가 5개를 넘으면 진한 빨강으로 보인다. 그 전에는 회색이다.
+// "기록"은 연속 기록이다. 켜 두면 1 s마다 (L, k/N) 점을 오른쪽 로그 그래프에 남긴다. 같은 L의 점은 더 센 값으로 바꾼다.
 // "식 (38.9.1) 직선"을 켜면(처음에는 꺼 둔다) 지금 U_b, E에서의 직선 e^{−2bL}과 b 값을 겹친다. 무엇을 바꾸든 개수를 처음으로 돌리고,
 // U_b나 E를 바꾸면 직선이 달라지므로 기록도 지운다. E는 U_b − 0.1 eV를 넘지 않게 맞춘다. ↺는 설정과 기록을 처음으로 돌린다.
 import { bOf, transmission, barrier } from './quantum.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, sub, text, plotFrame, texNum, svgNum, qname, cardBox } from './scenery.js';
 
 const X0 = -1.2e-9, X1 = 2.6e-9, V = 1.4e-9, GAP = 0.25, UMAX = 11.5, KMIN = 5;   // 보이는 x(m), 화면 속력(m/s, 1배속), 쏘는 간격(s), 에너지 축 끝(eV)
@@ -22,7 +23,6 @@ function reads() {
   const ok = passed > KMIN, T = `T = k/N = ${shot ? texNum(passed / shot) : '0'}`;
   $('cnt').innerHTML = `통과 ${tex(`k = ${passed}`)}, 쏜 전자 ${tex(`N = ${shot}`)}`;
   $('Tval').innerHTML = ok ? tex(`\\textcolor{#840025}{${T}}`) : `${tex(`\\textcolor{#8a8a8a}{${T}}`)} <span style="color:#8a8a8a">세는 중</span>`;
-  $('rec').disabled = !ok; $('why').textContent = ok ? '' : `지나간 전자가 ${KMIN}개를 넘으면 기록`;
   $('Lv').innerHTML = tex(`${texNum(L() * 1e9)}\\ \\mathrm{nm}`);
   $('Uv').innerHTML = tex(`${texNum(Ub())}\\ \\mathrm{eV}`);
   $('Ev').innerHTML = tex(`${texNum(En())}\\ \\mathrm{eV}`);
@@ -128,7 +128,7 @@ function graph() {
 }
 
 function zero() { el2 = []; shot = 0; passed = 0; acc = GAP; reads(); draw(); graph(); }
-clock({
+const ck = clock({
   step(dt) {
     acc += dt;
     while (acc >= GAP) { acc -= GAP; el2.push({ x: X0, v: V, fate: null }); }
@@ -152,10 +152,11 @@ clock({
 function clampE() { const m = +(Ub() - 0.1).toFixed(1); if (En() > m) $('E').value = m; }
 for (const id of ['L', 'Ub', 'E']) $(id).addEventListener('input', () => { clampE(); if (id !== 'L') recs = []; zero(); build(); });
 $('ref').addEventListener('change', graph);
-$('rec').addEventListener('click', () => {
-  if (passed <= KMIN) return;
-  const x = L() * 1e9, j = recs.findIndex(r => Math.abs(r[0] - x) < 1e-9);
+// 기록을 켜 두면 1 s마다 지금 센 비율을 찍는다. 같은 L의 점은 새로 센 값으로 바꾸고, 그사이 개수가 그대로면 건너뛴다.
+autoRecord({ clock: ck, every: 1, ready: () => (passed > KMIN ? '' : `지나간 전자가 ${KMIN}개를 넘으면 기록`), take() {
+  const x = L() * 1e9, y = passed / shot, j = recs.findIndex(r => Math.abs(r[0] - x) < 1e-9);
+  if (j >= 0 && recs[j][1] === y) return false;
   if (j >= 0) recs.splice(j, 1);
-  recs.push([x, passed / shot]); graph();
-});
+  recs.push([x, y]); if (recs.length > 60) recs.shift(); graph(); return true;
+} });
 zero();

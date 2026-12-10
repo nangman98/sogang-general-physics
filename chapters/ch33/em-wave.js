@@ -5,13 +5,14 @@
 // 전기장은 E = E_m sin(kx − ωt) (33.1.1), 자기장은 같은 위상의 B = E/c (33.1.5)가 된다. 도중에 f를 바꾸면 새 파장이 안테나에서부터 퍼진다.
 // 측정 1: 수신기 P1, P2를 x축 위로 끌어 놓으면 둘이 잰 E–t가 오른쪽 위 그래프에 기록되고 장이 처음 도착한 시각(|E|가 E_m의 5%를 넘는 때)을
 // 찍는다. 읽기 칸은 두 수신기 사이 거리 x2 − x1, 도착 시각 차 t2 − t1, 그 비를 보인다. 이미 장이 와 있는 곳으로 옮기면 도착 시각은 ↺ 뒤에 다시 잰다.
-// 측정 2: x축 아래 자의 두 표시를 끌어 이웃한 마루에 맞추면 그 사이 길이 ℓ가 나온다. "기록"은 (f, ℓ)를 오른쪽 아래 그래프에 찍고
-// 교재 식 λ = c/f 곡선을 겹친다(체크, 처음에는 끔). ℓ가 파장에서 0.1 m 넘게 벗어나 있으면 ℓ를 회색으로 두고 기록을 막는다.
+// 측정 2: x축 아래 자의 두 표시를 끌어 이웃한 마루에 맞추면 그 사이 길이 ℓ가 나온다. "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (f, ℓ)를
+// 오른쪽 아래 그래프에 찍고 교재 식 λ = c/f 곡선을 겹친다(체크, 처음에는 끔). ℓ가 파장에서 0.1 m 넘게 벗어나 있으면 ℓ를 회색으로 두고 찍지 않는다.
 // ↺는 안테나를 멈추고(t = 0) 설정을 처음 값으로 돌리고 기록을 지운다. 시간은 1× 배속에서 화면 1 s가 10 ns다.
 import { C, antenna, retune, fieldAt, emitted, crossing, sig } from './em.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { panel, legend, dot, it, sb, INK, SERIF } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const XMAX = 12, NS = 48, NSPEED = 10, WIN = 50, THR = 0.05, MAXREC = 30;   // m, 화살표 수, ns/화면 s, 그래프 창(ns), 도착 문턱
 const EC = '#009E73', BC = '#CC79A7', PC = ['#0072B2', '#D55E00'];
@@ -227,12 +228,11 @@ function draw() {
   const mid = (xm[0] + xm[1]) / 2, tw = 70 * q;
   k.set(S.ltxt, { x: Math.max(tw / 2 + 4, Math.min(S.w - tw / 2 - 4, mid)), y: ya + 20 * q });
   // 두 표시가 이웃한 마루 사이(파장)에 0.1 m(자 작은 눈금) 안으로 맞고 장이 먼 표시까지 와 있을 때만 맞춘 것으로 본다.
-  // 맞추기 전에는 ℓ를 회색으로 두고 기록을 막는다.
+  // 맞추기 전에는 ℓ를 회색으로 두고 기록하지 않는다.
   const ok = fitted();
   S.ltxt.setAttribute('fill', ok ? '#840025' : '#8a8a8a');
   S.ltxt.innerHTML = `<tspan font-style="italic" font-family="${SERIF}">ℓ</tspan> = ${txt(l)} m${ok ? '' : ' 마루에 맞추기 전'}`;
   k.set(S.ltxt, { x: Math.max(S.ltxt.getBBox().width / 2 + 4, Math.min(S.w - S.ltxt.getBBox().width / 2 - 4, mid)) });
-  $('rec').disabled = !ok;
   readout();
   drawGraphs();
 }
@@ -251,7 +251,7 @@ function readout() {
   if (!(both && Math.abs(b.tA - a.tA) > 1e-6)) $('cval').insertAdjacentHTML('beforeend', ' —');
 }
 
-clock({
+const ck = clock({
   step(dt) {
     const t0 = t; t += dt * NSPEED;
     for (const p of probes) {
@@ -270,12 +270,13 @@ clock({
 $('f').addEventListener('input', () => { retune(ant, t * 1e-9, fMHz() * 1e6); draw(); });
 $('bf').addEventListener('change', draw);
 $('ref').addEventListener('change', drawGraphs);
-$('rec').addEventListener('click', () => {
-  const l = Math.abs(marks[1] - marks[0]);
-  if (!fitted()) return;
-  recs.push({ f: fMHz(), l });
+// 기록을 켜 두면 0.4 s마다 (f, ℓ)를 찍는다. 직전 점과 f, ℓ가 같으면 건너뛰어 가만히 있으면 점이 쌓이지 않는다.
+autoRecord({ clock: ck, every: 0.4, ready: () => (fitted() ? '' : '마루에 맞추기 전'), take() {
+  const l = Math.abs(marks[1] - marks[0]), f = fMHz(), last = recs[recs.length - 1];
+  if (last && last.f === f && last.l === l) return false;
+  recs.push({ f, l });
   if (recs.length > MAXREC) recs.shift();
-  drawGraphs();
-});
+  drawGraphs(); return true;
+} });
 newRun();
 draw();

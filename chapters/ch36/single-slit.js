@@ -3,12 +3,13 @@
 // 장면 왼쪽은 위에서 본 폭 a인 슬릿이다. 빛 그림(캔버스)은 슬릿 안 점 파원들의 원형 파동을 더한 한 순간의 전기장이고 밝기는 E²에 비례한다.
 // 오른쪽 먼 스크린 C 위 빛 검출기 P를 끌어(또는 slider) 각 θ를 바꾼다. 검출기 옆 세기 그래프와 검출기 값은 닫힌 식이 아니라
 // 슬릿 속 점 파원 NS개의 위상자를 하나씩 더한 합으로 구한다(교재 36.2의 위상자 방법). 오른쪽 위 그래프는 그 위상자 사슬과 합 E_θ이고
-// 사슬이 한 바퀴 닫히면 합이 0이라 어둡다. "기록"은 지금 (λ/a, sin θ)를 아래 그래프에 찍고 체크를 켜면 식 (36.1.3)의 m = 1, 2, 3 직선을 겹친다
-// (처음에는 끔). 검출기가 어두운 곳에서 벗어나 있으면 a sin θ를 회색으로 두고 기록을 막는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
+// 사슬이 한 바퀴 닫히면 합이 0이라 어둡다. "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (λ/a, sin θ)를 아래 그래프에 찍고 체크를 켜면 식 (36.1.3)의 m = 1, 2, 3 직선을 겹친다
+// (처음에는 끔). 검출기가 어두운 곳에서 벗어나 있으면 a sin θ를 회색으로 두고 찍지 않는다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { slitSources, phasorSum, phasorChain } from './diffraction.js';
 import { spectral, rgb255, raster, sym, draggable, sig, plotPanel, legend, it } from './scenery.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const START = { a: 2, lam: 550, th: 10 }, NS = 60, CF = 0.3, A_MAX = 10, EF = '#009E73', BLUE = '#0072B2', NOW = '#D55E00', INK = '#1a1a1a';
@@ -205,9 +206,8 @@ function texts() {
   $('Iread').innerHTML = tex(`I/I_m = ${I < 1e-7 ? '0' : sig(I)}`);
   $('rread').innerHTML = dark() ? tex(`\\textcolor{#840025}{a\\sin\\theta = ${sig(r)}\\,\\lambda}`)
     : `<span class="gray">${tex(`a\\sin\\theta = ${sig(r)}\\,\\lambda`)} 어두운 곳 밖</span>`;
-  $('rec').disabled = !dark();
 }
-// 검출기가 어두운 곳(a sin θ = mλ, m ≥ 1)에서 a sin θ/λ로 0.03 안이면 맞춘 것으로 본다. 그 밖에서는 기록을 막는다.
+// 검출기가 어두운 곳(a sin θ = mλ, m ≥ 1)에서 a sin θ/λ로 0.03 안이면 맞춘 것으로 본다. 그 밖에서는 찍지 않는다.
 function dark() {
   const r = Math.abs(a() * Math.sin(thP()) / lam()), m = Math.round(r);
   return m >= 1 && Math.abs(r - m) <= 0.03 && lam() / a() <= 1.02;
@@ -224,9 +224,10 @@ clock({ step(dt) { t += dt; draw(); return true; }, reset() {
 } });
 $('ref').addEventListener('change', drawGraphs);
 for (const id of ['a', 'lam', 'th']) $(id).addEventListener('input', update);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 (λ/a, sin θ)를 찍는다. 같은 점이 이미 있으면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (dark() ? '' : '어두운 곳 밖'), take() {
   const x = lam() / a(), y = Math.abs(Math.sin(thP()));
-  if (!dark() || recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return;
+  if (recs.some(r => Math.abs(r.x - x) < 1e-9 && Math.abs(r.y - y) < 1e-9)) return false;
   recs.push({ x, y }); if (recs.length > 40) recs.shift();
-  drawGraphs();
-});
+  drawGraphs(); return true;
+} });

@@ -11,7 +11,9 @@
 .bar { gap: 6px 12px; }
 #Nval { display: inline-block; min-width: 46px; }
 #thval { display: inline-block; min-width: 76px; }
-.bar button#rec { width: auto; border-radius: 18px; padding: 0 16px; background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
+.bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #777777; font-size: 14px; }
+.bar .why:empty { display: none; }
 .bar button#rec:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 640px; } }
 </style>
@@ -26,7 +28,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="위에서 본 격자 분광기. 왼쪽 시준기에서 온 빛이 가운데 격자를 지나 차수마다 다른 각으로 갈라지고, 각도 눈금판 둘레를 도는 망원경을 끌어 선을 찾는다" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="r1"></div><div class="read" id="r2"></div><div class="read" id="r3"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="src">광원 <select id="src"><option value="Hg">수은 노랑 두 선</option><option value="Na" selected>나트륨 두 선</option><option value="HD">수소·중수소 붉은 선</option></select></label>
 <label for="d">격자 <select id="d"><option value="3333.3">300 줄/mm</option><option value="1666.7" selected>600 줄/mm</option><option value="833.33">1200 줄/mm</option></select></label>
 <label for="N">슬릿 수 <span data-tex="N"></span> <input type="range" id="N" min="0" max="20" step="1" value="6"> <span class="read" id="Nval"></span></label>

@@ -6,18 +6,19 @@
 // 축전기 위 판의 + 표시(주황 채움)와 아래 판의 − 표시(하늘색 채움) 개수는 q/(C × 24 V)에 비례한다(가장 많을 때 12개).
 // 전하 운반자(노란 점)는 전류가 흐르는 고리에서 전류 방향으로 움직이고 속력은 R 양끝 전위차 |i|R에 비례한다(1 V에 초당 12 px).
 // 오른쪽 위는 q-t 그래프다. 시간축 끝은 4RC 이상인 가장 작은 1·2·5 값이고 1× 배속에서 화면 10 s에 지나간다. τ 점선은 긋지 않는다.
-// 그래프를 누르거나 끌면 검정 커서가 그 시각으로 가고 커서 시각의 q/Cℰ (%)를 적는다. 학생이 커서를 63 %에 맞추고 "기록"을 누르면
-// 오른쪽 아래 로그 그래프에 (RC, 커서 시각)을 찍는다. 기준선은 τ = RC (27.4.7) 직선이다. 점이 둘 이상이면 잰 τ/RC의 평균을 적는다.
+// 그래프를 누르거나 끌면 검정 커서가 그 시각으로 가고 커서 시각의 q/Cℰ (%)를 적는다. "기록"은 연속 기록이다. 켜 두고 커서를 63 %에 맞추면
+// 0.3 s마다 오른쪽 아래 로그 그래프에 (RC, 커서 시각)을 찍는다(같은 RC의 점은 새 값으로 바꾼다). 기준선은 τ = RC (27.4.7) 직선이다. 점이 둘 이상이면 잰 τ/RC의 평균을 적는다.
 // R은 10 Ω–1 MΩ, C는 1 nF–1 mF이고 slider는 로그 눈금이다. ℰ, R, C를 바꾸면 충전을 처음부터 다시 시작한다(기록은 남는다).
 // ↺는 ℰ, R, C, 스위치를 처음 값으로 돌리고 기록을 지운다.
 // 읽기 칸은 q(빨간 식), 커서 시각, 커서 시각의 q/Cℰ다(2026-12-09 i를 뺌, 전류는 장면 화살표로 본다).
 // 커서는 처음에 시간축 가운데(대개 63 %가 아닌 곳)에 있다. 커서 시각의 q/Cℰ가 63.2 % ± 1.5 %p 안에 있고 그 시각까지 스위치를 a에서
-// 옮기지 않았을 때만 "기록"이 켜진다. 그 밖에는 단추를 흐리게 하고 이유를 짧게 적는다. 기준선 τ = RC는 체크로 켠다(처음에 꺼 둠).
+// 옮기지 않았을 때만 점을 찍는다. 그 밖에는 기록이 켜져 있는 동안 이유를 짧게 적는다. 기준선 τ = RC는 체크로 켠다(처음에 꺼 둠).
 import { rcAdvance, rcCurrent, tau, sigTex, sigTxt } from './circuit.js';
 import { COLOR, tex as tex0 } from '../../core/simkit.js';
 const tex = s => tex0(s).replace(/<mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">M<\/mi><mi mathvariant="normal">U<\/mi>/g, '<mi mathvariant="normal">μ</mi>').replaceAll('ZZMU', 'μ');   // 단위 앞붙이 μ를 세워 쓴다(KaTeX \\mu는 기울어짐)
 import { stage, clock, bigArrow, nice, stepOf, minus } from '../../core/simshell.js';
 import { paints, scaleOf, sym, txt, wire, joint, battery, resistor, carriers, halo, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, italic, recPlot, legend, GREEN, BLACK } from './lab.js';
 
 const $ = id => document.getElementById(id);
@@ -169,8 +170,6 @@ function fill() {
   const tc = cur * tEnd, qc = qAt(tc);
   $('ival').innerHTML = `커서 ${tex(`t = ${siTex(tc, '\\mathrm{s}')}`)}`;
   $('tauval').innerHTML = `커서 ${qc === null ? tex('q/C\\mathscr{E} = \\text{—}') : tex(`q/C\\mathscr{E} = ${num(100 * qc / (C() * E()))}\\ \\%`)}`;
-  const why = aimed();
-  $('rec').disabled = !!why; $('why').textContent = why;
   $('tval').innerHTML = tex(`t = ${siTex(t, '\\mathrm{s}')}`);
   $('Eval').innerHTML = tex(`${sigTex(E())}\\ \\mathrm{V}`);
   $('Rval').innerHTML = tex(siTex(R(), '\\Omega'));
@@ -247,12 +246,13 @@ const ck = clock({
 $('sw').addEventListener('change', () => { if (swAt === Infinity) swAt = t; hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
 for (const id of ['E', 'R', 'C']) $(id).addEventListener('input', () => { restart(); if (!ck.running) ck.start(); });
 $('ref').addEventListener('change', draw);
-// 기록. 지금 RC와 커서 시각(학생이 잰 τ)을 찍는다. 같은 RC를 다시 누르면 앞의 값을 바꾼다.
-$('rec').addEventListener('click', () => {
+// 연속 기록. 켜 두면 0.3 s마다 지금 RC와 커서 시각(학생이 잰 τ)을 찍는다. 같은 RC의 점은 앞의 값을 바꾸고, 값도 같으면 건너뛴다.
+// 켤 때 충전이 멈춰 있으면 재생한다. 충전이 끝난 뒤면 재생하지 않는다(재생 단추는 끝난 충전을 처음으로 돌리며 기록을 지운다).
+autoRecord({ every: 0.3, ready: aimed, clock: { get running() { return ck.running || t >= tEnd; }, start: () => ck.start() }, take() {
   const c = { RC: tau(R(), C()), tau: cur * tEnd };
-  if (!(c.tau > 0) || aimed()) return;
   const j = recs.findIndex(d => Math.abs(d.RC / c.RC - 1) < 1e-9);
-  if (j >= 0) recs[j] = c; else recs.push(c);
-  draw();
-});
+  if (j >= 0 && recs[j].tau === c.tau) return false;
+  if (j >= 0) recs[j] = c; else { recs.push(c); if (recs.length > 60) recs.shift(); }
+  draw(); return true;
+} });
 restart();

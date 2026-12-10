@@ -3,13 +3,14 @@
 // 학생이 알아내는 것: 판을 지나는 선속은 판을 뚫는 전기력선의 수에 비례하고 그 수는 A cos θ를 따른다.
 // 전기력선 한 가닥이 10 N·m²/C를 나르도록 E에 수직인 평면에서 선 밀도를 E/10 (가닥/m²)로 둔다(gausslaw.js fieldLines, 칸마다 한 가닥, 칸 안 자리는 고정된 흔들림).
 // 평평한 면: 한 변 √A인 정사각형 판이 세로축(y) 둘레로 돌아 넓이 벡터 A가 E와 각 θ를 이룬다. 판을 뚫는 선은 뚫는 자리에 점을 찍고
-//   읽기 칸에 그 수 N을 센다(넓이 벡터 쪽으로 지나면 +). "기록"은 (θ, N)을 그래프에 찍는다. E와 A가 지금과 같은 기록만 채운 점이다.
+//   읽기 칸에 그 수 N을 센다(넓이 벡터 쪽으로 지나면 +). "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (θ, N)을 그래프에 찍고 같은 설정의 점은 다시 찍지 않는다. E와 A가 지금과 같은 기록만 채운 점이다.
 //   "식 (23.1.3)"을 켜면 Φ/(10 N·m²/C) = (E cos θ)A/10 곡선을 겹친다. 넓이 벡터 끝을 끌어 θ를 바꾼다.
 // 닫힌 원통 모드는 뺐다(2026-12-09, 닫힌 면의 알짜 선속은 가우스 법칙 쪽에서 다룬다).
 import { tex, fmt } from '../../core/simkit.js';
 import { stage, bigArrow, nice, stepOf, minus, qty } from '../../core/simshell.js';
 import { plateFlux, fieldLines, pierces, countPierce, PER_LINE } from './gausslaw.js';
 import { C, num, paints, sym, draggable, poly } from './scene.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), A = () => Number($('A').value), th = () => Number($('th').value);
@@ -194,11 +195,13 @@ function drawGraph() {
 
 for (const id of ['E', 'A', 'th']) $(id).addEventListener('input', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 이미 찍은 설정이면 건너뛴다.
+autoRecord({ every: 0.4, take() {
   const r = { th: th(), N: countPierce(E(), A(), th(), YM), E: E(), A: A() };
-  if (!rec.some(c => c.th === r.th && c.E === r.E && c.A === r.A)) rec.push(r);
-  drawGraph();
-});
+  if (rec.some(c => c.th === r.th && c.E === r.E && c.A === r.A)) return false;
+  rec.push(r); if (rec.length > 120) rec.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('E').value = 500; $('A').value = 0.5; $('th').value = 60; $('ref').checked = false; rec = []; draw();
 });

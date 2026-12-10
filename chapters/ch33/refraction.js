@@ -4,14 +4,15 @@
 // 장면: 위아래 두 매질(교재 표 33.5.1의 공기, 물, 크라운 유리, 다이아몬드와 굴절률을 숨긴 미지 물질)의 경계면 한 점 O로 레이저를 비춘다.
 // 레이저를 끌면 입사각 θ1이 바뀐다(1° 단위). 반사 광선은 θ1′ = θ1 (33.5.1), 굴절 광선은 n2 sin θ2 = n1 sin θ1 (33.5.2)로 꺾인다.
 // 측정: 굴절 쪽 매질에 반원 각도기가 있고 학생이 각도기 팔(0.5° 단위)을 끌어 굴절 광선에 맞추면 팔의 각을 읽는다.
-// "기록"은 (sin θ1, sin θ팔)을 오른쪽 그래프에 찍는다. 굴절 광선이 없으면(전반사) 기록하지 않는다. 같은 매질 기록이 둘 이상이면
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (sin θ1, sin θ팔)을 오른쪽 그래프에 찍는다. 굴절 광선이 없으면(전반사) 기록하지 않는다. 같은 매질 기록이 둘 이상이면
 // 원점을 지나는 직선으로 맞춘 기울기와 그 역수(n2/n1)를 적는다. 식 (33.5.2) 직선은 미지 물질일 때 숨긴다. ↺는 설정을 처음 값으로 돌리고 기록을 지운다.
-// 팔이 굴절 광선에서 1° 넘게 벗어나 있으면 팔 값을 회색 "맞추기 전"으로 보이고 기록을 막는다(2026-12-09).
+// 팔이 굴절 광선에서 1° 넘게 벗어나 있으면 팔 값을 회색 "맞추기 전"으로 보이고 찍지 않는다(2026-12-09).
 import { MEDIA, refractAngle, criticalAngle, sig } from './em.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { sym, place, cardBox, dragHub } from './draw33.js';
 import { panel, legend, dot, it, sb, slopeThroughOrigin, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const RAD = Math.PI / 180, RAYC = '#D55E00', A1 = '#0072B2', ARM = '#1a1a1a';
 const FILL = { air: ['#f4f8fc', '#eef4fa'], water: ['#a9d4ef', '#5f9fce'], crown: ['#d7ece6', '#a9cfc3'], diamond: ['#eef0f8', '#c9cde6'], unknown: ['#f1e3cf', '#d9bf9c'] };
@@ -115,7 +116,7 @@ function draw() {
   drawGraph();
 }
 
-// 팔이 굴절 광선에서 1° 안(각도기 눈금 한 칸)이면 맞춘 것으로 본다. 맞추기 전에는 팔 값을 회색으로 두고 기록을 막는다.
+// 팔이 굴절 광선에서 1° 안(각도기 눈금 한 칸)이면 맞춘 것으로 본다. 맞추기 전에는 팔 값을 회색으로 두고 기록하지 않는다.
 function aligned(b) { return b !== null && Math.abs(arm - b) <= 1; }
 function readout(a, b) {
   const s1 = Math.sin(a * RAD), s2 = Math.sin(arm * RAD), ok = aligned(b);
@@ -124,7 +125,6 @@ function readout(a, b) {
   $('r2').innerHTML = ok ? `각도기 ${tex(`\\textcolor{#840025}{\\theta_2 = ${sig(arm)}^\\circ}`)}` : `<span class="gray">각도기 ${tex(`\\theta_2 = ${sig(arm)}^\\circ`)} 맞추기 전</span>`;
   $('r3').innerHTML = b === null ? `굴절 광선 없음 (전반사)` : !ok ? `<span class="gray">팔을 굴절 광선에 맞추면 기록</span>`
     : s1 > 1e-9 && s2 > 1e-9 ? tex(`\\sin\\theta_1/\\sin\\theta_2 = ${sig(s1 / s2)}`) : `수직 입사`;
-  $('rec').disabled = !ok;
 }
 
 // 그래프. 가로 sin θ1, 세로 sin θ2 (팔로 잰 값)
@@ -176,12 +176,14 @@ dragHub($('scene'), () => S.k.toSvg, {
   },
 });
 for (const id of ['top', 'bot', 'side', 'th1', 'ref']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
-$('rec').addEventListener('click', () => {
-  if (!aligned(S.b)) return;
-  recs.push({ s1: Math.sin(th1() * RAD), s2: Math.sin(arm * RAD), key: setKey() });
+// 기록을 켜 두면 0.4 s마다 (sin θ1, sin θ팔)을 찍는다. 직전 점과 매질, θ1, 팔이 모두 같으면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (S.b === null ? '전반사' : aligned(S.b) ? '' : '팔 맞추기 전'), take() {
+  const r = { s1: Math.sin(th1() * RAD), s2: Math.sin(arm * RAD), key: setKey() }, last = recs[recs.length - 1];
+  if (last && last.s1 === r.s1 && last.s2 === r.s2 && last.key === r.key) return false;
+  recs.push(r);
   if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const id of ['top', 'bot', 'side', 'th1']) $(id).value = START[id];
   $('ref').checked = false; arm = START.arm; recs = []; draw();

@@ -6,14 +6,15 @@
 // 두 반사광은 같은 높이에서 같은 거리를 왔으므로 그 높이의 변위 화살표 두 개를 견주면 위상차를 본다(같은 쪽이면 보강, 반대쪽이면 상쇄).
 // 오른쪽 정면 모습은 두 반사광을 더한 세기 cos²(π·2L/λ_n2 + π/2) (위상차 2π·2L/λ_n2 + π)를 빛의 색으로 칠한다. 흰빛은 380–780 nm를 이 세기로 걸러 더한 색이다.
 // 쐐기 모양이면 정면 모습이 위 0 nm부터 아래 1000 nm까지 두께가 늘고 탐침(흰 점선과 손잡이)을 끌어 옆모습의 두께 L을 고른다.
-// 측정: 탐침을 어두운 줄에 맞추고 "기록"하면 그 두께가 오른쪽 그래프에 찍힌다. 같은 n2, λ의 기록을 얇은 것부터 세어 줄 번호 m = 0, 1, 2, …를 붙이고
+// 측정: "기록"을 켜 두고 탐침을 어두운 줄에 맞추면 그 두께가 오른쪽 그래프에 찍힌다(연속 기록, 0.4 s마다, 한 줄에 점 하나). 같은 n2, λ의 기록을 얇은 것부터 세어 줄 번호 m = 0, 1, 2, …를 붙이고
 // 어두운 두께 2L = mλ/n2 (35.4.7)의 직선 L = mλ/2n2를 겹친다(체크, 처음에는 끔). 탐침이 어두운 줄에서 10 nm 넘게 벗어나 있거나
-// 평평한 막이거나 흰빛이면 기록을 막는다. ↺는 시간과 설정을 처음으로 돌리고 기록을 지운다.
+// 평평한 막이거나 흰빛이면 찍지 않는다. ↺는 시간과 설정을 처음으로 돌리고 기록을 지운다.
 import { mediumWavelength, filmRatio, filmReflect, brightWavelengths, darkThickness, meetBrightness } from './light.js';
 import { spectral, rgb255, whiteThrough, raster, sym, draggable, sig } from './scenery.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
 import { panel, legend, dot, it, sb, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const L = () => +$('L').value, n2 = () => +$('n2').value, lamN = () => +$('lam').value, white = () => $('light').value === 'white', wedge = () => $('shape').value === 'wedge';
@@ -161,11 +162,10 @@ function readout() {
   const lam = lamN(), r = filmRatio(L(), n2(), lam);
   $('lam').disabled = white();
   const ok = onDark();
-  $('rec').disabled = !ok;
   $('Lval').innerHTML = tex(`${L()}\\ \\mathrm{nm}`);
   $('nval').textContent = n2().toFixed(2);
   $('lamval').innerHTML = tex(`${lam}\\ \\mathrm{nm}`);
-  $('r1').innerHTML = `${wedge() ? '탐침 ' : ''}${tex(`L = ${L()}\\ \\mathrm{nm}`)}` + (white() || ok ? '' : `<span class="gray"> ${wedge() ? '어두운 줄 밖' : '쐐기에서 기록'}</span>`);
+  $('r1').innerHTML = `${wedge() ? '탐침 ' : ''}${tex(`L = ${L()}\\ \\mathrm{nm}`)}` + (white() || ok ? '' : `<span class="gray"> ${wedge() ? '어두운 줄 밖' : '평평한 막'}</span>`);
   if (white()) {
     const ls = brightWavelengths(L(), n2(), 380, 780).filter(l => l >= 430 && l <= 690);
     $('r2').innerHTML = `밝은 파장 ${tex(`\\textcolor{#840025}{\\lambda = ${ls.length ? ls.map(l => `${sig(l)}`).join(',\\ ') + '\\ \\mathrm{nm}' : '\\text{없음}'}}`)}`;
@@ -220,11 +220,14 @@ clock({ step(dt) { t += dt; draw(); return true; }, reset() {
 $('ref').addEventListener('change', drawGraph);
 for (const id of ['L', 'n2', 'lam']) $(id).addEventListener('input', update);
 for (const id of ['light', 'shape']) $(id).addEventListener('change', update);
-$('rec').addEventListener('click', () => {
-  if (!onDark()) return;
-  const key = keyNow();
-  if (recs.some(r => r.key === key && Math.abs(r.L - L()) < 2.5)) return;
+// 기록을 켜 두면 0.4 s마다 탐침 두께를 찍는다. 같은 n2, λ에서 같은 어두운 줄에는 점 하나만 둔다.
+// 이미 있는 점보다 지금 탐침이 줄 가운데에 더 가까우면 그 점을 바꾼다(탐침을 줄 너머로 끌어도 줄 번호가 밀리지 않게).
+autoRecord({ every: 0.4, ready: () => (white() ? '흰빛' : !wedge() ? '평평한 막' : onDark() ? '' : '어두운 줄 밖'), take() {
+  const key = keyNow(), half = lamN() / n2() / 2, m = Math.round(L() / half), off = x => Math.abs(x - m * half);
+  const i = recs.findIndex(r => r.key === key && Math.round(r.L / half) === m);
+  if (i >= 0 && off(recs[i].L) <= off(L())) return false;
+  if (i >= 0) recs.splice(i, 1);
   recs.push({ L: L(), key });
   if (recs.length > 60) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });

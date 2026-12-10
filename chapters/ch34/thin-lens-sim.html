@@ -12,6 +12,8 @@
 .bar input[type=range] { width: 120px; }
 .bar label:has(input:disabled) { opacity: 0.4; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #777777; font-size: 14px; }
+.bar .why:empty { display: none; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 320px; } .readout { font-size: 15px; padding: 4px 10px; } }
 .bar button#rec:disabled { opacity: 0.4; cursor: default; }
@@ -28,7 +30,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광학대 위 얇은 렌즈와 중심축, 물체인 촛불 O와 불꽃 끝에서 렌즈 여러 높이로 가는 광선과 렌즈를 지나 꺾인 광선, 물체 쪽으로 이은 점선 연장선, 끌어 옮기는 스크린(렌즈 뒤)이나 핀(물체 쪽)과 그 위에 광선이 닿는 점, 렌즈 위쪽 절반을 가리는 판" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="pread"></div><div class="read" id="iread"></div><div class="read" id="wread"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="kind">렌즈 <select id="kind"><option value="converging" selected>수렴 렌즈</option><option value="diverging">발산 렌즈</option><option value="unknown">미지 렌즈</option></select></label>
 <label for="p">물체 거리 <span data-tex="p"></span> <input type="range" id="p" min="5" max="100" step="1" value="45"> <span class="read" id="pval"></span></label>
 <label for="fa">초점 거리의 크기 <span data-tex="|f|"></span> <input type="range" id="fa" min="5" max="50" step="1" value="20"> <span class="read" id="faval"></span></label>

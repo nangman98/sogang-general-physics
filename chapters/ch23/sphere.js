@@ -3,12 +3,13 @@
 // 전하는 알갱이로 나눠 둔다(꽉 찬 구 1500개는 공 안에 부피가 고르게, 껍질 400개는 구면 위에 고르게, gausslaw.js grains). 알갱이 하나의 전하는 q/개수다.
 // 장면은 앞에서 비춘 그림이라 알갱이마다 중심까지의 실제(3차원) 거리로 가우스 구 안인지 가린다. 안의 알갱이는 전하 색, 밖은 옅은 회색이다.
 // 가우스 구(파란 점선) 테두리를 끌거나 slider로 r을 바꾼다. 읽기 칸은 안의 알갱이 수로 센 q_enc와 가우스 법칙 ε0E(4πr²) = q_enc로 얻은 E다.
-// "기록"은 (r, E)를 그래프에 찍는다. q, R, 분포가 지금과 같은 기록만 채운 점이다. "식 (23.6.6)"을 켜면 교재 곡선을 겹친다
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (r, E)를 그래프에 찍고 같은 설정의 점은 다시 찍지 않는다. q, R, 분포가 지금과 같은 기록만 채운 점이다. "식 (23.6.6)"을 켜면 교재 곡선을 겹친다
 // (꽉 찬 구 안 (23.6.6), 껍질 안 0 (23.6.2), 밖 (23.6.1)). 가우스 구 위 여덟 곳의 화살표는 그 E다.
 import { tex } from '../../core/simkit.js';
 import { stage, nice, qty, stepOf, bigArrow } from '../../core/simshell.js';
 import { sphereField, grains, countIn, gaussE } from './gausslaw.js';
 import { C, num, paints, sym, draggable } from './scene.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const RMAX = 8;
@@ -156,11 +157,13 @@ function graph() {
 for (const id of ['r', 'q', 'R']) $(id).addEventListener('input', draw);
 $('kind').addEventListener('change', draw);
 $('ref').addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 이미 찍은 설정이면 건너뛴다.
+autoRecord({ every: 0.4, take() {
   const c = { r: r(), E: meas().E, key: setKey() };
-  if (!rec.some(x => x.r === c.r && x.key === c.key)) rec.push(c);
-  draw();
-});
+  if (rec.some(x => x.r === c.r && x.key === c.key)) return false;
+  rec.push(c); if (rec.length > 120) rec.shift();
+  draw(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('kind').value = 'solid'; $('r').value = 2; $('q').value = 5; $('R').value = 4; $('ref').checked = false; rec = []; draw();
 });

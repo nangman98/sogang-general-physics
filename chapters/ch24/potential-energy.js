@@ -4,7 +4,7 @@
 // F_app을 준다(천천히 옮겨 ΔK = 0). 끄는 길을 따라 W_app = −q∫E·ds를 쌓는다(칸에서 나올 때는 +x 쪽 1 km에서 곧게 데려온 일을 더한다).
 // 칸으로 되돌리면 그 전하를 무한히 먼 곳으로 데려가는 일을 더한다. 위 그래프 칸은 전하마다 손이 한 일 W_1, W_2, W_3과
 // 놓인 전하 짝으로 계산한 U = ΣU_ij (24.7.4), 운동 에너지 K 막대이고 점선이 W_app 합이다. 첫 전하는 일이 0이고 둘째부터 일이 생긴다.
-// "기록"은 (U, W_app)을 아래 칸에 찍는다. 놓는 순서를 바꿔 다시 놓아도 점은 W_app = U 직선 위에 온다(직선은 체크로 켬, 처음에는 꺼 둠).
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (U, W_app)을 아래 칸에 찍고 직전 점과 같으면 건너뛴다. 놓는 순서를 바꿔 다시 놓아도 점은 W_app = U 직선 위에 온다(직선은 체크로 켬, 처음에는 꺼 둠).
 // ▶(놓기)를 누르면 손을 놓은 것이다. 전하(각 1.00 g)는 쿨롱 힘만 받아 움직이고 U가 줄어든 만큼 K가 생긴다(U + K = W_app).
 // 전하가 평면 밖으로 나가거나 서로 닿으면 멈춘다. 전하 크기는 칸에 있을 때만 바꿀 수 있다. ↺는 모두 칸으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
@@ -12,6 +12,7 @@ import { stage, clock, bigArrow, stepOf } from '../../core/simshell.js';
 import { pairU, systemU, pointE, handWork, fromFar, stepCharges, kinetic } from './epot.js';
 import { C, num, numSvg, paints, ball, sym, draggable } from './scene.js';
 import { recPanel, legendRow, upTo, it, subs, INK, BLUE } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const GAP = 1.5, MASS = 1e-3, START_Q = [3, 2, -4];
@@ -158,7 +159,6 @@ function texts() {
     const v = qv(i); $(`q${i + 1}val`).innerHTML = tex(`${v > 0 ? '+' : ''}${String(v).replace('-', '−')}\\ \\mathrm{nC}`);
     $(`q${i + 1}`).disabled = Q[i].on || released;
   }
-  $('rec').disabled = released || placed().length < 2;
 }
 
 // 그래프 두 칸. 위 막대(W_1, W_2, W_3, U, K와 W_app 점선), 아래 기록(U, W_app)
@@ -249,11 +249,13 @@ const ck = clock({
 });
 for (let i = 1; i <= 3; i++) $(`q${i}`).addEventListener('input', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (released || placed().length < 2) return;
-  recs.push({ U: Unow() * 1e6, W: Wtot() * 1e6, order: order.join('') });
-  drawGraph();
-});
+// 기록을 켜 두면 0.4 s마다 지금 배치의 점을 찍는다. 직전 점과 배치, 값이 같으면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (released ? '놓은 뒤에는 기록 안 함' : placed().length < 2 ? '전하 둘 이상 놓으면 기록' : ''), take() {
+  const r = { U: Unow() * 1e6, W: Wtot() * 1e6, order: order.join('') }, last = recs[recs.length - 1];
+  if (last && last.order === r.order && Math.abs(last.U - r.U) < 1e-9 && Math.abs(last.W - r.W) < 1e-9) return false;
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

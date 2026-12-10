@@ -3,7 +3,7 @@
 // 장면: 간격 d인 평행한 두 금속판에 ΔV를 건다(왼쪽 판 ΔV, 오른쪽 판 0 V, 판 사이 E = ΔV/d). 판 가운데에 구멍이 있다.
 // 판 사이 아무 자리에 양성자나 전자를 놓고(끌어서 출발 자리를 정함) ▶를 누르면 힘 qE로 가속되어 구멍을 지나 판 밖 광문을 지난다.
 // 광문은 입자의 속력 v를 재고 읽기 칸은 K = ½mv²를 보인다. 끌 수 있는 전압계 탐침(검은 선은 0 V 판에 물림)은 탐침 자리의 V를 잰다.
-// "기록"은 (|q||ΔV|, K)를 그래프에 찍는다. ΔV는 출발 자리와 닿은 판 사이의 퍼텐셜 차다. 양성자와 전자, 판 간격이 달라도
+// "기록"은 연속 기록이다. 켜 두면 입자가 광문을 지날 때마다 (|q||ΔV|, K)를 그래프에 찍는다(같은 설정의 점은 한 번). ΔV는 출발 자리와 닿은 판 사이의 퍼텐셜 차다. 양성자와 전자, 판 간격이 달라도
 // 모든 점이 기준선 K = |qΔV| (24.1.9) 위에 온다(기준선은 처음에 꺼 둔다). 화면 시간 2 s(1×)에 판 사이 전체를 지나는 빠르기로 늦춰 보인다.
 // ↺는 입자, ΔV, d를 처음 값으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
@@ -11,6 +11,7 @@ import { stage, clock } from '../../core/simshell.js';
 import { E_CH, EV, MP, ME, plateV, crossing } from './epot.js';
 import { C, num, numSvg, paints, ball, sym, draggable } from './scene.js';
 import { recPanel, legendRow, it, subs, INK, BLUE } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const START = { dV: 500, d: 5, kind: 'p' };
@@ -135,7 +136,6 @@ function draw() {
   el('path', { d: `M${b0[0]},${b0[1]} C${b0[0]},${b0[1] + 50 * K} ${PR + 30 * K},${top - 60 * K} ${PR - 6 * K},${top - 10 * K}`, fill: 'none', stroke: '#1f1f1f', 'stroke-width': 2.2 }, S.lead);
   el('rect', { x: PR - 10 * K, y: top - 16 * K, width: 12 * K, height: 9 * K, rx: 2, fill: '#1f1f1f' }, S.lead);
   S.lcd.innerHTML = numSvg(Vprobe()) + ' V';
-  $('rec').disabled = !meas;
   texts();
   drawGraph();
 }
@@ -199,12 +199,13 @@ $('dV').addEventListener('input', changed);
 $('d').addEventListener('input', changed);
 $('kind').addEventListener('change', () => { homeStart(); changed(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!meas) return;
+// 기록을 켜면 재생도 시작한다. 입자가 광문을 지나 잰 값이 생기면 점을 찍는다. 같은 설정의 점은 한 번만 찍는다.
+autoRecord({ clock: ck, every: 0.2, ready: () => (meas ? '' : '▶로 입자가 광문을 지나면 기록'), take() {
   const r = { kind: kind(), x: meas.x, K: meas.K / EV, d: dM() };
-  if (!recs.some(o => o.kind === r.kind && Math.abs(o.x - r.x) < 1e-9 && o.d === r.d)) recs.push(r);
-  drawGraph();
-});
+  if (recs.some(o => o.kind === r.kind && Math.abs(o.x - r.x) < 1e-9 && o.d === r.d)) return false;
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 homeStart(); setup(); texts();
 stage($('scene'), buildScene);
 stage($('graphs'), buildGraph);

@@ -7,7 +7,7 @@
 // 빈 곳에서 선마다 하나, 유전체 위에서는 κ배로 촘촘하다. 유전체 윗면과 아랫면의 유도 전하는 그 차이(κ − 1배)만큼 작은 알갱이로 그린다.
 // 읽기 칸은 V(전위차계), q, C = q/V(빨간 식)다.
 // 학생이 알아내는 것 하나(2026-12-09 기록 더함) "전지를 떼고 유전체를 끝까지 넣으면 V가 1/κ로 줄어 C가 κ배가 된다."
-// "기록"은 (넣은 길이 x, 전위차계 V)를 그래프에 찍는다. 같은 유전체, 같은 연결 상태(떼었으면 같은 q)의 점은 채워 그리고 나머지는 흐리게 둔다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (넣은 길이 x, 전위차계 V)를 그래프에 찍는다. 같은 무리, 같은 x의 점은 새 값으로 바꾼다. 같은 유전체, 같은 연결 상태(떼었으면 같은 q)의 점은 채워 그리고 나머지는 흐리게 둔다.
 // 같은 묶음에 x = 0과 x = 10 cm 점이 있으면 두 V의 비를 그래프에 적는다. 식 (25.5.2) 기준선은 처음에 꺼 두고, 켜면 지금 q로 구한 V(x) = q/C(x)를 그린다.
 // ↺는 설정을 처음 값(파이렉스, x = 0, 전지 연결)으로 돌리고 기록을 지운다.
 import { partlyFilled, parallelPlate, SOLIDS, sig, sigText } from './capacitance.js';
@@ -15,6 +15,7 @@ import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, valText, draggable, cell, knifeSwitch, chargeDot, headAt, EFLD, INK } from './scenery.js';
 import { recPanel, legendRow, upTo, it, BLUE } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const AREA = 0.01, GAP = 0.005, V0 = 12, SIDE = 10;   // m², m, V, cm
 const LOOK = { polystyrene: ['#fbfbf8', '#dcdcd4'], paper: ['#f7efd9', '#e1d2a8'], pyrex: ['#e3f1f4', '#b5d3da'], mica: ['#e9cfc4', '#b88d7e'], porcelain: ['#ffffff', '#d9dde3'] };
@@ -178,12 +179,14 @@ function drawGraph() {
 $('x').addEventListener('input', draw);
 $('mat').addEventListener('change', draw);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 같은 무리, 같은 x의 점이 같은 값으로 있으면 건너뛰고 값이 다르면 바꾼다.
+autoRecord({ every: 0.4, take() {
   const r = { x: Number($('x').value), V: state().V, grp: group() };
+  if (recs.some(o => o.grp === r.grp && o.x === r.x && Math.abs(o.V - r.V) < 1e-12)) return false;
   recs = recs.filter(o => !(o.grp === r.grp && o.x === r.x));
-  recs.push(r);
-  drawGraph();
-});
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('mat').value = 'pyrex'; $('x').value = 0; $('on').checked = true; $('ref').checked = false; qHeld = 0; recs = []; draw();
 });

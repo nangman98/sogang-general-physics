@@ -11,6 +11,8 @@
 .bar input[type=range] { width: 110px; }
 .bar { gap: 6px 14px; }
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar .why { color: #777777; font-size: 14px; }
+.bar .why:empty { display: none; }
 .bar label:has(input:disabled) { color: #9a9a9a; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 360px; } .readout { font-size: 15px; padding: 4px 10px; } }
@@ -27,7 +29,7 @@
 <div class="stagewrap"><svg id="scene" class="scene" role="img" aria-label="광원에서 나온 빛줄기가 편광판 P_1, 끼울 수 있는 가운데 판 P_3, 편광판 P_2를 차례로 지나 스크린에 닿는 모습, 판 사이마다 전기장 진동 방향 화살표, 빛줄기를 따라 끌어 옮기는 광도계와 그 화면의 세기" style="touch-action:none"></svg>
 <div class="readout"><div class="read" id="thval"></div><div class="read" id="Ival"></div></div></div>
 <div class="bar">
-<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button>
+<button id="reset" aria-label="처음으로">↺</button><button id="rec">기록</button><span class="why" id="why"></span>
 <label for="src">들어오는 빛 <select id="src"><option value="unpol" selected>편광되지 않은 빛</option><option value="vert">수직으로 편광된 빛</option></select></label>
 <label for="a1"><span data-tex="P_1"></span> <input type="range" id="a1" min="-90" max="90" step="1" value="0"> <span class="read" id="a1val"></span></label>
 <label for="a2"><span data-tex="P_2"></span> <input type="range" id="a2" min="-90" max="90" step="1" value="40"> <span class="read" id="a2val"></span></label>

@@ -3,7 +3,7 @@
 // 장면: 오른쪽 방향 균일한 전기장 E 속에 가운데 축으로 끼운 강체 쌍극자. +q는 E 방향 힘 F, −q는 반대 방향 −F를 받아 알짜힘은 0이다.
 // 멈춰 있을 때는 손이 쌍극자를 그 각에 붙잡고 있다. +q를 끌거나 slider로 각을 정하면 왼쪽 아래 토크계 바늘이 전기장이 주는 토크를 보인다.
 // 토크계 값은 두 전하가 받는 힘 F = ±qE에 회전축에서 전하까지의 위치 벡터를 외적해 더한 것이다(efield.js dipoleTorque, 반시계 +).
-// "기록"은 (θ, |τ|)를 그래프에 찍는다. p와 E가 지금과 같은 기록만 채운 점이다. "식 (22.7.2)"을 켜면 τ = pE sin θ 곡선을,
+// "기록"은 연속 기록이다. 켜 두면 0.25 s마다 (θ, |τ|)를 그래프에 찍는다(이미 찍은 θ, p, E는 건너뛰므로 흔들리는 동안 곡선이 채워진다). p와 E가 지금과 같은 기록만 채운 점이다. "식 (22.7.2)"을 켜면 τ = pE sin θ 곡선을,
 // "U 곡선"을 켜면 U = −pE cos θ (22.7.7)를 같은 칸에 겹친다(N·m와 J는 같은 단위다).
 // 재생하면 손을 놓는다. 쌍극자가 θ = 0 둘레에서 진자처럼 흔들린다(마찰 없음, 멈추지 않는다). 평형 자리(sin θ ≈ 0)에서 놓으면
 // 0.3°만큼 살짝 건드려 놓아서 θ = 0이면 제자리 둘레로 아주 작게 떨고 θ = 180°이면 뒤집힌다.
@@ -11,10 +11,11 @@
 import { dipoleTorque, energyU, swingStep } from './efield.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numShort, nice125, halo, sym, ballDefs, ball, grip, curvedArrow, placeLabels, readoutBox, scaleOf, EFLD, FORCE, BLUE, PINK, CRIMSON, INK, SERIF } from './view.js';
 import { italic } from './probe.js';
 
-const START = { th: 60, E: 1.5, p: 6.2 }, W0 = 2 * Math.PI / 2.5, I = 6.2e-30 * 1.5e4 / (W0 * W0), DQ = 1e-10, KICK = 0.3 * Math.PI / 180;
+const MAXREC = 120, START = { th: 60, E: 1.5, p: 6.2 }, W0 = 2 * Math.PI / 2.5, I = 6.2e-30 * 1.5e4 / (W0 * W0), DQ = 1e-10, KICK = 0.3 * Math.PI / 180;
 const $ = id => document.getElementById(id);
 const val = id => Number($(id).value);
 const pE = () => val('p') * 1e-30 * val('E') * 1e4;
@@ -261,8 +262,10 @@ $('th').addEventListener('input', () => { ck.stop(); held = true; hold(); });
 for (const id of ['E', 'p']) $(id).addEventListener('input', draw);
 for (const id of ['ref', 'ucurve']) $(id).addEventListener('change', () => { drawGraph(); texts(); });
 $('play').addEventListener('click', () => { if (!ck.running) held = true; });
-$('rec').addEventListener('click', () => {
+// 연속 기록. 각을 끌거나 재생해 흔들리는 동안 점이 이어지고, 멈춰 있으면 같은 θ라 늘지 않는다.
+autoRecord({ every: 0.25, take() {
   const r = { th: Math.round(thetaOf(phi) * 1800 / Math.PI) / 10, tau: Math.abs(tauZ()) * 1e25, p: val('p'), E: val('E') };
-  if (!rec.some(c => c.th === r.th && c.p === r.p && c.E === r.E)) rec.push(r);
-  drawGraph();
-});
+  if (rec.some(c => c.th === r.th && c.p === r.p && c.E === r.E)) return false;
+  rec.push(r); if (rec.length > MAXREC) rec.shift();
+  drawGraph(); return true;
+} });

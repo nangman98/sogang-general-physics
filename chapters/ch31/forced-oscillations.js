@@ -5,7 +5,7 @@
 // 인덕터는 L di/dt = v를 쌓는다(회로가 오래 돌던 상태에서 시작한다). 식 31.3.2의 값을 그리지 않는다.
 // 아래 도선의 교류 전류계는 지난 한 주기 동안 잰 |i|의 가장 큰 값, 곧 전류 진폭 I를 보인다(바꾼 뒤 한 주기 동안은 —).
 // 오른쪽 장면은 위상자 그림이다. V는 각 ω_d t로 돌고 I는 전류계가 잰 진폭과 i의 위상으로 그린다. 두 위상자 사이 각을 각도기 눈금으로 읽는다.
-// 오른쪽 위는 같은 시간축의 v-t, i-t 그래프, 오른쪽 아래는 기록 그래프다. "기록"은 (ω_d, I)를 찍고 세 소자의 식 곡선
+// 오른쪽 위는 같은 시간축의 v-t, i-t 그래프, 오른쪽 아래는 기록 그래프다. "기록"은 연속 기록이다. 켜 두면 0.5 s마다 (ω_d, I)를 찍고(같은 소자, ω_d, ℰ_m의 점이 직전에 있으면 건너뜀) 세 소자의 식 곡선
 // I = ℰ_m/R (31.3.6), ℰ_m/X_C (31.3.15), ℰ_m/X_L (31.3.25)을 체크로 겹친다(처음에는 꺼 둠). 지금 ℰ_m과 같은 점은 채우고 다른 점은 속을 비운다.
 // ↺는 소자, ω_d, ℰ_m을 처음 값으로 돌리고 기록도 지운다.
 // 소자나 ω_d, ℰ_m을 바꾸면 전류계를 다시 잰다. V 위상자 끝을 끌면 ℰ_m이 바뀐다.
@@ -14,6 +14,7 @@ import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow, span } from '../../core/simshell.js';
 import { paints, wire, inductor, capacitorPlates, resistor, generator, sym, sub, halo, num, numText, scope, niceUp, clamp, dragger, setSlider, ammeter, meterPaint, peakMeter, BFLD, CUR, VOLT, EFLD, it, SERIF } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const EL = { R: 100, C: 15e-6, L: 0.230 }, EMAX = 50, WMAX = 2000, INK = '#1a1a1a', KC = { R: '#000000', C: EFLD, L: BFLD };
 const START = { kind: 'C', wd: '377', Em: '36' };
@@ -125,7 +126,6 @@ function drawRec() {
   P.dots(recs.map(r => ({ x: r.wd, y: r.I, fill: r.Em === p.Em ? KC[r.kind] : '#ffffff', stroke: r.Em === p.Em ? '#ffffff' : KC[r.kind] })));
   const I = meter.read(per());
   GK.now.style.display = Number.isFinite(I) ? '' : 'none';
-  $('rec').disabled = !Number.isFinite(I);   // 전류계가 한 주기를 잴 때까지
   if (Number.isFinite(I)) GK.k.set(GK.now, { cx: P.gx(p.wd), cy: Math.max(P.T, P.gy(I)) });
 }
 
@@ -217,7 +217,7 @@ function drawProtractor(th, thI, len) {
   }
 }
 
-clock({ step(dt) { advance(dt); if (hist.length > 6000) hist = hist.filter(h => h.t >= G.t0 - G.win / 20); draw(); return true; }, reset() {
+const ck = clock({ step(dt) { advance(dt); if (hist.length > 6000) hist = hist.filter(h => h.t >= G.t0 - G.win / 20); draw(); return true; }, reset() {
   for (const id in START) $(id).value = START[id];
   $('ref').checked = false; t = 0; recs = []; prime(); ranges(); drawElement(); draw();
 } });
@@ -225,10 +225,10 @@ $('ref').addEventListener('change', drawRec);
 $('kind').addEventListener('change', () => { t = 0; prime(); ranges(); drawElement(); draw(); });
 $('wd').addEventListener('input', () => { t = 0; prime(); ranges(); draw(); });
 $('Em').addEventListener('input', () => { prime(true); ranges(); draw(); });
-$('rec').addEventListener('click', () => {
-  const p = par(), I = meter.read(per()); if (!Number.isFinite(I)) return;
-  const last = recs[recs.length - 1];
-  if (last && last.kind === p.kind && last.wd === p.wd && last.Em === p.Em) recs.pop();
-  recs.push({ ...p, I }); if (recs.length > 60) recs.shift(); drawRec();
-});
+// 기록을 켜 두면 0.5 s마다 지금 (ω_d, I)를 찍는다. 전류계가 한 주기를 잴 때까지는 기다리고 직전 점과 소자, ω_d, ℰ_m이 같으면 건너뛴다.
+autoRecord({ every: 0.5, clock: ck, ready: () => (Number.isFinite(meter.read(per())) ? '' : '전류계가 한 주기를 재는 중'), take() {
+  const p = par(), I = meter.read(per()), last = recs[recs.length - 1];
+  if (last && last.kind === p.kind && last.wd === p.wd && last.Em === p.Em) return false;
+  recs.push({ ...p, I }); if (recs.length > 60) recs.shift(); drawRec(); return true;
+} });
 prime(); ranges(); draw();

@@ -14,6 +14,7 @@
 .bar button#rec { width: auto; padding: 0 16px; border-radius: 18px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
 .bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 380px; } .page.screen svg.graphs { height: 380px; } .readout { font-size: 15px; } }
+.bar .why { font-size: 13px; color: #6b6b6b; }
 </style>
 </head>
 <body>
@@ -32,7 +33,7 @@
 <label for="kind">입자 <select id="kind"><option value="p" selected>양성자</option><option value="e">전자</option></select> <span class="read" id="mval"></span></label>
 <label for="dV">퍼텐셜 차 <span data-tex="\Delta V"></span> <input type="range" id="dV" min="0" max="1000" step="10" value="500"> <span class="read" id="dVval"></span></label>
 <label for="d">판 간격 <span data-tex="d"></span> <input type="range" id="d" min="1" max="10" step="0.5" value="5"> <span class="read" id="dval"></span></label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span id="why" class="why"></span>
 <label for="ref"><input type="checkbox" id="ref"> 식 (24.1.9)</label>
 </div>
 <svg id="graphs" class="graphs" role="img" aria-label="기록한 점의 그래프. 가로축은 입자가 거쳐 간 퍼텐셜 차와 전하 크기의 곱 |qΔV|, 세로축은 광문에서 잰 운동 에너지 K, 양성자와 전자의 점, 식 (24.1.9) 기준선"></svg>

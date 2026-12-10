@@ -5,13 +5,14 @@
 // 세로 도선 두 가닥은 자기장 영역 밖이다. 자석은 세로축 둘레로 돌릴 수 있고 도선과 B 사이 각 ϕ는 오른쪽 위 "위에서 본 모습"에 보인다.
 // 틀(질량 50.0 g)은 용수철(k = 20.0 N/m)에 매달려 감쇠 진동하다 멈추고, 저울 눈금은 전류가 0일 때를 0으로 맞춘 용수철 힘의 변화
 // F = k × (늘어난 길이의 변화)다(아래로 당기면 +). 그래서 값을 바꾸면 바늘이 흔들리다 자리를 잡는다.
-// "기록"은 (가로축 값, 저울 F)를 오른쪽 그래프에 찍는다. 가로축은 i, L, B, ϕ 가운데 고르고, 나머지 셋이 지금과 같은 점은 채운다.
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (가로축 값, 저울 F)를 오른쪽 그래프에 찍는다(이미 찍은 설정은 건너뛴다). 가로축은 i, L, B, ϕ 가운데 고르고, 나머지 셋이 지금과 같은 점은 채운다.
 // 기준선은 F_B = iLB sin ϕ (28.6.3)를 가로축의 함수로 그린 것이다(체크로 켬, 처음에 꺼 둠). ↺는 기록을 지우고 처음 설정으로 돌린다.
-// (2026-12-09) 바늘이 흔들리는 동안(속력이나 알짜힘이 남아 있는 동안)은 "기록"을 흐리게 하고 이유를 적는다.
+// (2026-12-09) 바늘이 흔들리는 동안(속력이나 알짜힘이 남아 있는 동안)은 점을 찍지 않고, 기록이 켜져 있으면 이유를 적는다.
 import { sinD, cosD } from './magnet.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
 import { scaleOf, BFLD, VEL, FORCE, INK } from './view.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, numShort, upTo, halo, italic, recPlot, legend, readoutBox, GREEN, MONO } from './lab.js';
 
 const START = { i: 5, L: 8, B: 0.5, phi: 90, axis: 'i' }, MASS = 0.05, KSP = 20, ZETA = 0.12;
@@ -103,8 +104,6 @@ function drawGraph() {
 
 function fill() {
   $('Fval').innerHTML = `저울 ${tex(`\\textcolor{#840025}{F = ${num(reading(), true)}\\ \\mathrm{N}}`)}`;
-  const ok = settled();
-  if ($('rec').disabled === ok) { $('rec').disabled = !ok; $('why').textContent = ok ? '' : '바늘이 멈춘 뒤 기록됨'; }
   $('iv').innerHTML = tex(`${num(val('i'))}\\ \\mathrm{A}`);
   $('Lv').innerHTML = tex(`${num(val('L'))}\\ \\mathrm{cm}`);
   $('Bv').innerHTML = tex(`${num(val('B'))}\\ \\mathrm{T}`);
@@ -173,4 +172,10 @@ $('reset').addEventListener('click', () => { for (const key in START) $(key).val
 for (const id of ['i', 'L', 'B', 'phi']) $(id).addEventListener('input', draw);
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => { if (!settled()) return; recs.push({ ...now(), F: reading() }); drawGraph(); });
+// 기록을 켜 두면 바늘이 멈춰 있는 동안 0.3 s마다 지금 설정을 찍는다. 이미 찍은 설정은 건너뛰므로 가만히 있으면 점이 늘지 않는다.
+autoRecord({ every: 0.3, ready: () => (settled() ? '' : '바늘이 멈춘 뒤 기록됨'), take() {
+  const c = now();
+  if (recs.some(d => d.i === c.i && d.L === c.L && d.B === c.B && d.phi === c.phi)) return false;
+  recs.push({ ...c, F: reading() }); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });

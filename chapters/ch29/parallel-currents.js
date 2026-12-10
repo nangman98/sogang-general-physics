@@ -5,7 +5,7 @@
 // 자연 길이일 때의 거리가 d₀(slider나 도선 a 끌기)이고 실제 거리는 d = d₀ + x다(x는 용수철이 늘어난 길이, 오른쪽 +).
 // 도선 b 위의 확대 눈금(20배)이 x를 mm로 보이고, 멈췄을 때 자기력은 용수철 힘 −kx와 비기므로 잰 단위 길이당 자기력은 F/L = kx(오른쪽 +)다.
 // 자기장선은 두 전류가 함께 만드는 장이고(magfield.js), 도선 b 자리의 B_a(분홍)와 도선 b가 받는 자기력(주황)을 그린다.
-// "기록"은 (d, 잰 F/L)을 오른쪽 그래프에 찍고 기준선은 −μ0 i_a i_b/2πd (29.2.3, 끌힘이면 왼쪽이라 음수)다. 같은 i_a, i_b인 점은 채운다.
+// "기록"은 연속 기록이다. 켜 두면 도선 b가 멈춰 있을 때 0.4 s마다 (d, 잰 F/L)을 오른쪽 그래프에 찍고(직전 점과 같으면 건너뜀) 기준선은 −μ0 i_a i_b/2πd (29.2.3, 끌힘이면 왼쪽이라 음수)다. 같은 i_a, i_b인 점은 채운다.
 // 읽기 칸은 d와 잰 F/L이다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { wiresA, wiresB, fieldAtB, forceBA, MU0 } from './magfield.js';
 import { sig } from './fieldlines.js';
@@ -13,6 +13,7 @@ import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
 import { paints, board, wireDot, sym, note, draggable, fieldLines, BF, INK } from './scenery.js';
 import { num, numTxt, upTo, italic, halo, recPlot, legend, placeLabels, readoutBox, GREEN } from './lab.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const RW = 0.3, DA = 2e-7 * 10 * 0.3, FORCE = '#D55E00', KSP = 1.0, LAM = 0.01, ZETA = 0.15, START = { ia: 10, ib: 5, d: 4 };
 const $ = id => document.getElementById(id);
@@ -151,5 +152,12 @@ requestAnimationFrame(t => { last = t; tick(t); });
 
 for (const id of ['ia', 'ib', 'd']) $(id).addEventListener('input', update);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => { recs.push({ ia: ia(), ib: ib(), d: dNow(), F: meas() * 1e3 }); drawGraph(); });
+// 기록을 켜 두면 0.4 s마다 지금 점을 찍는다. 잰 F/L = kx는 도선 b가 멈췄을 때의 값이므로 흔들리는 동안은 기다린다.
+// 직전 점과 i_a, i_b, d₀가 같으면 건너뛴다(가만히 있으면 점이 쌓이지 않는다).
+const still = () => Math.abs(vx) < 1e-4 && Math.abs(Fon(dNow()) - KSP * x) <= 0.01 * Math.abs(Fon(dNow())) + 1e-7;
+autoRecord({ every: 0.4, ready: () => (still() ? '' : '도선 b가 멈추면 기록'), take() {
+  const last = recs[recs.length - 1];
+  if (last && last.ia === ia() && last.ib === ib() && last.d0 === d0()) return false;
+  recs.push({ ia: ia(), ib: ib(), d0: d0(), d: dNow(), F: meas() * 1e3 }); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { $('ref').checked = false; for (const key in START) $(key).value = START[key]; recs = []; x = Fon(START.d) / KSP; vx = 0; update(); });

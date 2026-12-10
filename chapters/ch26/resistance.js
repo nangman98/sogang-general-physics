@@ -3,12 +3,13 @@
 // 장면: 나무 자(0–5 m) 위에 놓인 원기둥 도선(물질은 교재 표 26.3.1의 금속, 굵기의 그림 길이는 √A에 비례)에 집게 둘을 물린다.
 // 왼쪽 집게는 0 m에 고정하고 오른쪽 집게를 끌거나 slider로 옮기면 두 집게 사이 길이 L(0.1–5 m)이 바뀐다. 저항계는 두 집게 사이의 R을 잰다.
 // 비저항은 표 26.3.1의 20 °C 값이다(2026-12-09 온도 slider를 뺌, 질문 R ∝ L/A와 무관해서).
-// "기록"은 (물질, A, L, R)을 그래프에 찍는다. 가로축은 L이나 1/A이고 기준선 식 (26.3.9)는 체크로 켠다(처음에 꺼 둠). L 축은 물질, A가 지금과 같은 점,
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (물질, A, L, R)을 그래프에 찍는다(같은 물질, A, L의 점은 다시 찍지 않는다). 가로축은 L이나 1/A이고 기준선 식 (26.3.9)는 체크로 켠다(처음에 꺼 둠). L 축은 물질, A가 지금과 같은 점,
 // 1/A 축은 물질, L이 같은 점을 채운다. 채운 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다(L 축 ρ/A, 1/A 축 ρL). ↺는 설정을 처음 값으로 돌리고 기록을 지운다.
 import { METALS, resistance, sig, sigText } from './current.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, sym, draggable, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { recPanel, legendRow, slopeThroughOrigin, upTo, it, BLUE } from './recplot.js';
 
 const LOOK = { silver: ['#f4f6f8', '#aeb6be'], copper: ['#f2b98f', '#b06a3b'], gold: ['#f7dc8a', '#c49a2c'], aluminum: ['#eef0f2', '#a4abb3'],
@@ -147,11 +148,13 @@ for (const id of ['L', 'A']) $(id).addEventListener('input', draw);
 $('ref').addEventListener('change', drawGraph);
 $('mat').addEventListener('change', draw);
 $('axis').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.3 s마다 지금 설정을 찍는다. 이미 찍은 설정은 건너뛰므로 slider를 움직이는 동안 점이 이어지고 가만히 있으면 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const r = { mat: mat().key, A: Amm(), L: L(), R: Rnow() };
-  if (!recs.some(o => o.mat === r.mat && o.A === r.A && o.L === r.L)) recs.push(r);
-  drawGraph();
-});
+  if (recs.some(o => o.mat === r.mat && o.A === r.A && o.L === r.L)) return false;
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('axis').value = 'L'; $('ref').checked = false; recs = []; draw(); });
 texts();
 stage($('scene'), buildScene);

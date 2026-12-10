@@ -24,7 +24,9 @@ for n, c in chap.items():
     for name in c['pages']:
         m = re.search(r'<meta name="card-title" content="([^"]+)">', (folder / name).read_text(encoding='utf-8'))
         assert m, f'{folder / name}: no card-title'
-        pages[n].append((f'chapters/ch{n:02d}/{name}', m.group(1)))
+        img = f'assets/cards/ch{n:02d}-{name[:-5]}.webp'
+        assert (ROOT / img).exists(), f'{img}: no card picture (tools/cards/shoot.mjs, crop.py)'
+        pages[n].append((f'chapters/ch{n:02d}/{name}', m.group(1), img))
 
 rows = []
 for course in ('I', 'II'):
@@ -33,7 +35,7 @@ for course in ('I', 'II'):
         continue
     rows.append(f'<section class="course"><h2>{courses[course]}</h2>')
     for c in chs:
-        cards = ''.join(f'<a class="card" href="{href}"><div class="body"><h4>{title}</h4></div></a>' for href, title in pages[c['chapter']])
+        cards = ''.join(f'<a class="card" href="{href}"><img src="{img}" alt="" loading="lazy" width="480" height="480"><h4>{title}</h4></a>' for href, title, img in pages[c['chapter']])
         rows.append(f'<section class="chapter"><h3>{c["chapter"]}장 {chap[c["chapter"]]["ko"]} ({c["title"]})</h3><div class="cards">{cards}</div></section>')
     rows.append('</section>')
 
@@ -46,15 +48,16 @@ page = f"""<!doctype html>
 <link rel="stylesheet" href="core/theme.css">
 <style>
 .catalog {{ max-width: var(--max-width); margin: 0 auto; padding: 0 32px 40px; }}
-.course h2 {{ font-size: 20px; margin: 34px 0 4px; }}
-.chapter h3 {{ font-size: 15px; font-weight: 600; margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }}
-.cards {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 14px; }}
-.card {{ min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s; }}
+header.page h1, .crumb {{ font-family: var(--font-ui); }}
+.course h2 {{ font-family: var(--font-ui); font-size: 22px; font-weight: 700; margin: 34px 0 4px; }}
+.chapter h3 {{ font-family: var(--font-ui); font-size: 17px; font-weight: 700; margin: 26px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }}
+.cards {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 18px; }}
+.card {{ min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s; }}
+.card img {{ display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: var(--stage); border-bottom: 1px solid var(--line); }}
 a.card:hover {{ box-shadow: 0 6px 18px #26354a1f; transform: translateY(-2px); }}
 a.card:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
-.card .body {{ padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }}
-.card h4 {{ margin: 2px 0 0; font-size: 16px; line-height: 1.4; }}
-@media (max-width: 700px) {{ .catalog {{ padding: 0 16px 24px; }} .cards {{ grid-template-columns: minmax(0, 1fr); }} }}
+.card h4 {{ font-family: var(--font-text); font-weight: 400; margin: 0; padding: 11px 14px 13px; font-size: 17px; line-height: 1.4; }}
+@media (max-width: 700px) {{ .catalog {{ padding: 0 16px 24px; }} .cards {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }} .card h4 {{ font-size: 15px; padding: 9px 10px 11px; }} }}
 </style>
 </head>
 <body>

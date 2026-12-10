@@ -5,10 +5,11 @@
 // 자국 사이 거리가 관찰자 기준틀에서 잰 길이 L이다. 앞의 자리는 식 (37.2.1)이 아니라 우주선 기준틀의 앞(x′ = L0)을 로런츠 변환해 구한다
 // (relativity.js shipEnds). A의 시계는 B와 C가 A를 지나는 두 순간을 찍어 그 간격 Δt0(A의 고유 시간)로 vΔt0도 잰다.
 // "뒤 끝은 0.2 µs 늦게 표시"를 켜면 뒤 자국을 0.2 µs 늦게 찍어 동시가 아닌 표시로 잰 길이가 틀리는 것을 본다.
-// "기록"은 (β, L/L0)를 오른쪽 그래프에 찍고 1/γ = √(1 − β²) (37.2.1) 곡선을 기준선으로 겹친다. ↺는 자국과 기록을 지운다.
+// "기록"은 연속 기록이다. 켜 두면 자국을 찍을 때마다 (β, L/L0)를 오른쪽 그래프에 찍고 1/γ = √(1 − β²) (37.2.1) 곡선을 기준선으로 겹친다. ↺는 자국과 기록을 지운다.
 import { gamma, C, shipEnds, passA } from './relativity.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
 import { stage, clock, bigArrow, stepOf } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, sub, text, cardBox, texNum, plotFrame, qname, SERIF } from './scenery.js';
 
 const CROSS = 2.2, LATE = 0.2e-6;   // 빛이 장면 폭을 지나는 화면 시간(s, 1배속), 늦게 찍는 시간(s)
@@ -31,7 +32,6 @@ function reads() {
   $('rval').innerHTML = tex(`L/L_0 = ${L === null ? '\\ldots' : texNum(L / L0())}`);
   $('bval').innerHTML = tex(fmt(b, 2));
   $('L0val').innerHTML = tex(`${L0()}\\ \\mathrm{m}`);
-  $('rec').disabled = !mark;
 }
 reads();
 
@@ -189,7 +189,7 @@ function markAt(t) {
 }
 
 function reset() { s = 0; mark = null; draw(); }
-clock({
+const ck = clock({
   step(dt) { s += beta() * S.w / CROSS * dt; draw(); },
   reset() { recs = []; $('beta').value = 0.8; $('L0').value = 230; $('late').checked = false; $('ref').checked = false; build(); reset(); },
 });
@@ -197,10 +197,10 @@ for (const id of ['beta', 'L0']) $(id).addEventListener('input', build);
 $('mark').addEventListener('click', doMark);
 $('late').addEventListener('change', () => { if (mark) markAt(mark.t); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  if (!mark) return;
+// 기록을 켜 두면 0.4 s마다 지금 자국으로 잰 점을 찍는다. 이미 찍은 (β, L/L0)는 건너뛴다. β나 L0을 바꾸면 자국이 지워지므로 다시 표시해야 한다.
+autoRecord({ clock: ck, every: 0.4, ready: () => (mark ? '' : '"동시에 표시"를 누르면 기록'), take() {
   const r = (mark.front - mark.back) / L0(), b = beta();
-  if (recs.some(x => x.b === b && Math.abs(x.r - r) < 1e-9)) return;
-  recs.push({ b, r, late: mark.late }); drawGraph();
-});
+  if (recs.some(x => x.b === b && Math.abs(x.r - r) < 1e-9)) return false;
+  recs.push({ b, r, late: mark.late }); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 reset();

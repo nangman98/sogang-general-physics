@@ -14,6 +14,7 @@
 .bar button#rec:disabled { border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 380px; } #A, #d, #V { width: 100px; } }
 @media (max-width: 860px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-tex { flex-basis: 100%; } }
+.bar .why { font-size: 13px; color: #6b6b6b; }
 </style>
 </head>
 <body>
@@ -31,7 +32,7 @@
 <label for="A">넓이 <span data-tex="A"></span> <input type="range" id="A" min="50" max="400" step="10" value="200"> <span class="read" id="Aval"></span></label>
 <label for="d">간격 <span data-tex="d"></span> <input type="range" id="d" min="0.5" max="10" step="0.5" value="4"> <span class="read" id="dval"></span></label>
 <label for="V">전지 <span data-tex="V"></span> <input type="range" id="V" min="0" max="24" step="0.5" value="12"> <span class="read" id="Vval"></span></label>
-<button id="rec">기록</button>
+<button id="rec">기록</button><span id="why" class="why"></span>
 <label for="axis">가로축 <select id="axis"><option value="A" selected>A</option><option value="invd">1/d</option><option value="Ad">A/d</option></select></label>
 <label for="ref"><input type="checkbox" id="ref"> 식 (25.2.7)</label>
 </div>

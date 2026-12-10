@@ -6,7 +6,8 @@
 // 코일 앞쪽 반의 점은 유도 전류를 따라 움직이고(빠르기 ∝ ℰ) 코일 오른쪽의 B_ind는 ℰ에 비례해 선속 변화를 거스르는 쪽을 향한다.
 // 오른쪽 위 그래프는 같은 시간축의 Φ_B와 ℰ이고 8 s가 지나면 0부터 다시 그린다. ℰ 축은 넘치면 넓어진다.
 // 기록(2026-12-09 더함). 자석이 한 끝(아래 끝 높이 10 cm 또는 0.5 cm)을 떠나 다른 끝에 닿는 한 번의 옮김마다 걸린 시간 Δt와
-// 그동안 쌓은 ∫ℰ dt(ℰ 그래프에서 칠한 넓이)를 잰다. 다른 끝에 닿아야 "기록"이 켜지고 (Δt, |∫ℰ dt|)를 오른쪽 아래 그래프에 찍는다.
+// 그동안 쌓은 ∫ℰ dt(ℰ 그래프에서 칠한 넓이)를 잰다. "기록"은 연속 기록이다. 켜 두면 옮김이 다른 끝에 닿을 때마다 (Δt, |∫ℰ dt|)를
+// 오른쪽 아래 그래프에 한 번씩 찍는다(옮김 하나에 점 하나). 기록을 켜면 재생도 시작한다.
 // 빠르게 옮기든 느리게 옮기든 점이 같은 높이 N|ΔΦ_B|에 오는 것(기전력의 넓이는 선속 변화로만 정해진다)을 학생이 찾는다.
 // 그 기준선 N|Φ_B(0.5 cm) − Φ_B(10 cm)|는 체크로 켠다(처음에는 꺼 둠). ↺는 설정을 처음 값으로 돌리고 기록을 지운다.
 import { magnetFlux, magnetPsi, magnetB } from './induction.js';
@@ -14,6 +15,7 @@ import { sig } from './fieldlines.js';
 import { tex, fmt } from '../../core/simkit.js';
 import { stage, clock, timeGraphs, bigArrow, span, qty, nice } from '../../core/simshell.js';
 import { recPanel, legend } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, board, sym, note, draggable, chevron, fieldLines, BF, INK } from './scenery.js';
 
 const Q = 2e-4, LEN = 8, A = 3, HW = 1, G0 = 0.5, G1 = 10, PER = 4, T_END = 8, VEL = '#0072B2';   // cm, s
@@ -108,8 +110,6 @@ function draw() {
   $('emfval').innerHTML = tex(`\\textcolor{#840025}{\\mathcal{E} = -N\\,d\\Phi_B/dt = ${sig(E)}\\ \\mathrm{mV}}`);
   const dn = stroke.done;
   $('areaval').innerHTML = '지난 옮김 ' + tex(`|\\textstyle\\int\\mathcal{E}\\,dt| = ${dn ? sig(dn.area) : '\\text{—}'}\\ \\mathrm{mV\\cdot s}`);
-  const why = stroke.done ? '' : '자석을 한 끝에서 다른 끝까지 옮긴 뒤 기록';
-  $('rec').disabled = !!why; $('why').textContent = why;
 }
 // ℰ 칸에서 지금 옮김이 쌓은 넓이를 칠한다(8 s 창 안의 부분만)
 function drawArea() {
@@ -174,12 +174,11 @@ const ck = clock({
   },
 });
 $('ref').addEventListener('change', drawRec);
-$('rec').addEventListener('click', () => {
-  if (!stroke.done) return;
-  const r = { dt: stroke.done.dt, area: stroke.done.area, N: N(), flip: $('flip').checked }, last = recs[recs.length - 1];
-  if (last && last.dt === r.dt && last.area === r.area) return;
-  recs.push(r); if (recs.length > 40) recs.shift(); drawRec();
-});
+// 기록을 켜 두면 옮김이 끝날 때마다 그 옮김을 한 번 찍는다. 찍은 옮김은 표시해 두어 다시 찍지 않는다.
+autoRecord({ every: 0, clock: ck, ready: () => (stroke.done && !stroke.done.taken ? '' : '옮김이 끝나면 기록'), take() {
+  const d = stroke.done; d.taken = true;
+  recs.push({ dt: d.dt, area: d.area, N: N(), flip: $('flip').checked }); if (recs.length > 40) recs.shift(); drawRec(); return true;
+} });
 $('N').addEventListener('input', () => { setRanges(true); Enow = 0; stroke = { from: endOf(gap), t0: t, tt: 0, area: 0, done: null }; draw(); });
 $('flip').addEventListener('change', () => { setRanges(true); hist = []; Enow = 0; stroke = { from: endOf(gap), t0: t, tt: 0, area: 0, done: null }; record(); drawLines(); draw(); });
 $('auto').addEventListener('change', () => { if ($('auto').checked) { gap = autoGap(t); target = gap; } else { vg = 0; target = gap; } drawLines(); draw(); });

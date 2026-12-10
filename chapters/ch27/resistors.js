@@ -3,7 +3,7 @@
 // 가장 작은 저항보다도 작아진다(27.2.7). 이미 있던 가지의 전류는 가지를 더해도 그대로다. 직렬로 바꾸면 반대로 커진다(27.1.7).
 // 장면: 기전력 ℰ = 12.0 V인 이상적인 전지와 저항 n개(1–4). 전지 옆 전류계가 전체 전류 i를, 병렬일 때 가지마다 놓인 작은 전류계가
 // 가지 전류 i_j를 보인다. 저항 몸통을 위아래로 끌거나 slider로 R_j를 바꾼다. "가지 더하기" 단추는 n을 하나 늘린다(4 다음은 1).
-// "기록"은 (n, ℰ/i)를 오른쪽 그래프에 찍는다. 같은 연결, 같은 R_1…R_4의 점은 채우고 나머지는 속 빈 점이다.
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 (n, ℰ/i)를 오른쪽 그래프에 찍는다(이미 찍은 설정은 건너뛴다). 같은 연결, 같은 R_1…R_4의 점은 채우고 나머지는 속 빈 점이다.
 // 기준선은 지금 저항 값으로 계산한 식 (27.2.7)(직렬이면 27.1.7)의 R_eq를 n마다 이은 선이고, 점선은 지금 이은 저항 가운데 가장 작은 값이다.
 // 재생하면 전하 운반자(노란 점)가 그 도선의 전류에 비례하는 빠르기로 움직인다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 // (2026-12-09) 기준선은 체크로 켠다(처음에 꺼 둠). 머리 빨간 식은 이론 쪽과 같은 (27.2.7)로 늘 둔다(사용자 지시). 직렬이면 "가장 작은 R_j" 점선은 뺀다.
@@ -11,6 +11,7 @@ import { network } from './circuit.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
 import { paints, scaleOf, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, upTo, halo, italic, lcd, recPlot, legend, readoutBox, GREEN, BLACK } from './lab.js';
 
 const EMF = 12, IDS = ['R1', 'R2', 'R3', 'R4'], START = { R1: 20, R2: 30, R3: 60, R4: 40, mode: 'parallel' };
@@ -158,8 +159,10 @@ function head() {}
 $('mode').addEventListener('change', () => { head(); build(); });
 $('ref').addEventListener('change', drawGraph);
 $('add').addEventListener('click', () => { nn = nn % 4 + 1; $('add').textContent = nn === 4 ? '1개로' : '가지 더하기'; build(); });
-$('rec').addEventListener('click', () => {
+// 기록을 켜 두면 0.3 s마다 지금 설정을 찍는다. 이미 찍은 설정은 건너뛰므로 가만히 있으면 점이 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const c = { mode: mode(), n: n(), R: Rall(), Req: EMF / net().i };
-  if (!recs.some(d => d.mode === c.mode && d.n === c.n && d.R.every((v, j) => j >= c.n || v === c.R[j]))) recs.push(c);
-  drawGraph();
-});
+  if (recs.some(d => d.mode === c.mode && d.n === c.n && d.R.every((v, j) => j >= c.n || v === c.R[j]))) return false;
+  recs.push(c); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });

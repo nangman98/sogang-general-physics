@@ -5,13 +5,14 @@
 // 측정기는 자기장 측정기를 단 나침반이고 끌어 옮긴다. 바늘과 굵은 B 화살표는 그 점의 알짜 자기장 방향이고 측정기는 그 크기를 잰다.
 // "지구 자기장"을 켜면 화면 위쪽(북쪽)으로 B_E = 30.0 μT가 더해져 바늘이 두 장의 합을 가리키고 먼 곳의 측정값이 식에서 벗어난다.
 // 도선에서 측정점까지 수직 거리 R을 점선으로 잇는다. R은 1.5 cm 이상이다. B 화살표는 나침반 테에서 시작하고 133 μT가 장면 높이의 0.55배다.
-// "기록"은 (R, 잰 B)를 오른쪽 그래프에 찍는다. 가로축은 R이나 1/R이고 기준선은 μ0i/2πR (29.1.4)다. 같은 i, 같은 지구 자기장 설정인 점은 채운다.
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (R, 잰 B)를 오른쪽 그래프에 찍되 직전 점과 같으면 건너뛴다. 가로축은 R이나 1/R이고 기준선은 μ0i/2πR (29.1.4)다. 같은 i, 같은 지구 자기장 설정인 점은 채운다.
 // 읽기 칸은 R과 잰 B다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { wireB, wiresB } from './magfield.js';
 import { sig } from './fieldlines.js';
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
 import { numTxt, upTo, italic, recPlot, legend, GREEN } from './lab.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, board, wireDot, sym, draggable, chevron, BF, INK } from './scenery.js';
 
 const RW = 0.35, RMIN = 1.5, B_REF = 133;   // cm 도선 반지름, 측정점 최소 거리, 화살표 기준(μT, 10 A에서 1.5 cm)
@@ -139,6 +140,11 @@ $('i').addEventListener('input', () => { drawLines(); draw(); });
 $('earth').addEventListener('change', draw);
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => { const M = meas(); recs.push({ i: I(), earth: $('earth').checked, R: M.R, B: M.mag }); drawGraph(); });
+// 기록을 켜 두면 0.4 s마다 지금 점을 찍는다. 직전 점과 설정, 측정기 자리, 값이 같으면 건너뛴다(가만히 있으면 점이 쌓이지 않는다).
+autoRecord({ every: 0.4, take() {
+  const M = meas(), r = { i: I(), earth: $('earth').checked, R: M.R, B: M.mag }, last = recs[recs.length - 1];
+  if (last && last.i === r.i && last.earth === r.earth && last.R === r.R && last.B === r.B) return false;
+  recs.push(r); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { $('ref').checked = false; $('i').value = 5; $('earth').checked = false; $('axis').value = 'R'; P = { x: 3, y: 0 }; recs = []; drawLines(); draw(); });
 draw();

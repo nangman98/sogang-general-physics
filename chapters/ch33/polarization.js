@@ -3,14 +3,15 @@
 // 편광되지 않은 빛은 첫 판에서 절반이 된다(33.4.1). 서로 수직인 두 판 사이에 비스듬한 판을 끼우면 빛이 다시 나온다.
 // 장면: 광원에서 나온 빛이 편광판 P1, (끼우면) 가운데 판 P3, 편광판 P2를 차례로 지나 스크린에 닿는다. 판은 빛줄기를 비스듬히 본 타원이고
 // 빗금이 편광 방향이다(수직에서 잰 각, 테두리 손잡이를 끌어 돌린다). 판 사이마다 전기장 진동 방향을 양쪽 화살표로 그리고 길이는 √I에 비례한다.
-// 측정: 광도계를 빛줄기 따라 끌어 놓으면 그 자리 세기 I/I0을 화면에 보인다(I0은 P1에 들어오는 세기). "기록"은 (θ, I/I0)를
-// 오른쪽 그래프에 찍는다. θ는 P1과 P2의 편광 방향 사이 각(0–90°)이고 가운데 판을 끼운 기록은 주황 점이다.
+// 측정: 광도계를 빛줄기 따라 끌어 놓으면 그 자리 세기 I/I0을 화면에 보인다(I0은 P1에 들어오는 세기). "기록"은 연속 기록이다.
+// 켜 두면 0.4 s마다 (θ, I/I0)를 오른쪽 그래프에 찍는다(직전 점과 같으면 건너뜀). θ는 P1과 P2의 편광 방향 사이 각(0–90°)이고 가운데 판을 끼운 기록은 주황 점이다.
 // 기록이 셋 이상이면 식 (33.4.3) 곡선 I/I0 = (I1/I0)cos²θ를 켤 수 있다. ↺는 기록을 지우고 처음 설정으로 돌린다.
 import { throughSheets, between, sig } from './em.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow } from '../../core/simshell.js';
 import { sym, place, cardBox, dragHub } from './draw33.js';
 import { panel, legend, dot, it, sb, INK } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const EC = '#009E73', RAD = Math.PI / 180, ORANGE = '#D55E00', START = { src: 'unpol', a1: 0, a2: 40, a3: 45, m: 0.86 };
 const $ = id => document.getElementById(id);
@@ -206,12 +207,14 @@ dragHub($('scene'), () => S.k.toSvg, {
 });
 for (const id of ['src', 'a1', 'a2', 'a3', 'third']) { $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); }
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const sh = chain(), I = meterI(sh, S.mx), th = between(a1(), a2());
-  recs.push({ th, I, third: third(), src: $('src').value });
+// 기록을 켜 두면 0.4 s마다 (θ, I/I0)를 찍는다. 직전 점과 θ, I/I0, 판, 광원이 모두 같으면 건너뛴다.
+autoRecord({ every: 0.4, take() {
+  const sh = chain(), I = meterI(sh, S.mx), th = between(a1(), a2()), r = { th, I, third: third(), src: $('src').value }, last = recs[recs.length - 1];
+  if (last && last.th === r.th && last.I === r.I && last.third === r.third && last.src === r.src) return false;
+  recs.push(r);
   if (recs.length > 40) recs.shift();
-  drawGraph();
-});
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   $('src').value = START.src; $('a1').value = START.a1; $('a2').value = START.a2; $('a3').value = START.a3; $('third').checked = false;
   mfr = START.m; recs = []; $('ref').checked = false; draw();

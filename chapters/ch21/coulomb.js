@@ -1,16 +1,18 @@
 // 21장 "쿨롱 법칙" 시뮬레이션(계산 coulomblaw.js, 장면 도우미 view.js). 광학대 레일에 세운 대전 구슬 두 개를 힘 센서로 잰다.
 // 구슬 1은 눈금 0 cm에 고정하고 구슬 2는 끌거나 slider로 옮겨 거리 r(5–50 cm)을 바꾼다. 구슬마다 절연 막대 밑에 힘 센서가 있고
 // 센서 화면은 구슬이 받는 힘의 +x 성분을 보인다. 두 센서 값은 전하 크기가 달라도 늘 크기가 같고 부호가 반대다(F와 −F).
-// "기록"은 지금 (q1, q2, r, F)를 오른쪽 그래프에 점으로 찍는다. 가로축은 r, 1/r², |q1||q2| 가운데 고른다.
+// "기록"은 연속 기록이다. 켜 두면 0.3 s마다 지금 (q1, q2, r, F)를 오른쪽 그래프에 점으로 찍는다(이미 찍은 설정은 건너뛴다).
+// 가로축은 r, 1/r², |q1||q2| 가운데 고른다.
 // r와 1/r² 축에서는 |q1||q2|가 지금과 같은 점, |q1||q2| 축에서는 r가 지금과 같은 점을 채워 그리고 나머지는 속 빈 점으로 둔다.
 // 교재 식 (21.1.4)를 가로축의 함수로 그린 기준선을 켜고 끌 수 있다. 1/r²와 |q1||q2| 축에서 채운 점이 둘 이상이면
 // 원점을 지나는 직선으로 맞춘 기울기를 적는다(1/r² 축에서 k|q1||q2|). ↺는 기록을 지우고 처음 값으로 돌린다.
 import { force, sensors, pointF, AXES, sameSet, curve, slopeThroughOrigin } from './coulomblaw.js';
 import { tex } from '../../core/simkit.js';
 import { stage, bigArrow, qty } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, numShort, nice125, arrowScale, barValue, halo, sym, ballDefs, ball, grip, scaleBar, placeLabels, readoutBox, scaleOf, FORCE, BLUE, INK, SERIF } from './view.js';
 
-const START = { q1: 2, q2: 3, r: 20 }, R_MIN = 5, R_MAX = 50;
+const START = { q1: 2, q2: 3, r: 20 }, R_MIN = 5, R_MAX = 50, MAXREC = 120;
 const $ = id => document.getElementById(id);
 const q1 = () => Number($('q1').value), q2 = () => Number($('q2').value), r = () => Number($('r').value);
 const now = () => ({ q1: q1(), q2: q2(), r: r() });
@@ -217,9 +219,11 @@ function texts() {
 
 for (const id of ['q1', 'q2', 'r']) $(id).addEventListener('input', draw);
 for (const id of ['axis', 'ref']) $(id).addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
+// 연속 기록. 끌거나 slider를 움직이는 동안 점이 이어지고 가만히 있으면 같은 설정이라 늘지 않는다.
+autoRecord({ every: 0.3, take() {
   const p = now();
-  if (!rec.some(c => c.q1 === p.q1 && c.q2 === p.q2 && c.r === p.r)) rec.push(p);
-  drawGraph();
-});
+  if (rec.some(c => c.q1 === p.q1 && c.q2 === p.q2 && c.r === p.r)) return false;
+  rec.push(p); if (rec.length > MAXREC) rec.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => { for (const key in START) $(key).value = START[key]; $('axis').value = 'r'; $('ref').checked = false; rec = []; sc = 0; draw(); });

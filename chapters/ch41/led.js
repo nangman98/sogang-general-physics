@@ -7,13 +7,14 @@
 // 양공과 전자가 접합에서 결합할 때마다 광자 하나가 나오고 에너지는 E_g 둘레로 조금 퍼진다(solids.js photonE).
 // 왼쪽 분광기가 들어온 광자를 파장 칸으로 세어 아래 화면에 막대를 쌓고, 센 광자 에너지의 평균으로 파장 λ를 읽는다.
 // 위 그래프는 ℰ를 바꿀 때마다 찍히는 (ℰ, I) 점이다(지금 LED는 검정, 다른 LED는 회색). 주황 커서를 끌어 켜지는 전압을 정하고
-// "기록"하면 아래 그래프에 (1/λ, eℰ_on) 점을 찍는다. "식 (41.3.1)"을 켜면 기울기 hc인 직선을 겹치고,
+// "기록"을 켜 두면 0.5 s마다 아래 그래프에 (1/λ, eℰ_on) 점을 찍는다(LED마다 점 하나, 새 값으로 바꾼다). "식 (41.3.1)"을 켜면 기울기 hc인 직선을 겹치고,
 // 기록 점이 둘 이상이면 원점을 지나는 직선의 기울기를 적는다. ↺는 기전력, LED, 체크를 처음 값으로 돌리고 기록과 분광기를 지운다.
 // 커서는 지금 LED의 전류가 흐르는 점(1 mA 넘는 점)이 둘 넘게 찍히고 분광기가 광자를 200개 넘게 센 뒤, 커서가 곧은 부분을 늘인 자리에서
-// 0.08 V 안에 있을 때만 이름을 주황으로 보이고 기록을 받는다. 그 밖에서는 회색 "맞추기 전"이고 기록 단추를 흐리게 한다.
+// 0.08 V 안에 있을 때만 이름을 주황으로 보이고 기록을 받는다. 그 밖에서는 회색 "맞추기 전"이고 기록하지 않는다.
 // 전류가 10⁻³ mA보다 작으면 0으로 적는다(역방향 바이어스).
 import { COLOR, tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { ledCurrent, LEDS, photonE, rng, H, C, EV } from './solids.js';
 import { dragger, setSlider, plotFrame, sub, halo, sym, clamp, it, texNum, svgNum, SERIF } from './scenery.js';
 
@@ -238,7 +239,6 @@ function draw() {
   }
   $('ival').innerHTML = tex(`I = ${i * 1000 < 1e-3 ? '0' : texNum(i * 1000)}\\ \\mathrm{mA}`);
   $('lval').innerHTML = lm ? `분광기 ${tex(`\\textcolor{#840025}{\\lambda = ${texNum(lm)}\\ \\mathrm{nm}}`)}` : '분광기 센 광자 없음';
-  const w = why(); $('rec').disabled = !!w; $('why').textContent = w;
   $('egval').style.display = $('show').checked ? '' : 'none';
   $('egval').innerHTML = $('show').checked ? tex(`E_g = ${g.toFixed(2)}\\ \\mathrm{eV}`) : '';
   $('emfval').innerHTML = tex(`${e.toFixed(2)}\\ \\mathrm{V}`);
@@ -268,15 +268,15 @@ function step(dt) {
   photons = photons.filter(ph => ph.s < (S ? (ph.dir > 0 ? S.reachR : S.cl - S.slitX - 60 * S.q) : 150));
 }
 function reset() { $('emf').value = 2.5; $('led').value = '1'; $('ref').checked = false; $('show').checked = false; seedAll(); clearSpec(); trace = LEDS.map(() => new Map()); rec = []; von = 1.0; addTrace(); for (let j = 0; j < 30; j++) step(0.05); draw(); }
-clock({ step(dt) { step(dt); draw(); return true; }, reset });
+const ck = clock({ step(dt) { step(dt); draw(); return true; }, reset });
 $('emf').addEventListener('input', () => { if (I() < 1e-5) photons = []; addTrace(); draw(); });
 $('led').addEventListener('change', () => { photons = []; clearSpec(); addTrace(); draw(); });
 for (const id of ['ref', 'show']) $(id).addEventListener('change', draw);
-$('rec').addEventListener('click', () => {
-  const lm = lamMeas();
-  if (!lm || why()) return;
-  rec = rec.filter(p => p.led !== led());
-  rec.push({ led: led(), lam: lm, V: von });
-  draw();
-});
+// 기록을 켜 두면 0.5 s마다 (LED, 분광기 λ, 커서 ℰ_on)을 찍는다. 셋 다 같으면 건너뛰고 같은 LED의 다른 값은 바꾼다.
+autoRecord({ clock: ck, every: 0.5, ready: () => (lamMeas() ? why() : '분광기가 광자를 더 센 뒤 기록'), take() {
+  const p = { led: led(), lam: lamMeas(), V: von };
+  if (rec.some(o => o.led === p.led && o.lam === p.lam && o.V === p.V)) return false;
+  rec = rec.filter(o => o.led !== p.led); rec.push(p);
+  draw(); return true;
+} });
 reset();

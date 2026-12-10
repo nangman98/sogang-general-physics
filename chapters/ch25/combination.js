@@ -4,13 +4,14 @@
 // 극판 사이 간격의 그림 길이는 1/C_j에 비례하고(같은 넓이의 평행판, 25.2.7), 극판마다 전하 알갱이 하나가 8 μC이다(반올림, 두 줄까지).
 // 오른쪽의 전압계와 전하계는 집게를 끌어 축전기에 물리면 그 축전기의 V_j와 +극판 전하 q_j를 잰다(집게를 빈 곳에 놓으면 제자리로 간다).
 // 전지 위 전선의 전하계는 전지가 내보낸 전하 q를 재고 읽기 칸은 q/V다. 축전기를 위아래로 끌거나 slider로 C_j를 0.5 μF 단위로 바꾼다.
-// "기록"은 (C_1, C_2, C_3, 연결, q/V)를 그래프에 찍는다. 가로축을 ΣC_j나 1/Σ(1/C_j)로 고르면 병렬 점과 직렬 점 가운데 한쪽만
+// "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (C_1, C_2, C_3, 연결, q/V)를 그래프에 찍고 이미 찍은 설정은 다시 찍지 않는다. 가로축을 ΣC_j나 1/Σ(1/C_j)로 고르면 병렬 점과 직렬 점 가운데 한쪽만
 // 기준선(가로축 값 = q/V, 체크로 켬, 처음에 꺼 둠) 위에 온다. ↺는 기록을 지우고 처음 값으로 돌린다.
 import { network, sig, sigText, parallel, series } from './capacitance.js';
 import { tex } from '../../core/simkit.js';
 import { stage } from '../../core/simshell.js';
 import { paints, sym, draggable, cell, chargeDot, digiMeter, texMu, INK } from './scenery.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
+import { autoRecord } from '../../core/autorec.js';
 
 const $ = id => document.getElementById(id);
 const START = { C1: 2, C2: 4, C3: 6, V: 12, mode: 'parallel' };
@@ -168,7 +169,6 @@ function texts() {
   $('Cval').innerHTML = c === null ? tex('C_\\text{eq} = q/V = \\text{—}') : texMu(`\\textcolor{#840025}{C_\\text{eq} = q/V = ${sig(c * 1e6)}\\ \\mathrm{ZZMU F}}`);
   for (const j of [1, 2, 3]) $(`C${j}val`).innerHTML = texMu(`${sig(Cs()[j - 1])}\\ \\mathrm{ZZMU F}`);
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
-  $('rec').disabled = c === null;
 }
 
 // 기록 그래프. 세로 q/V (μF), 가로 ΣC_j 또는 1/Σ(1/C_j) (μF)
@@ -211,13 +211,13 @@ for (const id of ['C1', 'C2', 'C3', 'V']) $(id).addEventListener('input', draw);
 $('mode').addEventListener('change', draw);
 $('axis').addEventListener('change', drawGraph);
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const c = Ceq();
-  if (c === null) return;
-  const r = { C: Cs(), mode: mode(), y: c * 1e6 };
-  if (!recs.some(o => o.mode === r.mode && o.C.join() === r.C.join())) recs.push(r);
-  drawGraph();
-});
+// 기록을 켜 두면 0.4 s마다 지금 설정의 점을 찍는다. 이미 찍은 설정이면 건너뛴다.
+autoRecord({ every: 0.4, ready: () => (Ceq() === null ? 'V > 0이면 기록' : ''), take() {
+  const r = { C: Cs(), mode: mode(), y: Ceq() * 1e6 };
+  if (recs.some(o => o.mode === r.mode && o.C.join() === r.C.join())) return false;
+  recs.push(r); if (recs.length > 120) recs.shift();
+  drawGraph(); return true;
+} });
 $('reset').addEventListener('click', () => {
   for (const key of ['C1', 'C2', 'C3', 'V']) $(key).value = START[key];
   $('mode').value = START.mode; $('axis').value = 'sum'; $('ref').checked = false; recs = []; clips.v.at = clips.q.at = null; draw();

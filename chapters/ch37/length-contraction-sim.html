@@ -11,8 +11,8 @@
 .bar { gap: 6px 14px; }
 .bar input[type=range] { width: 110px; }
 .bar button#mark, .bar button#rec { width: auto; border-radius: 18px; padding: 0 14px; }
-.bar button#rec { background: var(--crimson); border-color: var(--crimson); color: var(--bg); }
-.bar button#rec:disabled, .bar button#mark:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
+.bar button#rec { min-width: 112px; border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+.bar button#mark:disabled { background: var(--bg); border-color: var(--line); color: #9a9a9a; cursor: default; }
 @media (min-width: 861px) { .page.screen { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .page.screen .stagewrap { height: 440px; } .page.screen svg.graphs { height: 400px; } }
 @media (max-width: 480px) { .sim-head .eq { flex-wrap: wrap; } .sim-head .eq-no { flex-basis: 100%; text-align: right; } }

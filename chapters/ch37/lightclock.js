@@ -9,10 +9,11 @@
 //   "움직이는 시계가 한 번 똑딱하는 동안 역의 두 시계는 γ배 긴 시간을 잰다."
 // 두 칸의 빛은 식으로 놓지 않고 runClock(relativity.js)으로 실제로 움직인다. 빛은 어느 기준틀에서나 속력 c로 간다는 것만 쓰고
 // 거울에 닿고 광원으로 돌아오는 순간을 찾아 역 시계 C1(출발)과 C2(도착)가 찍는다. 시계 값은 빛이 도착한 뒤에 읽기 칸에 나온다.
-// 반쪽 경로에 자를 댄 길이 L을 함께 적는다. "기록"은 지금 (β, Δt/Δt0)를 오른쪽 그래프에 찍고 γ = 1/√(1 − β²) (37.1.8) 곡선을 기준선으로 겹친다.
+// 반쪽 경로에 자를 댄 길이 L을 함께 적는다. "기록"은 연속 기록이다. 켜 두면 역 시계가 Δt를 잰 뒤 (β, Δt/Δt0)를 오른쪽 그래프에 찍고 γ = 1/√(1 − β²) (37.1.8) 곡선을 기준선으로 겹친다.
 import { runClock, gamma, C } from './relativity.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
 import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { clamp, halo, it, text, dragger, setSlider, cardBox, texNum, svgNum, plotFrame, qname, SERIF } from './scenery.js';
 
 const D = 1, CAR = 2.2, WALL = 1.3 / 6.6713, HOLD = 0.8;   // m, 기차 길이(D 단위), 화면 시간(s)/ns(1배속), 끝난 뒤 쉬는 시간(s)
@@ -37,7 +38,6 @@ function reads() {
   $('tval').innerHTML = `역 시계 ${tex(`\\textcolor{#840025}{\\Delta t = ${c ? texNum(dt) : '\\ldots'}\\ \\mathrm{ns}}`)}`;
   $('gval').innerHTML = tex(`\\Delta t/\\Delta t_0 = ${c ? texNum(lc.dt / lc.dt0) : '\\ldots'}`);
   if (c) done = true;
-  $('rec').disabled = !done;
   $('bval').innerHTML = tex(fmt(b, 2));
 }
 reads();
@@ -222,9 +222,10 @@ const ck = clock({
 });
 $('beta').addEventListener('input', () => { tau = 0; rest = 0; done = false; build(); });
 $('ref').addEventListener('change', drawGraph);
-$('rec').addEventListener('click', () => {
-  const lc = S?.lc; if (!done || !lc) return;
-  const b = beta(); if (recs.some(r => r.b === b)) return;
-  recs.push({ b, r: lc.dt / lc.dt0 }); drawGraph();
-});
+// 기록을 켜 두면 0.4 s마다 지금 잰 점을 찍는다. 이미 찍은 β는 건너뛴다(같은 β에서는 값이 같다).
+autoRecord({ clock: ck, every: 0.4, ready: () => (done && S?.lc ? '' : '빛이 광원에 돌아오면 기록'), take() {
+  const lc = S.lc, b = beta();
+  if (recs.some(r => r.b === b)) return false;
+  recs.push({ b, r: lc.dt / lc.dt0 }); if (recs.length > 120) recs.shift(); drawGraph(); return true;
+} });
 reset();

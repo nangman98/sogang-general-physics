@@ -7,10 +7,11 @@
 // μ = 2.00 × 10⁻²³ J/T, k = 1.38 × 10⁻²³ J/K로 퀴리 상수는 C = M_max μ/3k = 0.483 M_max K/T다.
 // 오른쪽 그래프는 기록 그래프다. "기록"은 (B_ext/T, 잰 M/M_max)를 찍고 퀴리 법칙 직선(32.7.2), 쌍극자 방향이 연속인 모형의 평균
 // L(x) = coth x − 1/x 곡선, 포화값 1을 기준선으로 겹친다(체크로 켜며 처음에는 꺼 둠). 위 작은 칸은 같은 기록을 B_ext/T 0–0.5 T/K로 늘려 본 것이다.
-// 기록은 3 s 넘게 평균한 뒤에만 된다(짧은 평균의 잡음 큰 점을 막는다, 2026-12-09). ↺는 B_ext, T를 처음 값으로 돌리고 기록을 지운다.
+// "기록"은 연속 기록이다. 켜 두면 3 s 평균이 찰 때마다 점을 찍는다(짧은 평균의 잡음 큰 점을 막는다). ↺는 B_ext, T를 처음 값으로 돌리고 기록을 지운다.
 import { magnetization, curieOverMmax, metropolis, KB } from './matter.js';
 import { tex } from '../../core/simkit.js';
 import { stage, clock } from '../../core/simshell.js';
+import { autoRecord } from '../../core/autorec.js';
 import { paints, sym, sub, halo, num, clamp, plotFrame, it, BFLD, VOLT, RED } from './scenery.js';
 import { legend } from './recplot.js';
 
@@ -137,8 +138,6 @@ function draw() {
   $('aval').innerHTML = tex(`\\text{평균한 시간 } ${num(tAvg)}\\ \\mathrm{s}`);
   $('Bval').innerHTML = tex(`${p.B.toFixed(2)}\\ \\mathrm{T}`);
   $('Tval').innerHTML = tex(`${p.T}\\ \\mathrm{K}`);
-  const why = tAvg < TREC ? `${TREC} s 넘게 평균한 뒤 기록` : '';
-  $('rec').disabled = !!why; $('why').textContent = why;
 }
 
 // 메트로폴리스 걸음. 한 프레임에 쌍극자마다 몇 번 작은 회전을 시도한다. 흔들림 폭은 온도가 높을수록 크다.
@@ -156,10 +155,11 @@ $('ref').addEventListener('change', draw);
 // 값을 바꾸면 메트로폴리스 걸음 200번으로 새 값에 맞게 흔든 뒤 평균을 새로 시작한다
 $('B').addEventListener('input', () => { burn(); restartAvg(); drawField(); draw(); });
 $('T').addEventListener('input', () => { burn(); restartAvg(); draw(); });
-$('rec').addEventListener('click', () => {
-  if (tAvg < TREC) return;
-  const p = par(), r = { x: p.B / p.T, M: Mavg(), B: p.B, T: p.T }, last = recs[recs.length - 1];
-  if (last && last.B === r.B && last.T === r.T && last.M === r.M) return;
-  recs.push(r); if (recs.length > 60) recs.shift(); draw();
-});
+// 기록을 켜 두면 3 s 평균이 찰 때마다 점을 하나 찍고 평균을 새로 시작한다. 같은 설정에서도 점마다 따로 잰 평균이다.
+autoRecord({ clock: ck, every: 0, ready: () => (tAvg < TREC ? `${TREC} s 평균 중` : ''), take() {
+  const p = par();
+  recs.push({ x: p.B / p.T, M: Mavg(), B: p.B, T: p.T }); if (recs.length > 60) recs.shift();
+  restartAvg(); draw();
+} });
 draw();
+

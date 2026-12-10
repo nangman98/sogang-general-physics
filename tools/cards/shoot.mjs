@@ -6,7 +6,7 @@ const c = JSON.parse(fs.readFileSync('chapters/chapters.json', 'utf8'));
 const jobs = [];
 for (const [k, v] of Object.entries(c)) for (const p of v.pages) {
   const dir = `chapters/ch${String(k).padStart(2, '0')}`, s = fs.readFileSync(`${dir}/${p}`, 'utf8');
-  const m = s.match(/href="([^"]+-sim\.html)"/);
+  const m = s.match(/href="([^"]*sim\.html)"/);
   const key0 = `ch${String(k).padStart(2, '0')}-${p.replace('.html', '')}`, FIG = ['ch06-circular', 'ch24-potential-energy'];
   if (FIG.includes(key0)) { jobs.push({ key: key0, url: `${dir}/${p}`, sim: false, fig: true }); continue; }
   jobs.push({ key: `ch${String(k).padStart(2, '0')}-${p.replace('.html', '')}`, url: m ? `${dir}/${m[1]}` : `${dir}/${p}`, sim: !!m });

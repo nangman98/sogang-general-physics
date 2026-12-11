@@ -1,6 +1,6 @@
 // 목차 카드 그림 찍기. 짝 시뮬레이션의 #scene을 ▶ 2 s 뒤에 찍는다(수치 카드는 숨김). 레포 루트에서 미리보기 서버(8800)를 띄우고
 // node tools/cards/shoot.mjs [이름 일부] 다음 python3 tools/cards/crop.py 로 assets/cards/*.webp(480 px 정사각형)를 만든다.
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const { chromium } = await import('playwright').catch(() => import('/opt/node22/lib/node_modules/playwright/index.mjs'));
 import fs from 'fs';
 const c = JSON.parse(fs.readFileSync('chapters/chapters.json', 'utf8'));
 const jobs = [];

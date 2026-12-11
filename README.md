@@ -1,46 +1,22 @@
-# Sogang General Physics Simulations
+# 서강대 일반물리 시뮬레이션
 
-Interactive 3D simulations for General Physics I and II at Sogang University, organized by the chapters and modules of Halliday, Resnick, and Walker, *Principles of Physics*, 12th edition (International Adaptation). Screen text is Korean with the textbook English terms in parentheses. Symbols, units, and equations follow the textbook. No textbook figures, text, or problem statements are reproduced.
+서강대학교 일반물리 I·II(1–41장)의 웹 이론 쪽과 시뮬레이션이다. 기준 교재는 Halliday·Resnick·Walker, *Principles of Physics* 12e (International Adaptation)이다. 화면 글은 한국어이고 물리 용어는 괄호에 교재 영어를 둔다. 교재 그림, 본문, 문제는 옮기지 않았다.
 
-## Run locally
+- 사이트 https://nangman98.github.io/sogang-general-physics/
+- 관리 매뉴얼(고치기, 더하기, 점검, 올리기) [MANUAL.md](MANUAL.md)
+- 학교 서버 설치 안내 [DEPLOY.md](DEPLOY.md)
 
-ES modules need a web server.
-
-```sh
-python3 -m http.server 8800 --bind 127.0.0.1
-# open http://127.0.0.1:8800/
-```
-
-Tests (Node 20 or later)
+## 바로 해 보기
 
 ```sh
-npm test
+python3 -m http.server 8800 --bind 127.0.0.1   # http://127.0.0.1:8800/ 을 연다
+npm test                                        # 계산 시험 (Node 20 이상)
+python3 tools/build_index.py                    # 쪽을 더하거나 뺀 뒤 목차 다시 만들기
+python3 tools/package.py                        # 학교 서버용 zip (dist/)
 ```
 
-Rebuild the catalog after adding a screen. The first command saves the scene thumbnails in `assets/thumbs/` and needs the local server and Google Chrome.
+## 라이선스와 출처
 
-```sh
-node tools/make_thumbs.mjs
-python3 tools/build_index.py
-```
-
-## Layout
-
-| Path | Content |
-|---|---|
-| `index.html` | catalog of 126 screens, built from `data/textbook_toc.json` |
-| `assets/thumbs/` | catalog thumbnails, one JPEG per built screen (`tools/make_thumbs.mjs`) |
-| `core/theme.css` | shared look (approved Codex 3D preview, with contrast and size fixes) |
-| `core/format.js` | numbers with 3 significant figures, U+2212 minus, scientific notation from 10³ and below 10⁻² |
-| `core/stage3d.js` | shared 3D stage (lighting, board, fixed-size labels, compass, keyboard orbit) |
-| `core/app.js` | page shell, activity tabs, and fixed-step run loop |
-| `core/math.js` | KaTeX rendering (`vendor/katex`, 0.19.0) |
-| `sims/chNN/<module>-<name>/` | one screen per folder (`model.js`, `model.test.js`, `view.js`, `spec.js`, `index.html`, `README.md`) |
-| `vendor/three/` | three.js 0.187.0 (MIT) |
-| `vendor/katex/` | KaTeX 0.19.0 (MIT) |
-
-A screen folder name starts with its catalog screen id, for example `ch04/4-2-projectile` for screen 4-2 (Module 4.4). The model has no DOM access and is tested with `node --test`.
-
-## Screen URL options
-
-Controls can be set from the URL, for example `sims/ch01/1-1-measurement/index.html?activity=scale&quantity=mass&n=-3`.
+- KaTeX 0.19.0 (MIT) `vendor/katex/`
+- 1장 사진 출처 `chapters/ch01/img/credits.json` (퍼블릭 도메인, CC0)
+- `sims/`와 `core/`의 3D 파일은 예전 화면이며 목차에 나오지 않는다

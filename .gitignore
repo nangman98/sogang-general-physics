@@ -2,3 +2,4 @@ node_modules/
 .DS_Store
 .probe/
 __pycache__/
+dist/

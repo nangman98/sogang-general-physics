@@ -42,7 +42,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 for (const md of fs.readdirSync(MAN).filter(n => n.endsWith('.md'))) {
   const name = md.replace(/\.md$/, ''), tmp = path.join(MAN, `_${name}.html`);
-  const toc = name === '관리_매뉴얼' ? ['--toc', '--toc-depth=2'] : [];
+  const toc = name === '관리_매뉴얼' ? ['--toc', '--toc-depth=2'] : ['-M', 'compact=true'];
   execFileSync('pandoc', [path.join(MAN, md), '-f', 'markdown', '-t', 'html5', '-s', '--template', path.join(ROOT, 'tools/manual/template.html'), ...toc, '-o', tmp]);
   const page = await browser.newPage();
   await page.goto(`${base}/manual/_${encodeURIComponent(name)}.html`, { waitUntil: 'networkidle' });

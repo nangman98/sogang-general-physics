@@ -38,6 +38,8 @@
 | `tools/build_index.py` | `index.html` 목차 생성 |
 | `tools/check/` | 화면 점검 도구 (아래 §점검) |
 | `docs/` | 점검 기록과 21–41장 내용 조사 |
+| `manual/` | 사람용 관리 매뉴얼과 학교 서버 설치 안내(md 원본과 PDF). 사이트 구조나 작업 방법이 바뀌면 매뉴얼도 고치고 `node tools/build_manual.mjs`로 PDF를 다시 만든다 |
+| `tools/package.py` | 학교 서버용 zip(`dist/`, site와 manual PDF). 미리보기는 `python3 tools/serve.py` |
 | `sims/`, `core/app.js`, `core/stage3d.js` 등 | 예전 3D 화면. 목차에 나오지 않는다. 손대지 않는다 |
 
 `README.md`는 예전 3D 구조를 설명한다. 지금 구조는 이 파일이 맞다.

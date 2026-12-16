@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>용어 풀이 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html" class="on" aria-current="page">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">시작하기</div>
+<h1>용어 풀이</h1>
+<p class="lead">이 매뉴얼에 나오는 말을 미리 풀어 둔다. 모르는 말이 나오면 이 쪽으로 돌아온다. 검색 칸에 낱말을 넣어도 된다.</p>
+<h2 id="컴퓨터와-파일">컴퓨터와 파일<a class="anchor" href="#컴퓨터와-파일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>파일, 폴더</td>
+<td>컴퓨터에 저장된 문서 하나가 파일, 파일을 담는 상자가 폴더다. 폴더 안에 폴더가 또 있을 수 있다</td>
+</tr>
+<tr class="even">
+<td>경로</td>
+<td>파일이 어느 폴더 안에 있는지 <code>/</code>로 이어 적은 것. <code>chapters/ch05/index.html</code>은 <code>chapters</code> 폴더 안 <code>ch05</code> 폴더 안의 <code>index.html</code> 파일이다</td>
+</tr>
+<tr class="odd">
+<td>사이트 폴더</td>
+<td>이 사이트의 파일 전체가 들어 있는 맨 위 폴더. 이름은 <code>sogang-general-physics</code>다. 이 매뉴얼의 경로는 모두 이 폴더를 기준으로 적는다</td>
+</tr>
+<tr class="even">
+<td>확장자</td>
+<td>파일 이름 끝의 <code>.html</code>, <code>.js</code> 같은 부분. 파일의 종류를 나타낸다. Windows는 처음에 확장자를 숨기니 <a href="install.html#확장자-보이게-하기">프로그램 설치</a>대로 보이게 해 둔다</td>
+</tr>
+<tr class="odd">
+<td>편집기</td>
+<td>파일 안의 글을 고치는 프로그램. 이 매뉴얼은 VS Code를 쓴다. 메모장이나 한글(HWP)로 고치지 않는다</td>
+</tr>
+<tr class="even">
+<td>터미널</td>
+<td>글자로 명령을 입력하는 창. VS Code 안에 있다. 명령을 입력하고 <kbd>Enter</kbd>를 누르면 실행된다</td>
+</tr>
+<tr class="odd">
+<td>명령</td>
+<td>터미널에 입력하는 한 줄. 예 <code>py tools/serve.py</code></td>
+</tr>
+<tr class="even">
+<td>인코딩 (UTF-8)</td>
+<td>글자를 파일에 저장하는 방식. 이 사이트의 파일은 모두 UTF-8이다. VS Code는 처음부터 UTF-8로 저장한다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="사이트를-이루는-파일">사이트를 이루는 파일<a class="anchor" href="#사이트를-이루는-파일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HTML (<code>.html</code>)</td>
+<td>웹 쪽 하나. 화면에 보이는 글과 그 배치가 들어 있다. 이 사이트에서 고칠 일의 대부분은 html 파일 안의 글을 바꾸는 일이다</td>
+</tr>
+<tr class="even">
+<td>태그</td>
+<td>HTML에서 <code>&lt;p&gt;</code>, <code>&lt;/p&gt;</code>처럼 꺾쇠로 둘러싼 표시. 글의 종류(문단, 제목, 목록)를 정한다. 태그는 지우지 않고 사이의 글만 고친다</td>
+</tr>
+<tr class="odd">
+<td>속성</td>
+<td>태그 안의 <code>class="k"</code>, <code>data-tex="…"</code> 같은 부분. 큰따옴표 안의 값만 고친다</td>
+</tr>
+<tr class="even">
+<td>CSS (<code>.css</code>)</td>
+<td>색, 글꼴, 글자 크기 같은 모양을 정하는 파일</td>
+</tr>
+<tr class="odd">
+<td>JavaScript (<code>.js</code>)</td>
+<td>시뮬레이션이 움직이게 하는 프로그램 파일</td>
+</tr>
+<tr class="even">
+<td>모듈</td>
+<td>다른 js 파일에서 불러 쓰는 js 파일. 이 사이트의 js는 모두 모듈 방식이라 미리보기 서버로 열어야 돈다</td>
+</tr>
+<tr class="odd">
+<td>JSON (<code>.json</code>)</td>
+<td>목록을 적어 둔 파일. 이 사이트에서는 장 이름과 쪽 순서를 적는다</td>
+</tr>
+<tr class="even">
+<td>SVG (<code>.svg</code>)</td>
+<td>선과 글자로 된 그림 파일. 이론 쪽 그림이 모두 SVG다. 크게 해도 깨지지 않는다</td>
+</tr>
+<tr class="odd">
+<td>WebP (<code>.webp</code>)</td>
+<td>사진 같은 그림 파일 형식. 목차 카드 그림과 이 매뉴얼의 캡처가 WebP다</td>
+</tr>
+<tr class="even">
+<td>Python (<code>.py</code>)</td>
+<td>목차 만들기, zip 만들기, 그림 그리기에 쓰는 프로그램 파일. Python을 깔아야 실행된다</td>
+</tr>
+<tr class="odd">
+<td>KaTeX</td>
+<td>웹에서 수식을 그려 주는 도구. <code>\frac{a}{b}</code> 같은 글을 분수로 그린다(<a href="math.html">수식 쓰기</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="사이트의-화면">사이트의 화면<a class="anchor" href="#사이트의-화면" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>목차</td>
+<td>사이트 첫 화면(<code>index.html</code>). 정사각형 카드 하나가 이론 쪽 하나다</td>
+</tr>
+<tr class="even">
+<td>목차 카드</td>
+<td>목차의 정사각형 칸. 시뮬레이션 장면을 찍은 그림과 쪽 이름이 있다</td>
+</tr>
+<tr class="odd">
+<td>이론 쪽</td>
+<td>정의, 빨간 식, 그림이 있는 쪽. 한 화면에 스크롤 없이 들어간다</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 쪽</td>
+<td>장면을 움직이고 값을 재는 쪽. 파일 이름이 <code>-sim.html</code>로 끝난다</td>
+</tr>
+<tr class="odd">
+<td>짝</td>
+<td>이론 쪽 하나와 시뮬레이션 쪽 하나는 짝이다. 이론 쪽 맨 아래 “다음 →”이 짝 시뮬레이션으로 간다</td>
+</tr>
+<tr class="even">
+<td>빨간 식</td>
+<td>쪽마다 가운데 크게 나오는 진한 빨간색(#840025) 식 하나. 교재 식을 그대로 옮긴 것이다. 짝 두 쪽에 똑같이 있다</td>
+</tr>
+<tr class="odd">
+<td>식 번호</td>
+<td>빨간 식 오른쪽의 <code>(5.1.1)</code> 같은 번호. 교재 식 번호다</td>
+</tr>
+<tr class="even">
+<td>용어 강조</td>
+<td>처음 나오는 물리 용어를 빨간 굵은 글씨로 “한국어 (교재 영어)”처럼 쓴 것</td>
+</tr>
+<tr class="odd">
+<td>장면</td>
+<td>시뮬레이션 쪽 위쪽의 그림. 물건과 굵은 화살표가 움직인다</td>
+</tr>
+<tr class="even">
+<td>측정값 카드</td>
+<td>장면 왼쪽 위의 흰 상자. 재고 있는 값 2–3개를 보인다</td>
+</tr>
+<tr class="odd">
+<td>조작 막대</td>
+<td>장면 아래의 단추와 slider 줄</td>
+</tr>
+<tr class="even">
+<td>slider</td>
+<td>끌어서 값을 바꾸는 막대. HTML에서는 <code>&lt;input type="range"&gt;</code>다</td>
+</tr>
+<tr class="odd">
+<td>기록</td>
+<td>시뮬레이션 쪽의 <strong>기록</strong> 단추. 한 번 누르면 켜지고 정해진 시간마다 지금 값을 그래프에 점으로 찍는다. 다시 누르면 멈춘다</td>
+</tr>
+<tr class="even">
+<td>기준선</td>
+<td>교재 식으로 그린 곡선. 체크 칸으로 켜고 처음에는 꺼져 있다. 학생이 잰 점과 비교하는 데 쓴다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="github와-올리기">GitHub와 올리기<a class="anchor" href="#github와-올리기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>저장소 (repository)</td>
+<td>사이트 파일 전체와 고친 기록을 함께 보관하는 곳. GitHub 웹사이트에 있다</td>
+</tr>
+<tr class="even">
+<td>GitHub</td>
+<td>저장소를 보관하고 사이트를 인터넷에 띄워 주는 서비스</td>
+</tr>
+<tr class="odd">
+<td>GitHub Pages</td>
+<td>GitHub가 저장소의 파일을 그대로 웹사이트로 띄워 주는 기능. 지금 사이트 주소가 이것이다</td>
+</tr>
+<tr class="even">
+<td>GitHub Desktop</td>
+<td>내 컴퓨터와 GitHub 저장소 사이에서 파일을 주고받는 프로그램</td>
+</tr>
+<tr class="odd">
+<td>클론 (clone)</td>
+<td>저장소를 내 컴퓨터에 처음 통째로 받는 일. 한 번만 한다</td>
+</tr>
+<tr class="even">
+<td>커밋 (commit)</td>
+<td>“여기까지 고쳤다”고 기록을 한 번 남기는 일. 기록마다 짧은 설명을 붙인다. 아직 내 컴퓨터에만 있다</td>
+</tr>
+<tr class="odd">
+<td>푸시 (push)</td>
+<td>내 컴퓨터에 남긴 커밋을 GitHub로 올리는 일. 올리면 1–2분 뒤 사이트가 바뀐다</td>
+</tr>
+<tr class="even">
+<td>풀 (pull)</td>
+<td>다른 사람이 GitHub에 올린 것을 내 컴퓨터로 받는 일</td>
+</tr>
+<tr class="odd">
+<td>main</td>
+<td>저장소의 기본 줄기(branch) 이름. 이 사이트는 main 하나만 쓴다</td>
+</tr>
+<tr class="even">
+<td>되돌리기 (revert)</td>
+<td>이미 올린 커밋을 거꾸로 되돌리는 새 커밋을 만드는 일. 기록은 지워지지 않는다</td>
+</tr>
+<tr class="odd">
+<td>공동 작업자 (collaborator)</td>
+<td>저장소에 고친 것을 올릴 권한이 있는 사람</td>
+</tr>
+</tbody>
+</table>
+<h2 id="이-사이트에서만-쓰는-말">이 사이트에서만 쓰는 말<a class="anchor" href="#이-사이트에서만-쓰는-말" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>미리보기 서버</td>
+<td>내 컴퓨터에서 사이트를 열어 볼 수 있게 해 주는 작은 프로그램. <code>tools/serve.py</code>다(<a href="preview.html">미리보기 켜고 끄기</a>)</td>
+</tr>
+<tr class="even">
+<td><code>chapters.json</code></td>
+<td>장 이름과 장마다 이론 쪽, 시뮬레이션 쪽 순서를 적은 파일</td>
+</tr>
+<tr class="odd">
+<td><code>build_index.py</code></td>
+<td><code>chapters.json</code>과 이론 쪽을 읽어 목차 <code>index.html</code>을 다시 만드는 프로그램</td>
+</tr>
+<tr class="even">
+<td><code>package.py</code></td>
+<td>학교 서버에 올릴 zip을 만드는 프로그램</td>
+</tr>
+<tr class="odd">
+<td>공용 틀</td>
+<td>모든 시뮬레이션이 같이 쓰는 <code>core/</code> 폴더의 파일. 하나를 고치면 모든 쪽이 바뀐다</td>
+</tr>
+<tr class="even">
+<td>계산 모듈</td>
+<td>장 폴더 안의 화면 없는 계산 파일(예 <code>newton.js</code>). 교재 식이 들어 있고 시험 파일(<code>.test.js</code>)로 맞는지 확인한다</td>
+</tr>
+<tr class="odd">
+<td><code>CLAUDE.md</code></td>
+<td>AI 코딩 도구에게 주는 작업 규칙서. 사람이 읽을 필요는 없다(<a href="ai.html">AI 도구로 고치기</a>)</td>
+</tr>
+<tr class="even">
+<td>정리본 zip</td>
+<td><code>package.py</code>가 만든 학교 서버용 압축 파일. <code>site</code> 폴더(올릴 것)와 <code>manual</code> 폴더(이 매뉴얼)가 들어 있다</td>
+</tr>
+</tbody>
+</table>
+
+<nav class="pager"><a class="prev" href="index.html"><span>이전</span>처음 읽는 분께</a><a class="next" href="tour.html"><span>다음</span>사이트 둘러보기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/terms.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#컴퓨터와-파일">컴퓨터와 파일</a></li><li class="l2"><a href="#사이트를-이루는-파일">사이트를 이루는 파일</a></li><li class="l2"><a href="#사이트의-화면">사이트의 화면</a></li><li class="l2"><a href="#github와-올리기">GitHub와 올리기</a></li><li class="l2"><a href="#이-사이트에서만-쓰는-말">이 사이트에서만 쓰는 말</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

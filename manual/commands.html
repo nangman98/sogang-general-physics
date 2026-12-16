@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>명령 모음 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html" class="on" aria-current="page">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">도움말</div>
+<h1>명령 모음</h1>
+<p class="lead">이 매뉴얼에 나오는 명령을 한곳에 모았다. 모두 VS Code 터미널에서 사이트 폴더 맨 위에 서서 입력한다. Windows는 py, Mac은 python3으로 시작하는 것만 다르다.</p>
+<h2 id="매일-쓰는-것">매일 쓰는 것<a class="anchor" href="#매일-쓰는-것" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="tabs">
+<div class="tab" data-os="Windows">
+<pre class="text"><code>py tools/serve.py</code></pre>
+<p>미리보기 켜기. 브라우저로 <code>http://127.0.0.1:8800/</code>. 끄기는 그 터미널에서 <kbd>Ctrl</kbd>+<kbd>C</kbd></p>
+<pre class="text"><code>py tools/build_index.py</code></pre>
+<p>목차(<code>index.html</code>) 다시 만들기</p>
+</div>
+<div class="tab" data-os="Mac">
+<pre class="text"><code>python3 tools/serve.py</code></pre>
+<p>미리보기 켜기. 브라우저로 <code>http://127.0.0.1:8800/</code>. 끄기는 그 터미널에서 <kbd>Ctrl</kbd>+<kbd>C</kbd></p>
+<pre class="text"><code>python3 tools/build_index.py</code></pre>
+<p>목차(<code>index.html</code>) 다시 만들기</p>
+</div>
+</div>
+<h2 id="전체-표">전체 표<a class="anchor" href="#전체-표" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하는 일</th>
+<th>Windows</th>
+<th>Mac</th>
+<th>자세히</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>미리보기 켜기</td>
+<td><code>py tools/serve.py</code></td>
+<td><code>python3 tools/serve.py</code></td>
+<td><a href="preview.html">미리보기</a></td>
+</tr>
+<tr class="even">
+<td>다른 번호로 켜기</td>
+<td><code>py tools/serve.py 8801</code></td>
+<td><code>python3 tools/serve.py 8801</code></td>
+<td><a href="preview.html#이미-켜져-있다고-나올-때">미리보기</a></td>
+</tr>
+<tr class="odd">
+<td>목차 다시 만들기</td>
+<td><code>py tools/build_index.py</code></td>
+<td><code>python3 tools/build_index.py</code></td>
+<td><a href="toc.html">장 구성과 목차</a></td>
+</tr>
+<tr class="even">
+<td>카드 그림 찍기 (미리보기 8800)</td>
+<td><code>node tools/cards/shoot.mjs ch05-third</code></td>
+<td>같음</td>
+<td><a href="toc.html#카드-그림-다시-찍기">카드 그림</a></td>
+</tr>
+<tr class="odd">
+<td>카드 그림 자르기</td>
+<td><code>py tools/cards/crop.py</code></td>
+<td><code>python3 tools/cards/crop.py</code></td>
+<td>같은 곳</td>
+</tr>
+<tr class="even">
+<td>한 장 그림 다시 그리기</td>
+<td><code>py chapters/ch05/make_figs.py</code></td>
+<td><code>python3 chapters/ch05/make_figs.py</code></td>
+<td><a href="figures.html">그림</a></td>
+</tr>
+<tr class="odd">
+<td>계산 시험 전부</td>
+<td><code>npm test</code></td>
+<td>같음</td>
+<td><a href="check.html#계산-시험-npm-test">점검하기</a></td>
+</tr>
+<tr class="even">
+<td>계산 시험 한 파일</td>
+<td><code>node --test chapters/ch02/kinematics.test.js</code></td>
+<td>같음</td>
+<td>같은 곳</td>
+</tr>
+<tr class="odd">
+<td>Chrome 위치 알려 주기</td>
+<td><code>$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"</code></td>
+<td>필요 없음</td>
+<td><a href="check.html#처음-한-번-chrome-위치-알려-주기">화면 점검</a></td>
+</tr>
+<tr class="even">
+<td>화면 점검</td>
+<td><code>node tools/check/pagecheck.mjs ../check-out 주소…</code></td>
+<td>같음</td>
+<td><a href="check.html#화면-점검-pagecheck">화면 점검</a></td>
+</tr>
+<tr class="odd">
+<td>조작 점검</td>
+<td><code>node tools/check/sweep.mjs ../check-out 주소…</code></td>
+<td>같음</td>
+<td><a href="check.html#조작-점검-sweep">조작 점검</a></td>
+</tr>
+<tr class="even">
+<td>글 검사</td>
+<td><code>py tools/check/check_ai_tells.py 파일…</code></td>
+<td><code>python3 tools/check/check_ai_tells.py 파일…</code></td>
+<td><a href="check.html#글-검사">글 검사</a></td>
+</tr>
+<tr class="odd">
+<td>빨간 식 대조</td>
+<td><code>py tools/check/redeq.py . 교재글폴더 05</code></td>
+<td><code>python3 tools/check/redeq.py . 교재글폴더 05</code></td>
+<td><a href="check.html#교재-식과-빨간-식-대조-redeq.py">교재 대조</a></td>
+</tr>
+<tr class="even">
+<td>학교 서버용 zip</td>
+<td><code>py tools/package.py</code></td>
+<td><code>python3 tools/package.py</code></td>
+<td><a href="school.html">학교 서버용 파일</a></td>
+</tr>
+<tr class="odd">
+<td>매뉴얼 웹 쪽만</td>
+<td><code>node tools/build_manual.mjs --web</code></td>
+<td>같음</td>
+<td><a href="this-manual.html#매뉴얼-만들기">이 매뉴얼 고치기</a></td>
+</tr>
+<tr class="even">
+<td>매뉴얼 웹 쪽과 PDF</td>
+<td><code>node tools/build_manual.mjs</code></td>
+<td>같음</td>
+<td>같은 곳</td>
+</tr>
+<tr class="odd">
+<td>매뉴얼 캡처 다시 찍기</td>
+<td><code>node tools/manual/shots.mjs</code></td>
+<td>같음</td>
+<td><a href="this-manual.html#그림">이 매뉴얼 고치기</a></td>
+</tr>
+<tr class="even">
+<td>Claude Code 켜기</td>
+<td><code>claude</code></td>
+<td>같음</td>
+<td><a href="ai.html">AI 도구로 고치기</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="처음-한-번만">처음 한 번만<a class="anchor" href="#처음-한-번만" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하는 일</th>
+<th>Windows</th>
+<th>Mac</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>깔린 판 확인</td>
+<td><code>py --version</code>, <code>node --version</code>, <code>pandoc --version</code></td>
+<td><code>python3 --version</code>, <code>node --version</code>, <code>pandoc --version</code></td>
+</tr>
+<tr class="even">
+<td>Playwright 받기</td>
+<td><code>npm install --no-save playwright</code> 뒤 <code>npx playwright install chromium</code></td>
+<td>같음</td>
+</tr>
+<tr class="odd">
+<td>Pillow 받기</td>
+<td><code>py -m pip install pillow</code></td>
+<td><code>python3 -m pip install pillow</code></td>
+</tr>
+<tr class="even">
+<td>npm이 막힐 때</td>
+<td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></td>
+<td>필요 없음</td>
+</tr>
+<tr class="odd">
+<td>Claude Code 깔기</td>
+<td><a href="ai.html#claude-code-깔기">AI 도구로 고치기</a></td>
+<td>같은 곳</td>
+</tr>
+</tbody>
+</table>
+<h2 id="터미널-다루기">터미널 다루기<a class="anchor" href="#터미널-다루기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하고 싶은 것</th>
+<th>방법</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>새 터미널 열기</td>
+<td>VS Code 메뉴 <strong>Terminal → New Terminal</strong>, 또는 터미널 오른쪽 위 <strong>+</strong></td>
+</tr>
+<tr class="even">
+<td>앞에 친 명령 다시</td>
+<td><kbd>↑</kbd> 키</td>
+</tr>
+<tr class="odd">
+<td>실행 중인 명령 멈추기</td>
+<td><kbd>Ctrl</kbd>+<kbd>C</kbd> (Mac도 Ctrl)</td>
+</tr>
+<tr class="even">
+<td>화면 지우기</td>
+<td><code>cls</code> (Windows), <code>clear</code> (Mac)</td>
+</tr>
+<tr class="odd">
+<td>사이트 폴더 맨 위로</td>
+<td>터미널을 닫고 새로 연다</td>
+</tr>
+<tr class="even">
+<td>붙여 넣기</td>
+<td><kbd>Ctrl</kbd>+<kbd>V</kbd> (Mac <kbd>Cmd</kbd>+<kbd>V</kbd>), 또는 오른쪽 클릭</td>
+</tr>
+</tbody>
+</table>
+
+<nav class="pager"><a class="prev" href="rules.html"><span>이전</span>지켜야 할 규칙</a><a class="next" href="folders.html"><span>다음</span>폴더 구조</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/commands.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#매일-쓰는-것">매일 쓰는 것</a></li><li class="l2"><a href="#전체-표">전체 표</a></li><li class="l2"><a href="#처음-한-번만">처음 한 번만</a></li><li class="l2"><a href="#터미널-다루기">터미널 다루기</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

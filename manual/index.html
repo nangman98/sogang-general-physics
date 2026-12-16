@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>처음 읽는 분께 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html" class="on" aria-current="page">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">시작하기</div>
+<h1>처음 읽는 분께</h1>
+<p class="lead">서강대 일반물리 시뮬레이션 사이트를 맡은 사람이 글 한 줄 고치기부터 새 시뮬레이션 더하기, 학교 서버에 올리기까지 그대로 따라 하도록 쓴 안내서다. 프로그래밍을 해 본 적이 없어도 된다.</p>
+<h2 id="이-사이트는-무엇인가">이 사이트는 무엇인가<a class="anchor" href="#이-사이트는-무엇인가" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>서강대 일반물리 I·II(1–41장) 수업에서 쓰는 웹 시뮬레이션 모음이다. 기준 교재는 Halliday·Resnick·Walker, <em>Principles of Physics</em> 12e 하나다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>사이트 주소</td>
+<td><a href="https://nangman98.github.io/sogang-general-physics/" class="uri">https://nangman98.github.io/sogang-general-physics/</a></td>
+</tr>
+<tr class="even">
+<td>저장소 (사이트 파일 원본)</td>
+<td><a href="https://github.com/nangman98/sogang-general-physics" class="uri">https://github.com/nangman98/sogang-general-physics</a></td>
+</tr>
+<tr class="odd">
+<td>이 매뉴얼 주소</td>
+<td><a href="https://nangman98.github.io/sogang-general-physics/manual/" class="uri">https://nangman98.github.io/sogang-general-physics/manual/</a></td>
+</tr>
+<tr class="even">
+<td>쪽 수</td>
+<td>이론 쪽 114개, 시뮬레이션 114개</td>
+</tr>
+<tr class="odd">
+<td>만든 때</td>
+<td>2026년 11–12월, 교수 검토 반영</td>
+</tr>
+<tr class="even">
+<td>만든 방법</td>
+<td>HTML, CSS, JavaScript 파일만으로 된 정적 사이트. 서버 프로그램, 데이터베이스, 로그인이 없다</td>
+</tr>
+</tbody>
+</table>
+<p>저장소를 학과 계정으로 옮기면 위 주소가 바뀐다(<a href="handover.html">저장소 넘기기</a>).</p>
+<h2 id="처음-맡았다면-이-순서로-읽는다">처음 맡았다면 이 순서로 읽는다<a class="anchor" href="#처음-맡았다면-이-순서로-읽는다" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><strong><a href="terms.html">용어 풀이</a></strong> 이 매뉴얼에 나오는 낯선 말을 먼저 훑는다. 5분</li>
+<li><strong><a href="tour.html">사이트 둘러보기</a></strong> 화면의 각 부분이 무엇이고 어느 파일에서 오는지 본다. 10분</li>
+<li><strong><a href="install.html">프로그램 설치</a></strong> VS Code, GitHub Desktop, Python을 깐다. 20분</li>
+<li><strong><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></strong> 사이트 파일을 내 컴퓨터로 받는다. 10분</li>
+<li><strong><a href="preview.html">미리보기 켜고 끄기</a></strong> 내 컴퓨터에서 사이트를 연다. 5분</li>
+<li><strong><a href="theory.html">이론 쪽 고치기</a></strong> 연습으로 문장 하나를 고치고 되돌린다. 15분</li>
+</ol>
+</div>
+<p>여기까지 한 번 하면 그다음부터는 할 일이 생길 때 아래 표에서 맞는 쪽을 찾아 그대로 따라 한다.</p>
+<h2 id="하고-싶은-일로-찾기">하고 싶은 일로 찾기<a class="anchor" href="#하고-싶은-일로-찾기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하고 싶은 일</th>
+<th>볼 쪽</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>이론 쪽 문장, 용어, 빨간 식, 제목을 고친다</td>
+<td><a href="theory.html">이론 쪽 고치기</a></td>
+</tr>
+<tr class="even">
+<td>수식을 새로 쓰거나 고친다</td>
+<td><a href="math.html">수식 쓰기</a></td>
+</tr>
+<tr class="odd">
+<td>시뮬레이션 slider 범위, 처음 값, 글자를 바꾼다</td>
+<td><a href="sim.html">시뮬레이션 쪽 고치기</a></td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 계산이나 장면을 바꾼다</td>
+<td><a href="sim-code.html">시뮬레이션 코드 구조</a>, <a href="ai.html">AI 도구로 고치기</a></td>
+</tr>
+<tr class="odd">
+<td>이론 쪽 그림을 바꾸거나 새로 그린다</td>
+<td><a href="figures.html">그림 고치고 만들기</a></td>
+</tr>
+<tr class="even">
+<td>색, 글꼴을 바꾼다</td>
+<td><a href="style.html">색과 글꼴</a></td>
+</tr>
+<tr class="odd">
+<td>장 이름, 쪽 순서, 목차 카드를 바꾼다</td>
+<td><a href="toc.html">장 구성과 목차</a></td>
+</tr>
+<tr class="even">
+<td>새 쪽이나 새 시뮬레이션을 더한다</td>
+<td><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></td>
+</tr>
+<tr class="odd">
+<td>고친 뒤 이상이 없는지 본다</td>
+<td><a href="check.html">점검하기</a></td>
+</tr>
+<tr class="even">
+<td>고친 것을 사이트에 올린다, 잘못 올린 것을 되돌린다</td>
+<td><a href="publish.html">GitHub에 올리고 되돌리기</a></td>
+</tr>
+<tr class="odd">
+<td>학교 서버에 올릴 파일을 만든다</td>
+<td><a href="school.html">학교 서버용 파일 만들기</a></td>
+</tr>
+<tr class="even">
+<td>전산 담당에게 설치 방법을 건넨다</td>
+<td><a href="server-install.html">학교 서버 설치 안내</a></td>
+</tr>
+<tr class="odd">
+<td>어려운 일을 AI에게 맡긴다</td>
+<td><a href="ai.html">AI 도구로 고치기</a></td>
+</tr>
+<tr class="even">
+<td>다음 담당자에게 넘긴다</td>
+<td><a href="handover.html">저장소 넘기기</a></td>
+</tr>
+<tr class="odd">
+<td>오류가 났다</td>
+<td><a href="trouble.html">문제 해결</a></td>
+</tr>
+<tr class="even">
+<td>어느 쪽이 어느 파일인지 찾는다</td>
+<td><a href="pages.html">쪽과 파일 목록</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="이-매뉴얼-보는-법">이 매뉴얼 보는 법<a class="anchor" href="#이-매뉴얼-보는-법" aria-label="이 제목으로 가는 링크">#</a></h2>
+<figure>
+<img src="img/manual-web.webp" alt="웹 매뉴얼 화면. ① 쪽 차례 ② 검색 ③ Windows·Mac 탭 ④ 복사 단추 ⑤ 이 쪽의 차례" />
+<figcaption aria-hidden="true">웹 매뉴얼 화면. ① 쪽 차례 ② 검색 ③ Windows·Mac 탭 ④ 복사 단추 ⑤ 이 쪽의 차례</figcaption>
+</figure>
+<p><strong>검색</strong> 위쪽 검색 칸에 낱말을 넣으면 모든 쪽에서 찾는다. 어느 쪽에서든 <kbd>/</kbd> 키를 누르면 검색 칸으로 간다.</p>
+<p><strong>Windows와 Mac</strong> 운영체제마다 다른 부분은 탭으로 나눠 두었다. 한 번 고르면 모든 쪽에서 같은 탭이 열린다.</p>
+<div class="tabs">
+<div class="tab" data-os="Windows">
+<p>Windows를 쓰는 사람이 보는 내용이 여기에 나온다.</p>
+</div>
+<div class="tab" data-os="Mac">
+<p>Mac을 쓰는 사람이 보는 내용이 여기에 나온다.</p>
+</div>
+</div>
+<p><strong>회색 상자</strong> 그대로 입력하거나 복사하는 글이다. 오른쪽 위 <strong>복사</strong> 단추를 누르면 복사된다.</p>
+<pre class="text"><code>py tools/serve.py</code></pre>
+<p><strong>검은 상자</strong> 명령을 실행하면 화면에 나오는 글이다. 입력하지 않는다.</p>
+<pre class="output"><code>미리보기 켜짐  http://127.0.0.1:8800/</code></pre>
+<p><strong>색 상자</strong> 네 가지가 있다.</p>
+<div class="info">
+<p>더 알면 좋은 것</p>
+</div>
+<div class="ok">
+<p>따라 한 결과가 이렇게 보이면 제대로 된 것</p>
+</div>
+<div class="warn">
+<p>틀리기 쉬운 곳</p>
+</div>
+<div class="danger">
+<p>하면 사이트가 망가지거나 규칙에 어긋나는 것</p>
+</div>
+<p><strong>키</strong> <kbd>Ctrl</kbd>+<kbd>S</kbd>는 Ctrl 키를 누른 채로 S를 누르라는 뜻이다. Mac에서는 대부분 <kbd>Ctrl</kbd> 대신 <kbd>Cmd</kbd>(⌘)를 누른다. 탭으로 나누지 않은 곳에서는 “Windows 키 (Mac 키)” 꼴로 함께 적는다.</p>
+<p><strong>PDF</strong> 위쪽 <strong>PDF</strong> 링크에서 이 매뉴얼 전체를 한 파일로 받는다. 웹 매뉴얼과 같은 원고로 만든다.</p>
+<h2 id="손으로-고칠-일과-ai에게-맡길-일">손으로 고칠 일과 AI에게 맡길 일<a class="anchor" href="#손으로-고칠-일과-ai에게-맡길-일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<thead>
+<tr class="header">
+<th>손으로 해도 되는 일</th>
+<th>AI 도구에 맡기는 것이 나은 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>문장, 용어, 쪽 제목, 빨간 식, 식 번호</td>
+<td>새 시뮬레이션 만들기</td>
+</tr>
+<tr class="even">
+<td>slider 범위와 처음 값, 화면 글자</td>
+<td>시뮬레이션 계산, 장면 그림 바꾸기</td>
+</tr>
+<tr class="odd">
+<td>그림 파일 바꾸기, 그림 속 글자</td>
+<td>그림을 같은 모양으로 새로 그리기</td>
+</tr>
+<tr class="even">
+<td>색, 글꼴 이름</td>
+<td>여러 쪽을 한꺼번에 고치기</td>
+</tr>
+<tr class="odd">
+<td>장 이름, 쪽 순서, 목차 다시 만들기</td>
+<td>목차 카드 그림 다시 찍기</td>
+</tr>
+<tr class="even">
+<td>올리기, 되돌리기, 학교 서버용 zip 만들기</td>
+<td>전체 점검 돌리기</td>
+</tr>
+</tbody>
+</table>
+<p>오른쪽 일도 이 매뉴얼에 순서를 적어 두었다. 다만 프로그램 코드를 고치는 일이라 실수하기 쉽다. <a href="ai.html">AI 도구로 고치기</a>에 그대로 복사해 쓰는 요청 문장이 있다.</p>
+<div class="info">
+<p>이 사이트는 처음부터 AI 코딩 도구(Claude Code)로 만들었다. 저장소 맨 위의 <code>CLAUDE.md</code>가 AI용 작업 규칙서라서 AI에게 맡겨도 형식이 지켜진다.</p>
+</div>
+
+<nav class="pager"><span></span><a class="next" href="terms.html"><span>다음</span>용어 풀이</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/index.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#이-사이트는-무엇인가">이 사이트는 무엇인가</a></li><li class="l2"><a href="#처음-맡았다면-이-순서로-읽는다">처음 맡았다면 이 순서로 읽는다</a></li><li class="l2"><a href="#하고-싶은-일로-찾기">하고 싶은 일로 찾기</a></li><li class="l2"><a href="#이-매뉴얼-보는-법">이 매뉴얼 보는 법</a></li><li class="l2"><a href="#손으로-고칠-일과-ai에게-맡길-일">손으로 고칠 일과 AI에게 맡길 일</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

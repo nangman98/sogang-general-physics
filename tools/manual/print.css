@@ -1,40 +1,32 @@
-/* 매뉴얼 PDF 모양. tools/build_manual.mjs가 쓴다 */
-@page { size: A4; margin: 18mm 17mm 20mm; }
-:root { --crimson: #840025; --ink: #1a1a1a; --ink-2: #555; --line: #d0d0d0; --code: #f3f3f1; --accent: #E69F00; }
-html { font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "NanumGothic", "Noto Sans KR", sans-serif; font-size: 10.4pt; line-height: 1.75; color: var(--ink); }
-body { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
-.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; border-left: 6px solid var(--crimson); padding-left: 14mm; }
-.cover .org { font-size: 12pt; color: var(--ink-2); letter-spacing: .05em; }
-.cover .title { font-size: 26pt; line-height: 1.3; color: var(--crimson); margin: 6mm 0 4mm; page-break-before: avoid; border: 0; padding: 0; }
-.cover .subtitle { font-size: 13pt; margin: 0; }
-.cover .date { color: var(--ink-2); margin-top: 18mm; }
-nav.toc { page-break-after: always; }
-nav.toc h2 { font-size: 16pt; color: var(--crimson); margin: 0 0 4mm; }
-nav.toc ul { list-style: none; padding-left: 0; margin: 0; }
-nav.toc > ul > li { margin: 1.6mm 0; font-weight: 700; }
-nav.toc ul ul { padding-left: 6mm; font-weight: 400; font-size: 9.6pt; }
-nav.toc ul ul li { margin: .4mm 0; }
-nav.toc a { color: var(--ink); text-decoration: none; }
-h1 { font-size: 17pt; color: var(--crimson); margin: 0 0 5mm; padding-bottom: 2mm; border-bottom: 2px solid var(--crimson); page-break-before: always; }
-main > h1:first-child { page-break-before: avoid; }
-h2 { font-size: 13pt; margin: 8mm 0 2.5mm; color: var(--ink); page-break-after: avoid; }
-h3 { font-size: 11pt; margin: 5mm 0 2mm; page-break-after: avoid; }
-p { margin: 2mm 0; }
-ul, ol { margin: 2mm 0; padding-left: 6mm; }
-li { margin: .8mm 0; }
-a { color: #0060a0; text-decoration: none; }
-strong { color: var(--crimson); }
-table { border-collapse: collapse; width: 100%; margin: 3mm 0; font-size: 9.4pt; page-break-inside: auto; }
-tr { page-break-inside: avoid; }
-th { background: var(--crimson); color: #fff; text-align: left; font-weight: 700; padding: 1.6mm 2.4mm; }
-td { border-bottom: 1px solid var(--line); padding: 1.6mm 2.4mm; vertical-align: top; }
-code { font-family: "D2Coding", "NanumGothicCoding", "Menlo", "Consolas", monospace; font-size: .92em; background: var(--code); padding: .2mm 1mm; border-radius: 2px; }
-pre { background: var(--code); border-left: 3px solid var(--accent); padding: 2.5mm 3.5mm; margin: 2.5mm 0; white-space: pre-wrap; word-break: break-all; page-break-inside: avoid; font-size: 9.2pt; line-height: 1.55; }
-pre code { background: none; padding: 0; font-size: 1em; }
-figure { margin: 3mm 0; text-align: center; page-break-inside: avoid; }
-figure img { max-width: 100%; max-height: 120mm; border: 1px solid var(--line); }
-figcaption { font-size: 9pt; color: var(--ink-2); margin-top: 1mm; }
-.tex .katex { font-size: 1.15em; }
-/* 짧은 문서(설치 안내)는 장마다 새 쪽으로 넘기지 않는다 */
-body.compact h1 { page-break-before: auto; margin-top: 9mm; }
-body.compact main > h1:first-child { margin-top: 0; }
+/* 매뉴얼 PDF 모양. manual/assets/manual.css 위에 덮어쓴다(인쇄용 A4). */
+@page { size: A4; margin: 18mm 16mm 20mm; }
+body.print { font-size: 10.5pt; line-height: 1.7; }
+body.print .doc { max-width: none; padding: 0; margin: 0; }
+.cover { height: 240mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.cover .org { color: var(--accent); font-weight: 700; font-size: 13pt; }
+.cover .title { font-size: 27pt; line-height: 1.3; margin: 10px 0 14px; color: var(--ink); border: 0; padding: 0; }
+.cover .subtitle { font-size: 14pt; color: var(--ink-2); margin: 0; }
+.cover .date { margin-top: 36px; color: var(--ink-3); font-size: 10.5pt; }
+.ptoc { page-break-after: always; }
+.ptoc h2 { font-size: 19pt; margin: 0 0 12px; border: 0; padding: 0; }
+.ptoc-g { margin-bottom: 10px; break-inside: avoid; }
+.ptoc-gt { font-weight: 700; color: var(--accent); font-size: 11pt; }
+.ptoc ol { margin: 2px 0 0; padding-left: 22px; }
+.ptoc li { margin: 1px 0; }
+.ptoc a { color: var(--ink); }
+.chapter { page-break-before: always; }
+.chapter > h1 { font-size: 21pt; margin: 0 0 8px; }
+.chapter .lead { font-size: 12pt; margin-bottom: 16px; }
+body.print .doc h2 { font-size: 15pt; margin: 22px 0 8px; padding-top: 10px; break-after: avoid; }
+body.print .doc h3 { font-size: 12.5pt; margin: 16px 0 6px; break-after: avoid; }
+body.print .doc h4 { break-after: avoid; }
+body.print .doc table { display: table; font-size: 9.5pt; break-inside: auto; }
+body.print .doc tr { break-inside: avoid; }
+body.print .doc pre { white-space: pre-wrap; font-size: 9pt; }
+body.print .doc pre code { white-space: pre-wrap; word-break: break-all; }
+body.print .code, body.print .info, body.print .ok, body.print .warn, body.print .danger, body.print figure { break-inside: avoid; }
+body.print .doc figure img { box-shadow: none; max-height: 120mm; width: auto; margin: 0 auto; }
+body.print .tabs > .tab { border: 1px solid var(--line); border-radius: 8px; padding: 2px 14px 6px; margin: 10px 0; }
+body.print .tabs > .tab::before { content: attr(data-os) "에서"; display: inline-block; font-weight: 700; color: var(--accent); font-size: 10pt; margin-top: 6px; }
+body.print a { color: var(--accent); }
+body.print .steps > ol > li { padding-bottom: 10px; }

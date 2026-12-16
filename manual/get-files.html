@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub 계정과 사이트 파일 받기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html" class="on" aria-current="page">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">준비 (처음 한 번)</div>
+<h1>GitHub 계정과 사이트 파일 받기</h1>
+<p class="lead">사이트 파일 원본은 GitHub 저장소에 있다. 고친 것을 올릴 권한을 받고 저장소를 내 컴퓨터로 받은 뒤 VS Code로 연다. 처음 한 번만 한다.</p>
+<h2 id="저장소-권한-받기">저장소 권한 받기<a class="anchor" href="#저장소-권한-받기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>저장소는 누구나 볼 수 있지만 고친 것을 올리려면 <strong>공동 작업자(Collaborator)</strong> 권한이 있어야 한다.</p>
+<div class="steps">
+<ol type="1">
+<li>자기 GitHub 아이디를 저장소 주인에게 알린다. 아이디는 GitHub 웹사이트 오른쪽 위 프로필 사진을 누르면 맨 위에 나온다</li>
+<li>저장소 주인이 초대한다(주인이 할 일은 <a href="handover.html#공동-작업자-더하기">저장소 넘기기</a>)</li>
+<li>GitHub에 가입한 메일로 “invited you to collaborate on nangman98/sogang-general-physics” 메일이 온다. 메일의 <strong>View invitation</strong> → <strong>Accept invitation</strong>을 누른다</li>
+</ol>
+</div>
+<div class="ok">
+<p><a href="https://github.com/nangman98/sogang-general-physics" class="uri">https://github.com/nangman98/sogang-general-physics</a>를 열었을 때 위쪽 메뉴에 <strong>Settings</strong>가 보이거나, 파일을 열었을 때 연필 단추(Edit this file)가 눌린다.</p>
+</div>
+<div class="info">
+<p>초대는 7일이 지나면 사라진다. 그때는 저장소 주인에게 다시 초대해 달라고 한다. 저장소를 학과 조직으로 옮긴 뒤라면 주인 대신 조직 관리자에게 부탁한다.</p>
+</div>
+<h2 id="저장소를-내-컴퓨터로-받기-클론">저장소를 내 컴퓨터로 받기 (클론)<a class="anchor" href="#저장소를-내-컴퓨터로-받기-클론" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><p>GitHub Desktop을 연다</p></li>
+<li><p>메뉴 <strong>File → Clone repository…</strong>를 누른다</p></li>
+<li><p>창 위쪽 <strong>URL</strong> 탭을 누르고 첫 칸에 저장소 주소를 넣는다</p>
+<pre class="text"><code>https://github.com/nangman98/sogang-general-physics</code></pre></li>
+<li><p>아래 <strong>Local path</strong>는 파일을 둘 내 컴퓨터 위치다. 그대로 두어도 된다. 이 위치를 적어 둔다</p></li>
+<li><p><strong>Clone</strong>을 누른다. 저장소가 20 MB쯤이라 1분 안팎 걸린다</p></li>
+</ol>
+</div>
+<p>Local path를 그대로 두면 사이트 폴더는 여기에 생긴다.</p>
+<div class="tabs">
+<div class="tab" data-os="Windows">
+<pre class="tree"><code>C:\Users\&lt;내 이름&gt;\Documents\GitHub\sogang-general-physics</code></pre>
+</div>
+<div class="tab" data-os="Mac">
+<pre class="tree"><code>/Users/&lt;내 이름&gt;/Documents/GitHub/sogang-general-physics</code></pre>
+</div>
+</div>
+<div class="ok">
+<p>GitHub Desktop 왼쪽 위 <strong>Current repository</strong>에 <code>sogang-general-physics</code>, 그 옆 <strong>Current branch</strong>에 <code>main</code>이 보이고 가운데에 “No local changes”가 나온다.</p>
+</div>
+<div class="warn">
+<p>사이트 폴더를 OneDrive, iCloud Drive, Dropbox처럼 자동 동기화되는 폴더 안에 두지 않는다. 동기화 프로그램이 파일을 잠그거나 사본을 만들어 GitHub Desktop이 꼬일 수 있다. 기본 위치(문서 폴더의 GitHub)가 동기화 폴더라면 Local path를 <code>C:\GitHub</code> 같은 곳으로 바꾼다.</p>
+</div>
+<h2 id="vs-code로-사이트-폴더-열기">VS Code로 사이트 폴더 열기<a class="anchor" href="#vs-code로-사이트-폴더-열기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li>GitHub Desktop 가운데의 <strong>Open in Visual Studio Code</strong> 단추를 누른다. 단추가 없으면 메뉴 <strong>Repository → Open in Visual Studio Code</strong>를 누른다</li>
+<li>“이 폴더에 있는 파일의 작성자를 신뢰합니까?” 창이 뜨면 <strong>예, 작성자를 신뢰합니다</strong>를 누른다</li>
+<li>왼쪽 <strong>탐색기</strong>(맨 위 종이 두 장 아이콘)에 폴더 목록이 보인다</li>
+</ol>
+</div>
+<div class="ok">
+<p>왼쪽 목록 맨 위에 <code>SOGANG-GENERAL-PHYSICS</code>가 있고 그 아래 <code>assets</code>, <code>chapters</code>, <code>core</code>, <code>manual</code>, <code>tools</code>, <code>vendor</code> 폴더와 <code>index.html</code>, <code>CLAUDE.md</code>, <code>README.md</code> 파일이 보인다.</p>
+</div>
+<p><strong>다음부터 여는 법</strong> VS Code를 열면 지난번 폴더가 그대로 열린다. 다른 폴더가 열려 있으면 메뉴 <strong>파일(File) → 최근 항목 열기(Open Recent)</strong>에서 <code>sogang-general-physics</code>를 고른다.</p>
+<h2 id="일을-시작할-때마다-최신-파일-받기">일을 시작할 때마다 최신 파일 받기<a class="anchor" href="#일을-시작할-때마다-최신-파일-받기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>혼자 고치더라도 다른 컴퓨터나 AI 도구로 고친 것이 GitHub에 먼저 올라가 있을 수 있다. 고치기 전에 늘 최신 파일을 받는다.</p>
+<div class="steps">
+<ol type="1">
+<li>GitHub Desktop 위쪽 가운데 <strong>Fetch origin</strong>을 누른다</li>
+<li>단추가 <strong>Pull origin</strong>으로 바뀌면 한 번 더 누른다. 바뀌지 않으면 이미 최신이다</li>
+</ol>
+</div>
+<p>이 순서를 빼먹고 고친 뒤 올리면 “다른 사람이 먼저 올렸다”는 오류가 난다. 그때도 <strong>Pull origin</strong>을 누른 뒤 다시 올리면 대부분 풀린다(<a href="publish.html">GitHub에 올리고 되돌리기</a>).</p>
+<h2 id="github-desktop-없이-받기-보기만-할-때">GitHub Desktop 없이 받기 (보기만 할 때)<a class="anchor" href="#github-desktop-없이-받기-보기만-할-때" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>저장소 쪽 초록 <strong>Code</strong> 단추 → <strong>Download ZIP</strong>으로 파일만 받을 수도 있다. 이렇게 받은 폴더는 고친 기록이 없어서 고친 것을 올릴 수 없다. 내용을 살펴보거나 미리보기만 할 때 쓴다.</p>
+
+<nav class="pager"><a class="prev" href="install.html"><span>이전</span>프로그램 설치</a><a class="next" href="preview.html"><span>다음</span>미리보기 켜고 끄기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/get-files.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#저장소-권한-받기">저장소 권한 받기</a></li><li class="l2"><a href="#저장소를-내-컴퓨터로-받기-클론">저장소를 내 컴퓨터로 받기 (클론)</a></li><li class="l2"><a href="#vs-code로-사이트-폴더-열기">VS Code로 사이트 폴더 열기</a></li><li class="l2"><a href="#일을-시작할-때마다-최신-파일-받기">일을 시작할 때마다 최신 파일 받기</a></li><li class="l2"><a href="#github-desktop-없이-받기-보기만-할-때">GitHub Desktop 없이 받기 (보기만 할 때)</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학교 서버용 파일 만들기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html" class="on" aria-current="page">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">점검과 올리기</div>
+<h1>학교 서버용 파일 만들기</h1>
+<p class="lead">학교 웹 서버는 GitHub와 따로 움직인다. 고친 내용을 학교 서버에도 반영하려면 정리본 zip을 새로 만들어 서버 담당자에게 보낸다. 명령 하나면 된다.</p>
+<h2 id="언제-만드나">언제 만드나<a class="anchor" href="#언제-만드나" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>이럴 때</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>처음 학교 서버에 올릴 때</td>
+<td>zip을 만들어 서버 담당자에게 보낸다. 설치 안내 PDF가 함께 들어 있다</td>
+</tr>
+<tr class="even">
+<td>사이트를 고쳐 GitHub에 올린 뒤 학교 서버도 바꿀 때</td>
+<td>새 zip을 만들어 보낸다. “새 판으로 바꿔 달라”고 적는다</td>
+</tr>
+<tr class="odd">
+<td>학기 시작 전</td>
+<td>마지막으로 고친 것이 학교 서버에 들어갔는지 보고 아니면 새 zip을 보낸다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="만들기">만들기<a class="anchor" href="#만들기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>필요한 것 <a href="install.html#python">Python</a>. 매뉴얼을 고쳤으면 먼저 <a href="this-manual.html#매뉴얼-만들기">매뉴얼 만들기</a>로 웹 매뉴얼과 PDF를 다시 만든다.</p>
+<div class="steps">
+<ol type="1">
+<li><p>VS Code 터미널(미리보기가 켜져 있으면 <strong>+</strong>로 새 터미널)에서 입력한다</p>
+<p>:::: tabs ::: {.tab os=Windows} <code>text  py tools/package.py</code> ::: ::: {.tab os=Mac} <code>text  python3 tools/package.py</code> ::: ::::</p></li>
+<li><p>이렇게 나오면 끝이다(숫자와 날짜는 다르다)</p>
+<pre class="output"><code>dist/sogang-physics-sim-20261216/site  사이트 파일 727개, 6.6 MB
+manual  웹 매뉴얼 27쪽, 관리_매뉴얼.pdf, 설치_안내.pdf
+dist/sogang-physics-sim-20261216.zip  12.0 MB</code></pre></li>
+<li><p>사이트 폴더 안 <code>dist</code> 폴더에 zip과 같은 이름의 폴더가 생긴다. VS Code 탐색기에서 <code>dist</code>를 오른쪽 클릭 → <strong>Reveal in File Explorer</strong>(Mac은 <strong>Reveal in Finder</strong>)로 연다</p></li>
+</ol>
+</div>
+<div class="info">
+<p><code>dist</code> 폴더는 GitHub에 올라가지 않는다(<code>.gitignore</code>에 적혀 있다). GitHub Desktop의 바뀐 파일 목록에도 나오지 않는다.</p>
+</div>
+<h2 id="zip-안에-든-것">zip 안에 든 것<a class="anchor" href="#zip-안에-든-것" aria-label="이 제목으로 가는 링크">#</a></h2>
+<pre class="tree"><code>sogang-physics-sim-20261216/
+  읽어보세요.txt         ← 무엇이 어디 있는지 짧게
+  site/                  ← 학교 서버에 올릴 것 (이 폴더 안의 내용 전부)
+    index.html           ← 첫 화면 (목차)
+    chapters/            ← 1–41장 이론 쪽과 시뮬레이션
+    core/                ← 공통 모양과 프로그램
+    vendor/katex/        ← 수식 표시 도구
+    assets/cards/        ← 목차 카드 그림
+  manual/                ← 서버에 올리지 않는다
+    index.html           ← 이 매뉴얼 (두 번 눌러 연다)
+    관리_매뉴얼.pdf       ← 이 매뉴얼의 PDF
+    설치_안내.pdf         ← 서버 담당자용
+    assets/, img/        ← 매뉴얼 모양과 그림</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>넣는 것</th>
+<th>빼는 것 (서버에 필요 없음)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>목차, 이론 쪽, 시뮬레이션, 그림</td>
+<td>계산 시험(<code>*.test.js</code>), 그림 만드는 스크립트(<code>*.py</code>)</td>
+</tr>
+<tr class="even">
+<td>공용 틀 중 쓰는 파일</td>
+<td>예전 3D 화면(<code>sims/</code>), 문서(<code>docs/</code>), 점검 도구(<code>tools/</code>)</td>
+</tr>
+<tr class="odd">
+<td>수식 도구, 카드 그림</td>
+<td>매뉴얼 원고(<code>manual/src/</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>만드는 동안 <code>site/</code> 안의 쪽이 없는 파일을 가리키면 멈추고 그 파일을 알려 준다. 사이트가 깨진 채로 학교 서버에 가는 일을 막는다.</p>
+<h2 id="보내기-전에-확인">보내기 전에 확인<a class="anchor" href="#보내기-전에-확인" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><p>zip을 풀어 <code>manual/index.html</code>을 두 번 눌러 매뉴얼이 열리는지 본다</p></li>
+<li><p><code>site</code> 폴더에서 미리보기를 켜고 몇 쪽을 열어 본다</p>
+<p>:::: tabs ::: {.tab os=Windows} <code>text  cd dist/sogang-physics-sim-20261216/site  py -m http.server 8801 --bind 127.0.0.1</code> ::: ::: {.tab os=Mac} <code>text  cd dist/sogang-physics-sim-20261216/site  python3 -m http.server 8801 --bind 127.0.0.1</code> ::: ::::</p>
+<p>브라우저에서 <code>http://127.0.0.1:8801/</code>을 연다. 다 보면 <kbd>Ctrl</kbd>+<kbd>C</kbd>로 끄고 <code>cd ../../..</code>로 사이트 폴더 맨 위로 돌아온다</p></li>
+<li><p>zip 파일을 서버 담당자에게 보낸다. 메일에 붙이기에 크면 학교 드라이브 링크로 보낸다</p></li>
+</ol>
+</div>
+<h2 id="서버-담당자에게-보내는-글-예">서버 담당자에게 보내는 글 예<a class="anchor" href="#서버-담당자에게-보내는-글-예" aria-label="이 제목으로 가는 링크">#</a></h2>
+<pre class="text"><code>제목  일반물리 시뮬레이션 사이트 새 판 (2026-12-16)
+
+안녕하세요. 물리학과 일반물리 시뮬레이션 사이트 새 판을 보냅니다.
+zip을 풀면 site 폴더가 있습니다. 서버의 지금 사이트 폴더 안 파일을 모두 지우고
+site 폴더 안의 내용 전부를 넣어 주세요. 자세한 방법은 manual/설치_안내.pdf 4절에 있습니다.
+바꾼 뒤 목차에서 카드 하나를 눌러 수식과 시뮬레이션이 나오는지 봐 주시면 됩니다.</code></pre>
+<p>처음 설치를 부탁할 때는 “manual/설치_안내.pdf대로 설치해 주세요. 올릴 위치는 ○○입니다”라고 적는다. 서버 담당자가 보는 설치 안내 전체는 <a href="server-install.html">학교 서버 설치 안내</a>와 같다.</p>
+
+<nav class="pager"><a class="prev" href="publish.html"><span>이전</span>사이트에 올리기</a><a class="next" href="server-install.html"><span>다음</span>학교 서버 설치 안내</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/school.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#언제-만드나">언제 만드나</a></li><li class="l2"><a href="#만들기">만들기</a></li><li class="l2"><a href="#zip-안에-든-것">zip 안에 든 것</a></li><li class="l2"><a href="#보내기-전에-확인">보내기 전에 확인</a></li><li class="l2"><a href="#서버-담당자에게-보내는-글-예">서버 담당자에게 보내는 글 예</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

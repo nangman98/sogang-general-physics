@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시뮬레이션 코드 구조 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html" class="on" aria-current="page">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">고치기</div>
+<h1>시뮬레이션 코드 구조</h1>
+<p class="lead">시뮬레이션 js 파일이 어떤 순서로 짜여 있고 공용 틀의 어떤 함수를 쓰는지 정리한 참고 쪽이다. 계산이나 장면을 직접 고치거나 AI가 고친 것을 읽어 볼 때 쓴다.</p>
+<div class="info">
+<p>이 쪽은 JavaScript를 조금 읽을 줄 아는 사람용이다. 처음 맡은 사람은 건너뛰고 <a href="ai.html">AI 도구로 고치기</a>를 먼저 본다. AI에게 맡긴 뒤 무엇이 바뀌었는지 읽을 때 다시 온다.</p>
+</div>
+<h2 id="파일-세-겹">파일 세 겹<a class="anchor" href="#파일-세-겹" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>시뮬레이션 하나는 세 겹의 파일로 돈다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>겹</th>
+<th>파일</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>화면 틀</td>
+<td><code>chapters/ch05/law-sim.html</code></td>
+<td>머리, 장면 자리, 조작 막대, 그래프 자리</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 프로그램</td>
+<td><code>chapters/ch05/law.js</code></td>
+<td>장면 그리기, 시간 진행, 측정값, 조작에 반응</td>
+</tr>
+<tr class="odd">
+<td>계산 모듈</td>
+<td><code>chapters/ch05/newton.js</code></td>
+<td>교재 식. 화면과 무관한 순수 계산</td>
+</tr>
+<tr class="even">
+<td>계산 시험</td>
+<td><code>chapters/ch05/newton.test.js</code></td>
+<td>계산 모듈이 교재 식, 교재 예제 답과 맞는지 확인</td>
+</tr>
+<tr class="odd">
+<td>공용 틀</td>
+<td><code>core/simshell.js</code>, <code>core/simkit.js</code>, <code>core/autorec.js</code>, <code>core/chapter.js</code>, <code>core/chapter.css</code></td>
+<td>모든 시뮬레이션이 같이 쓰는 부품</td>
+</tr>
+<tr class="even">
+<td>수식 도구</td>
+<td><code>vendor/katex/</code></td>
+<td>KaTeX (손대지 않는다)</td>
+</tr>
+</tbody>
+</table>
+<p>계산을 계산 모듈로 따로 둔 까닭은 시험으로 확인하기 위해서다. 화면이 없어도 <code>npm test</code>로 교재 식과 맞는지 잰다.</p>
+<h2 id="시뮬레이션-js의-짜임">시뮬레이션 js의 짜임<a class="anchor" href="#시뮬레이션-js의-짜임" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>law.js</code>를 예로 들면 위에서 아래로 이 순서다. 다른 시뮬레이션도 대부분 같다.</p>
+<div class="sourceCode"><pre class="sourceCode js"><code class="sourceCode javascript"><span><span class="co">// ① 머리 설명. 무슨 장면이고 무엇을 조작하며 어떤 식을 쓰는지 한국어로 적는다</span></span>
+<span><span class="co">// 5장 &quot;뉴턴의 제1·2법칙&quot; 시뮬레이션(공용 틀 core/simshell.js). 마찰 없는 바닥에서 …</span></span>
+<span></span>
+<span><span class="co">// ② 불러오기. 계산 모듈과 공용 틀에서 쓸 것만 가져온다</span></span>
+<span><span class="im">import</span> { accel } <span class="im">from</span> <span class="st">&#39;./newton.js&#39;</span><span class="op">;</span></span>
+<span><span class="im">import</span> { COLOR<span class="op">,</span> tex<span class="op">,</span> fmt } <span class="im">from</span> <span class="st">&#39;../../core/simkit.js&#39;</span><span class="op">;</span></span>
+<span><span class="im">import</span> { stage<span class="op">,</span> clock<span class="op">,</span> timeGraphs<span class="op">,</span> bigArrow<span class="op">,</span> span<span class="op">,</span> stepOf<span class="op">,</span> minus<span class="op">,</span> qty } <span class="im">from</span> <span class="st">&#39;../../core/simshell.js&#39;</span><span class="op">;</span></span>
+<span></span>
+<span><span class="co">// ③ 상수와 상태. 대문자는 바뀌지 않는 값, 소문자는 시간에 따라 바뀌는 값</span></span>
+<span><span class="kw">const</span> T_END <span class="op">=</span> <span class="dv">6</span><span class="op">,</span> F_MAX <span class="op">=</span> <span class="dv">20</span><span class="op">,</span> ARROW <span class="op">=</span> <span class="dv">100</span><span class="op">,</span> STROBE <span class="op">=</span> <span class="fl">0.5</span><span class="op">;</span></span>
+<span><span class="kw">const</span> $ <span class="op">=</span> id <span class="kw">=&gt;</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(id)<span class="op">;</span></span>
+<span><span class="kw">const</span> F <span class="op">=</span> () <span class="kw">=&gt;</span> <span class="bu">Number</span>(<span class="fu">$</span>(<span class="st">&#39;F&#39;</span>)<span class="op">.</span><span class="at">value</span>)<span class="op">,</span> m <span class="op">=</span> () <span class="kw">=&gt;</span> <span class="bu">Number</span>(<span class="fu">$</span>(<span class="st">&#39;m&#39;</span>)<span class="op">.</span><span class="at">value</span>)<span class="op">;</span>   <span class="co">// slider 값 읽기</span></span>
+<span><span class="kw">let</span> t <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> x <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> v <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> hist <span class="op">=</span> [ … ]<span class="op">;</span></span>
+<span></span>
+<span><span class="co">// ④ 장면 만들기. 화면 크기가 바뀔 때마다 다시 부른다</span></span>
+<span><span class="fu">stage</span>(<span class="fu">$</span>(<span class="st">&#39;scene&#39;</span>)<span class="op">,</span> k <span class="kw">=&gt;</span> { … 배경<span class="op">,</span> 바닥<span class="op">,</span> 상자<span class="op">,</span> 화살표 … })<span class="op">;</span></span>
+<span></span>
+<span><span class="co">// ⑤ 그래프 만들기</span></span>
+<span><span class="fu">stage</span>(<span class="fu">$</span>(<span class="st">&#39;graphs&#39;</span>)<span class="op">,</span> k <span class="kw">=&gt;</span> { G <span class="op">=</span> <span class="fu">timeGraphs</span>(k<span class="op">,</span> { … <span class="dt">panels</span><span class="op">:</span> [x<span class="op">,</span> v<span class="op">,</span> a] })<span class="op">;</span> })<span class="op">;</span></span>
+<span></span>
+<span><span class="co">// ⑥ 그리기. 지금 상태를 화면에 옮긴다(상자 위치, 화살표 길이, 그래프, 측정값)</span></span>
+<span><span class="kw">function</span> <span class="fu">draw</span>() { … }</span>
+<span></span>
+<span><span class="co">// ⑦ 처음으로</span></span>
+<span><span class="kw">function</span> <span class="fu">reset</span>() { t <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> x <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> v <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> … <span class="fu">draw</span>()<span class="op">;</span> }</span>
+<span></span>
+<span><span class="co">// ⑧ 시간 진행. 재생 중 프레임마다 step(dt)를 부른다</span></span>
+<span><span class="kw">const</span> ck <span class="op">=</span> <span class="fu">clock</span>({ <span class="fu">step</span>(dt) { … x <span class="op">+=</span> v<span class="op">*</span>dt <span class="op">+</span> a<span class="op">*</span>dt<span class="op">*</span>dt<span class="op">/</span><span class="dv">2</span><span class="op">;</span> v <span class="op">+=</span> a<span class="op">*</span>dt<span class="op">;</span> t <span class="op">+=</span> dt<span class="op">;</span> <span class="fu">draw</span>()<span class="op">;</span> <span class="cf">return</span> t <span class="op">&lt;</span> T_END<span class="op">;</span> }<span class="op">,</span> reset<span class="op">,</span> <span class="dt">ended</span><span class="op">:</span> () <span class="kw">=&gt;</span> t <span class="op">&gt;=</span> T_END })<span class="op">;</span></span>
+<span></span>
+<span><span class="co">// ⑨ 조작에 반응</span></span>
+<span><span class="fu">$</span>(<span class="st">&#39;F&#39;</span>)<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;input&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> { … <span class="fu">draw</span>()<span class="op">;</span> })<span class="op">;</span></span>
+<span><span class="fu">$</span>(<span class="st">&#39;m&#39;</span>)<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;input&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> { ck<span class="op">.</span><span class="fu">stop</span>()<span class="op">;</span> <span class="fu">drawCrate</span>()<span class="op">;</span> <span class="fu">reset</span>()<span class="op">;</span> })<span class="op">;</span></span></code></pre></div>
+<p>측정형 시뮬레이션(19장, 21–41장 대부분)은 ⑧의 <code>clock</code> 대신, 또는 함께 <code>autoRecord</code>로 기록을 붙인다.</p>
+<div class="sourceCode"><pre class="sourceCode js"><code class="sourceCode javascript"><span><span class="fu">autoRecord</span>({ <span class="dt">every</span><span class="op">:</span> <span class="fl">0.3</span><span class="op">,</span> <span class="fu">take</span>() {</span>
+<span>  <span class="kw">const</span> p <span class="op">=</span> <span class="fu">now</span>()<span class="op">;</span>                                        <span class="co">// 지금 설정과 값</span></span>
+<span>  <span class="cf">if</span> (rec<span class="op">.</span><span class="fu">some</span>(c <span class="kw">=&gt;</span> <span class="fu">same</span>(c<span class="op">,</span> p))) <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span>            <span class="co">// 같은 설정은 건너뛴다</span></span>
+<span>  rec<span class="op">.</span><span class="fu">push</span>(p)<span class="op">;</span> <span class="cf">if</span> (rec<span class="op">.</span><span class="at">length</span> <span class="op">&gt;</span> MAXREC) rec<span class="op">.</span><span class="fu">shift</span>()<span class="op">;</span></span>
+<span>  <span class="fu">drawGraph</span>()<span class="op">;</span> <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span>} })<span class="op">;</span></span></code></pre></div>
+<h2 id="좌표와-크기">좌표와 크기<a class="anchor" href="#좌표와-크기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<ul>
+<li>장면과 그래프는 SVG다. <code>stage</code>가 SVG의 좌표 1을 화면 1 px로 맞춘다. 원점은 왼쪽 위, y는 아래로 커진다</li>
+<li>화면 크기가 바뀌면 <code>stage</code>가 build 함수를 처음부터 다시 부른다. 그래서 위치와 크기는 늘 <code>w</code>, <code>h</code>(장면의 폭과 높이)에 비례해 정한다</li>
+<li>물리 값을 화면 길이로 바꾸는 비율(축척)은 시뮬레이션마다 정한다. 장면 안에 눈금 막대가 있으면 그 축척을 보인다</li>
+</ul>
+<h2 id="공용-틀-함수-목록">공용 틀 함수 목록<a class="anchor" href="#공용-틀-함수-목록" aria-label="이 제목으로 가는 링크">#</a></h2>
+<h3 id="coresimshell.js">core/simshell.js<a class="anchor" href="#coresimshell.js" aria-label="이 제목으로 가는 링크">#</a></h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>함수</th>
+<th>하는 일</th>
+<th>주요 인자</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>stage(svg, build)</code></td>
+<td>SVG를 화면 크기에 맞추고 크기가 바뀔 때마다 <code>build</code>를 다시 부른다</td>
+<td><code>build({ el, arrow, label, set, toSvg, w, h })</code></td>
+</tr>
+<tr class="even">
+<td><code>clock({ step, reset, ended })</code></td>
+<td>▶/❚❚, ↺, 배속, 스페이스 키를 다룬다. 재생 중 <code>step(dt)</code>를 프레임마다 부른다</td>
+<td><code>step(dt)</code>가 <code>false</code>를 돌려주면 멈춘다. <code>ended()</code>가 참일 때 ▶를 누르면 <code>reset</code> 뒤 다시 시작</td>
+</tr>
+<tr class="odd">
+<td><code>bigArrow(k, color, { bw, hl, hw })</code></td>
+<td>굵은 화살표(흰 테두리 다각형)</td>
+<td><code>set(x1, y1, x2, y2)</code>로 옮긴다. 1 px보다 짧으면 숨긴다</td>
+</tr>
+<tr class="even">
+<td><code>timeGraphs(k, { x, y, w, h, tEnd, panels })</code></td>
+<td>같은 시간축 그래프 여러 칸</td>
+<td><code>panels = [{ key, name, color }]</code>. <code>range(key, lo, hi)</code>, <code>draw(series, t)</code></td>
+</tr>
+<tr class="odd">
+<td><code>span(lo, hi, min)</code></td>
+<td>값 구간을 0을 포함하는 1·2·5 끝값으로 넓힌다</td>
+<td>축 범위 정하기</td>
+</tr>
+<tr class="even">
+<td><code>nice(m, min)</code></td>
+<td>1, 2, 5 × 10ⁿ 가운데 m 이상인 가장 작은 값</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>stepOf(lo, hi)</code></td>
+<td>눈금 간격(4칸 이하, 1·2·2.5·5)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>minus(v)</code></td>
+<td>음수 부호를 −(U+2212)로</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>qty(q, u)</code></td>
+<td>축 이름 “기호 (단위)”. 기호만 기울인다</td>
+<td><code>qty('v', 'm/s')</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="coresimkit.js">core/simkit.js<a class="anchor" href="#coresimkit.js" aria-label="이 제목으로 가는 링크">#</a></h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>이름</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>COLOR</code></td>
+<td>색 이름표. <code>a</code> #0072B2, <code>b</code> #D55E00, <code>c</code> #840025, <code>ink</code> #1a1a1a, <code>vel</code> #0072B2, <code>acc</code> #CC79A7, <code>water</code> #009E73 등</td>
+</tr>
+<tr class="even">
+<td><code>tex(s)</code></td>
+<td>KaTeX로 그린 html 글. 측정값 카드와 값 표시에 쓴다</td>
+</tr>
+<tr class="odd">
+<td><code>fmt(x, d)</code></td>
+<td>소수점 아래 d자리, 음수는 −. 반올림해 0이면 부호 없이 0</td>
+</tr>
+<tr class="even">
+<td><code>svgKit(svg)</code></td>
+<td><code>el(name, attrs, parent)</code> SVG 요소 만들기, <code>arrow(key)</code> 얇은 화살표, <code>label(key, txt)</code> 기호 글자, <code>set(e, attrs)</code> 속성 바꾸기, <code>toSvg(ev)</code> 마우스 위치를 SVG 좌표로</td>
+</tr>
+</tbody>
+</table>
+<h3 id="coreautorec.js">core/autorec.js<a class="anchor" href="#coreautorec.js" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p><code>autoRecord({ take, ready, every, clock, btn, why })</code></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>인자</th>
+<th>기본값</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>take()</code></td>
+<td>없음(꼭 준다)</td>
+<td>점 하나를 찍는다. 찍었으면 <code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>ready()</code></td>
+<td>빈 글</td>
+<td>아직 잴 수 없으면 그 까닭을 글로 돌려준다. 그동안은 찍지 않고 <code>#why</code>에 보인다</td>
+</tr>
+<tr class="odd">
+<td><code>every</code></td>
+<td>1</td>
+<td>찍는 간격(초)</td>
+</tr>
+<tr class="even">
+<td><code>clock</code></td>
+<td>없음</td>
+<td>주면 기록을 켤 때 멈춰 있던 재생도 시작한다(시간이 흘러야 값이 생기는 시뮬레이션)</td>
+</tr>
+<tr class="odd">
+<td><code>btn</code></td>
+<td><code>#rec</code></td>
+<td>기록 단추</td>
+</tr>
+<tr class="even">
+<td><code>why</code></td>
+<td><code>#why</code></td>
+<td>까닭을 보일 칸</td>
+</tr>
+</tbody>
+</table>
+<p>↺(<code>#reset</code>)를 누르면 기록도 꺼진다.</p>
+<h3 id="corechapter.js">core/chapter.js<a class="anchor" href="#corechapter.js" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p>모든 쪽(이론, 시뮬레이션)이 불러온다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하는 일</th>
+<th>자세히</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>수식 그리기</td>
+<td><code>data-tex</code>가 있는 요소를 KaTeX로 그린다. <code>class="eq-tex"</code>는 가운데 큰 식</td>
+</tr>
+<tr class="even">
+<td>빨간 식 폭 맞추기</td>
+<td>칸보다 넓으면 글자를 줄여 한 줄에 맞춘다</td>
+</tr>
+<tr class="odd">
+<td>이론 쪽 한 화면 맞추기</td>
+<td><code>.page.two</code>의 배율을 0.85–1.6배 사이에서 창 높이에 맞춘다. 폭 860 px 이하에서는 하지 않는다</td>
+</tr>
+<tr class="even">
+<td>방향키 넘김</td>
+<td><kbd>→</kbd>는 <code>.next a</code>, <kbd>←</kbd>는 <code>a.back</code></td>
+</tr>
+</tbody>
+</table>
+<div class="warn">
+<p><code>chapter.js</code>는 수식 하나가 틀리면 오류를 내고 멈춘다(<code>throwOnError: true</code>). 그래서 그 쪽의 수식이 모두 빈칸이 된다. 틀린 수식을 숨기지 않고 바로 드러내려는 설정이다.</p>
+</div>
+<h3 id="corechapter.css의-주요-이름">core/chapter.css의 주요 이름<a class="anchor" href="#corechapter.css의-주요-이름" aria-label="이 제목으로 가는 링크">#</a></h3>
+<table>
+<thead>
+<tr class="header">
+<th>이름 (class)</th>
+<th>쓰이는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.page.two</code></td>
+<td>이론 쪽 틀(왼쪽 글, 오른쪽 그림)</td>
+</tr>
+<tr class="even">
+<td><code>.page.screen</code></td>
+<td>시뮬레이션 쪽 틀(머리, 장면과 막대, 그래프)</td>
+</tr>
+<tr class="odd">
+<td><code>.cols</code></td>
+<td>이론 쪽 두 칸</td>
+</tr>
+<tr class="even">
+<td><code>.k</code></td>
+<td>빨간 굵은 용어</td>
+</tr>
+<tr class="odd">
+<td><code>.eq</code>, <code>.eq-tex</code>, <code>.eq-no</code></td>
+<td>빨간 식 줄, 식, 식 번호</td>
+</tr>
+<tr class="even">
+<td><code>.pts</code></td>
+<td>이론 쪽 점 목록</td>
+</tr>
+<tr class="odd">
+<td><code>.fig</code></td>
+<td>그림 칸</td>
+</tr>
+<tr class="even">
+<td><code>.next</code>, <code>.back</code></td>
+<td>다음 링크, 돌아가기 링크</td>
+</tr>
+<tr class="odd">
+<td><code>.sim-head</code></td>
+<td>시뮬레이션 머리</td>
+</tr>
+<tr class="even">
+<td><code>.stagewrap</code>, <code>.scene</code></td>
+<td>장면 자리</td>
+</tr>
+<tr class="odd">
+<td><code>.readout</code>, <code>.read</code></td>
+<td>측정값 카드, 값 칸</td>
+</tr>
+<tr class="even">
+<td><code>.bar</code></td>
+<td>조작 막대</td>
+</tr>
+<tr class="odd">
+<td><code>.graphs</code></td>
+<td>그래프 자리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="계산-모듈과-시험">계산 모듈과 시험<a class="anchor" href="#계산-모듈과-시험" aria-label="이 제목으로 가는 링크">#</a></h2>
+<h3 id="계산-모듈">계산 모듈<a class="anchor" href="#계산-모듈" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p><code>chapters/ch05/newton.js</code>의 일부다. 교재 식 번호를 줄 끝 설명에 적는다.</p>
+<div class="sourceCode"><pre class="sourceCode js"><code class="sourceCode javascript"><span><span class="im">export</span> <span class="kw">const</span> G <span class="op">=</span> <span class="fl">9.8</span><span class="op">;</span>   <span class="co">// m/s², 교재 2.5</span></span>
+<span><span class="im">export</span> <span class="kw">const</span> accel <span class="op">=</span> (Fnet<span class="op">,</span> m) <span class="kw">=&gt;</span> Fnet <span class="op">/</span> m<span class="op">;</span>                       <span class="co">// (5.1.1) a = F_net / m</span></span>
+<span><span class="im">export</span> <span class="kw">const</span> gravity <span class="op">=</span> (m<span class="op">,</span> g <span class="op">=</span> G) <span class="kw">=&gt;</span> m <span class="op">*</span> g<span class="op">;</span>                        <span class="co">// (5.2.1) F_g = mg</span></span>
+<span><span class="im">export</span> <span class="kw">const</span> normalForce <span class="op">=</span> (m<span class="op">,</span> ay<span class="op">,</span> g <span class="op">=</span> G) <span class="kw">=&gt;</span> m <span class="op">*</span> (g <span class="op">+</span> ay)<span class="op">;</span>         <span class="co">// (5.2.6) F_N = m(g + a_y)</span></span></code></pre></div>
+<ul>
+<li>화면(document, SVG)을 건드리지 않는다</li>
+<li>단위는 SI로 받고 돌려준다. 화면의 cm, μC 같은 단위는 시뮬레이션 js가 바꿔 넘긴다</li>
+<li>상수는 교재 값을 쓰고 어디서 왔는지 적는다</li>
+</ul>
+<h3 id="계산-시험">계산 시험<a class="anchor" href="#계산-시험" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p><code>chapters/ch05/newton.test.js</code>의 일부다.</p>
+<div class="sourceCode"><pre class="sourceCode js"><code class="sourceCode javascript"><span><span class="im">import</span> test <span class="im">from</span> <span class="st">&#39;node:test&#39;</span><span class="op">;</span></span>
+<span><span class="im">import</span> assert <span class="im">from</span> <span class="st">&#39;node:assert/strict&#39;</span><span class="op">;</span></span>
+<span><span class="im">import</span> { accel<span class="op">,</span> pulley<span class="op">,</span> G } <span class="im">from</span> <span class="st">&#39;./newton.js&#39;</span><span class="op">;</span></span>
+<span></span>
+<span><span class="kw">const</span> near <span class="op">=</span> (x<span class="op">,</span> y<span class="op">,</span> e <span class="op">=</span> <span class="fl">1e-9</span>) <span class="kw">=&gt;</span> assert<span class="op">.</span><span class="fu">ok</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(x <span class="op">-</span> y) <span class="op">&lt;</span> e<span class="op">,</span> <span class="vs">`</span><span class="sc">${</span>x<span class="sc">}</span><span class="vs"> vs </span><span class="sc">${</span>y<span class="sc">}</span><span class="vs">`</span>)<span class="op">;</span></span>
+<span></span>
+<span><span class="fu">test</span>(<span class="st">&#39;second law and unit (5.1.1, 5.1.3)&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span>
+<span>  <span class="fu">near</span>(<span class="fu">accel</span>(<span class="dv">10</span><span class="op">,</span> <span class="dv">2</span>)<span class="op">,</span> <span class="dv">5</span>)<span class="op">;</span></span>
+<span>  <span class="fu">near</span>(<span class="fu">accel</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">1</span>)<span class="op">,</span> <span class="dv">1</span>)<span class="op">;</span>   <span class="co">// 1 N on 1 kg gives 1 m/s^2</span></span>
+<span>})<span class="op">;</span></span>
+<span></span>
+<span><span class="fu">test</span>(<span class="st">&#39;block on table, block hanging (5.3.4, 5.3.6, 5.3.7, 5.3.9)&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span>
+<span>  <span class="kw">const</span> p <span class="op">=</span> <span class="fu">pulley</span>(<span class="fl">3.3</span><span class="op">,</span> <span class="fl">2.1</span>)<span class="op">;</span>                    <span class="co">// 교재 예제 5.3.1의 질량</span></span>
+<span>  assert<span class="op">.</span><span class="fu">ok</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(p<span class="op">.</span><span class="at">a</span> <span class="op">-</span> <span class="fl">3.8</span>) <span class="op">&lt;</span> <span class="fl">0.05</span> <span class="op">&amp;&amp;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(p<span class="op">.</span><span class="at">T</span> <span class="op">-</span> <span class="dv">13</span>) <span class="op">&lt;</span> <span class="fl">0.5</span>)<span class="op">;</span>   <span class="co">// 교재 답 3.8 m/s², 13 N</span></span>
+<span>})<span class="op">;</span></span></code></pre></div>
+<h3 id="시험-돌리기">시험 돌리기<a class="anchor" href="#시험-돌리기" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p><a href="install.html#node.js">Node.js</a>가 있어야 한다. 사이트 폴더 터미널에서 입력한다.</p>
+<pre class="text"><code>npm test</code></pre>
+<pre class="output"><code>✔ second law and unit (5.1.1, 5.1.3) (0.6ms)
+✔ gravity and normal force in an elevator (5.2.1, 5.2.6, 5.2.7) (0.2ms)
+…
+ℹ tests 660
+ℹ suites 0
+ℹ pass 660
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9984.6</code></pre>
+<div class="ok">
+<p><code>fail 0</code>이면 모든 계산이 맞다. 2026년 12월 기준 시험은 660개다. 시뮬레이션을 더하면 늘어난다.</p>
+</div>
+<p>한 파일만 돌릴 때는 파일 이름을 준다.</p>
+<pre class="text"><code>node --test chapters/ch05/newton.test.js</code></pre>
+<div class="warn">
+<p><code>node --test chapters/ch05/</code>처럼 폴더를 주면 Node 22에서는 실패한다. 파일 이름이나 <code>chapters/ch05/*.test.js</code>처럼 적는다.</p>
+</div>
+<p>실패하면 <code>✖</code> 줄과 함께 <code>5 vs 4.9</code>처럼 기대한 값과 나온 값이 나온다. 계산 모듈을 고쳤다면 교재 식을 다시 본다. 시험을 고쳤다면 교재 예제 답을 다시 본다. 시험을 통과시키려고 기대값을 계산 결과에 맞춰 바꾸지 않는다.</p>
+<h2 id="시뮬레이션마다-다른-도우미-파일">시뮬레이션마다 다른 도우미 파일<a class="anchor" href="#시뮬레이션마다-다른-도우미-파일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>chapters/ch04/view.js</code>, <code>ch11/view.js</code>, <code>ch21/view.js</code>, <code>ch22/view.js</code>, <code>ch28/view.js</code></td>
+<td>그 장 시뮬레이션들이 같이 쓰는 그리기 도우미(수치 표기 <code>num</code>, 구슬, 손잡이, 눈금 막대 등)</td>
+</tr>
+<tr class="even">
+<td><code>chapters/ch05/scenery.js</code> 같은 이름</td>
+<td>장면 배경 그리기</td>
+</tr>
+<tr class="odd">
+<td><code>chapters/ch01/icons.js</code>, <code>sizes.js</code></td>
+<td>1장 크기 비교 그림과 자료</td>
+</tr>
+</tbody>
+</table>
+<p>도우미 파일을 고치면 그 장의 모든 시뮬레이션이 같이 바뀐다. 고친 뒤 그 장 시뮬레이션을 모두 열어 본다.</p>
+
+<nav class="pager"><a class="prev" href="sim.html"><span>이전</span>시뮬레이션 쪽 고치기</a><a class="next" href="figures.html"><span>다음</span>그림 고치고 만들기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/sim-code.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#파일-세-겹">파일 세 겹</a></li><li class="l2"><a href="#시뮬레이션-js의-짜임">시뮬레이션 js의 짜임</a></li><li class="l2"><a href="#좌표와-크기">좌표와 크기</a></li><li class="l2"><a href="#공용-틀-함수-목록">공용 틀 함수 목록</a></li><li class="l3"><a href="#coresimshell.js">core/simshell.js</a></li><li class="l3"><a href="#coresimkit.js">core/simkit.js</a></li><li class="l3"><a href="#coreautorec.js">core/autorec.js</a></li><li class="l3"><a href="#corechapter.js">core/chapter.js</a></li><li class="l3"><a href="#corechapter.css의-주요-이름">core/chapter.css의 주요 이름</a></li><li class="l2"><a href="#계산-모듈과-시험">계산 모듈과 시험</a></li><li class="l3"><a href="#계산-모듈">계산 모듈</a></li><li class="l3"><a href="#계산-시험">계산 시험</a></li><li class="l3"><a href="#시험-돌리기">시험 돌리기</a></li><li class="l2"><a href="#시뮬레이션마다-다른-도우미-파일">시뮬레이션마다 다른 도우미 파일</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

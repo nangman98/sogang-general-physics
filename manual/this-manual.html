@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이 매뉴얼 고치기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html" class="on" aria-current="page">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">AI와 인수인계</div>
+<h1>이 매뉴얼 고치기</h1>
+<p class="lead">이 매뉴얼은 manual/src 폴더의 원고(md 파일)에서 웹 쪽과 PDF를 함께 만든다. 원고 하나를 고치고 명령 하나를 돌리면 웹과 PDF가 같이 바뀐다. 사이트 구조나 작업 방법이 바뀌면 매뉴얼도 함께 고친다.</p>
+<h2 id="파일이-있는-곳">파일이 있는 곳<a class="anchor" href="#파일이-있는-곳" aria-label="이 제목으로 가는 링크">#</a></h2>
+<pre class="tree"><code>manual/
+  src/                   ← 원고. 사람이 고치는 곳은 여기뿐이다
+    nav.json             ← 쪽 순서와 묶음 (왼쪽 차례)
+    index.md             ← 처음 읽는 분께
+    install.md …         ← 쪽마다 md 하나
+  assets/
+    manual.css           ← 웹 매뉴얼 모양
+    manual.js            ← 검색, 탭, 복사 단추
+    search-index.js      ← 검색 자료 (자동)
+  img/                   ← 그림 (사이트 캡처는 자동, 프로그램 캡처는 사람이)
+  index.html, install.html …   ← 웹 쪽 (자동)
+  관리_매뉴얼.pdf         ← 모든 쪽 (자동)
+  설치_안내.pdf           ← 학교 서버 설치 안내 쪽만 (자동)
+tools/
+  build_manual.mjs       ← 매뉴얼 만들기
+  manual/print.css       ← PDF 모양
+  manual/shots.mjs       ← 사이트 캡처 다시 찍기</code></pre>
+<div class="danger">
+<p><code>manual/*.html</code>, <code>manual/*.pdf</code>, <code>search-index.js</code>는 손으로 고치지 않는다. 다음에 만들 때 원고대로 덮어쓴다.</p>
+</div>
+<h2 id="매뉴얼-만들기">매뉴얼 만들기<a class="anchor" href="#매뉴얼-만들기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>필요한 것 <a href="install.html#node.js">Node.js</a>, <a href="install.html#pandoc">pandoc</a>, PDF까지 만들 때 <a href="install.html#playwright">Playwright</a>.</p>
+<p>웹 쪽만(몇 초)</p>
+<pre class="text"><code>node tools/build_manual.mjs --web</code></pre>
+<pre class="output"><code>웹 매뉴얼 27쪽  manual/index.html</code></pre>
+<p>웹 쪽과 PDF 두 권(1분쯤)</p>
+<pre class="text"><code>node tools/build_manual.mjs</code></pre>
+<pre class="output"><code>웹 매뉴얼 27쪽  manual/index.html
+manual/관리_매뉴얼.pdf
+manual/설치_안내.pdf</code></pre>
+<p>만든 뒤 <code>manual/index.html</code>을 두 번 눌러 브라우저로 본다. 매뉴얼은 미리보기 없이 파일로 열어도 된다.</p>
+<h3 id="멈출-때-나오는-글">멈출 때 나오는 글<a class="anchor" href="#멈출-때-나오는-글" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p>만들기 전에 링크를 모두 확인한다. 틀린 곳이 있으면 아무것도 만들지 않고 멈춘다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>나오는 글</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>theory.md  check.html#화면-점검 의 #화면-점검 가 없다</code></td>
+<td>그 쪽에 그런 제목이 없다. 제목 글과 링크의 <code>#</code> 뒤를 맞춘다(<a href="#쪽-안-위치-링크">쪽 안 위치 링크</a>)</td>
+</tr>
+<tr class="even">
+<td><code>sim.md  foo.html 쪽이 없다</code></td>
+<td><code>nav.json</code>에 없는 쪽으로 가는 링크</td>
+</tr>
+<tr class="odd">
+<td><code>tour.md  그림 img/x.webp 가 없다</code></td>
+<td>그림 파일이 없다</td>
+</tr>
+<tr class="even">
+<td><code>theory.md  ../chapters/ch05/x.html 파일이 없다</code></td>
+<td>사이트 파일 링크가 틀렸다</td>
+</tr>
+<tr class="odd">
+<td><code>manual/src/x.md 맨 위에 title 이 없다</code></td>
+<td>원고 맨 위 <code>---</code> 사이에 <code>title:</code> 줄이 없다</td>
+</tr>
+<tr class="even">
+<td><code>pandoc: … not found</code> 또는 <code>spawnSync pandoc ENOENT</code></td>
+<td>pandoc이 깔리지 않았다</td>
+</tr>
+<tr class="odd">
+<td><code>KaTeX parse error …</code></td>
+<td>원고 안 <code>data-tex="…"</code> 수식이 틀렸다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="원고-쓰는-법">원고 쓰는 법<a class="anchor" href="#원고-쓰는-법" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>원고는 마크다운(Markdown) 글이다. 맨 위에 쪽 제목과 머리글을 적는다.</p>
+<pre class="text"><code>---
+title: 이 매뉴얼 고치기
+lead: 쪽 맨 위에 크게 나오는 두세 문장.
+---
+
+## 큰 제목
+
+글. **굵게**, `파일이나 명령`, [다른 쪽 링크](check.html).
+
+### 작은 제목</code></pre>
+<p><code>##</code> 제목은 왼쪽 차례 밑과 오른쪽 “이 쪽의 차례”에 나오고 검색 단위가 된다. <code>###</code>는 오른쪽 차례에만 나온다.</p>
+<h3 id="이-매뉴얼만의-꾸밈">이 매뉴얼만의 꾸밈<a class="anchor" href="#이-매뉴얼만의-꾸밈" aria-label="이 제목으로 가는 링크">#</a></h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>쓰는 법</th>
+<th>나오는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>::: steps</code> … <code>:::</code> 사이에 <code>1.</code> 목록</td>
+<td>번호 동그라미 단계</td>
+</tr>
+<tr class="even">
+<td><code>::: info</code> / <code>::: ok</code> / <code>::: warn</code> / <code>::: danger</code></td>
+<td>알아 두기 / 이렇게 되면 성공 / 주의 / 하지 말 것 상자</td>
+</tr>
+<tr class="odd">
+<td><code>:::: tabs</code> 안에 <code>::: {.tab os=Windows}</code>, <code>::: {.tab os=Mac}</code></td>
+<td>Windows·Mac 탭. PDF에는 차례로 나온다</td>
+</tr>
+<tr class="even">
+<td>코드 상자 언어 <code>text</code></td>
+<td>회색 “입력” 상자와 복사 단추</td>
+</tr>
+<tr class="odd">
+<td>코드 상자 언어 <code>output</code></td>
+<td>검은 “나오는 화면” 상자</td>
+</tr>
+<tr class="even">
+<td>코드 상자 언어 <code>tree</code></td>
+<td>폴더 모양 상자</td>
+</tr>
+<tr class="odd">
+<td>코드 상자 언어 <code>html</code>, <code>js</code>, <code>css</code>, <code>json</code>, <code>python</code>, <code>xml</code></td>
+<td>색이 칠해진 코드</td>
+</tr>
+<tr class="even">
+<td><code>&lt;kbd&gt;Ctrl&lt;/kbd&gt;</code></td>
+<td>키 모양</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;span data-tex="F = ma"&gt;&lt;/span&gt;</code></td>
+<td>수식 (만들 때 미리 그린다)</td>
+</tr>
+<tr class="even">
+<td><code>&lt;span class="sw" style="background:#0072B2"&gt;&lt;/span&gt;</code></td>
+<td>색 견본 네모</td>
+</tr>
+<tr class="odd">
+<td><code>![설명](img/x.webp)</code></td>
+<td>그림과 그 아래 설명. 웹에서 누르면 크게 보인다</td>
+</tr>
+<tr class="even">
+<td><code>| 장 | 쪽 이름 (목차 카드) | 이론 쪽 파일 | 시뮬레이션 파일 | |---|---|---|---| | 1장 측정 | SI 단위계와 표준 |</code>chapters/ch01/index.html<code>|</code>sim.html<code>| | 2장 직선 운동 | 등가속도 운동 |</code>chapters/ch02/index.html<code>|</code>accel-sim.html<code>| |  | 자유 낙하 |</code>chapters/ch02/free-fall.html<code>|</code>free-fall-sim.html<code>| | 3장 벡터 | 벡터와 벡터의 합성 |</code>chapters/ch03/index.html<code>|</code>add-sim.html<code>| |  | 내적 |</code>chapters/ch03/dot.html<code>|</code>dot-sim.html<code>| |  | 외적 |</code>chapters/ch03/cross.html<code>|</code>cross-sim.html<code>| | 4장 2차원과 3차원 운동 | 포물선 운동 |</code>chapters/ch04/index.html<code>|</code>projectile-sim.html<code>| |  | 등속 원운동 |</code>chapters/ch04/circular.html<code>|</code>circular-sim.html<code>| |  | 상대 운동 |</code>chapters/ch04/relative.html<code>|</code>relative-sim.html<code>| | 5장 힘과 운동 I | 뉴턴의 제1·2법칙 |</code>chapters/ch05/index.html<code>|</code>law-sim.html<code>| |  | 뉴턴의 제3법칙 |</code>chapters/ch05/third.html<code>|</code>contact-sim.html<code>| |  | 수직항력 |</code>chapters/ch05/normal.html<code>|</code>elevator-sim.html<code>| |  | 장력 |</code>chapters/ch05/pulley.html<code>|</code>pulley-sim.html<code>| | 6장 힘과 운동 II | 마찰력 |</code>chapters/ch06/index.html<code>|</code>friction-sim.html<code>| |  | 항력과 종단 속력 |</code>chapters/ch06/drag.html<code>|</code>drag-sim.html<code>| |  | 등속 원운동의 힘 |</code>chapters/ch06/circular.html<code>|</code>circular-sim.html<code>| | 7장 운동에너지와 일 | 일과 운동에너지 |</code>chapters/ch07/index.html<code>|</code>work-sim.html<code>| |  | 보존력 |</code>chapters/ch07/spring.html<code>|</code>spring-sim.html<code>| | 8장 퍼텐셜 에너지와 에너지 보존 | 역학적 에너지 보존 |</code>chapters/ch08/index.html<code>|</code>pendulum-sim.html<code>| |  | 퍼텐셜 에너지 곡선 |</code>chapters/ch08/curve.html<code>|</code>curve-sim.html<code>| |  | 에너지 보존 |</code>chapters/ch08/energy.html<code>|</code>ramp-sim.html<code>| | 9장 질량 중심과 선운동량 | 충격량 |</code>chapters/ch09/impulse.html<code>|</code>impulse-sim.html<code>| |  | 1차원 충돌 |</code>chapters/ch09/collision.html<code>|</code>collision-sim.html<code>| |  | 2차원 충돌 |</code>chapters/ch09/collision-2d.html<code>|</code>collision-2d-sim.html<code>| | 10장 회전 | 회전 관성 |</code>chapters/ch10/inertia.html<code>|</code>inertia-sim.html<code>| |  | 각운동량 보존 |</code>chapters/ch10/conservation.html<code>|</code>conservation-sim.html<code>| | 11장 구름, 돌림힘, 각운동량 | 토크 |</code>chapters/ch11/torque.html<code>|</code>torque-sim.html<code>| | 13장 중력 | 케플러 법칙 |</code>chapters/ch13/kepler.html<code>|</code>kepler-sim.html<code>| | 14장 유체 | 정지 유체의 압력 |</code>chapters/ch14/index.html<code>|</code>pressure-sim.html<code>| |  | 파스칼 원리 |</code>chapters/ch14/pascal.html<code>|</code>pascal-sim.html<code>| |  | 아르키메데스 원리 |</code>chapters/ch14/archimedes.html<code>|</code>archimedes-sim.html<code>| |  | 베르누이 방정식 |</code>chapters/ch14/bernoulli.html<code>|</code>bernoulli-sim.html<code>| | 15장 진동 | 단순 조화 운동 |</code>chapters/ch15/index.html<code>|</code>shm-sim.html<code>| |  | 진자 |</code>chapters/ch15/pendulum.html<code>|</code>pendulum-sim.html<code>| | 16장 파동 I | 진행하는 횡파 |</code>chapters/ch16/index.html<code>|</code>traveling-sim.html<code>| |  | 파동의 간섭 |</code>chapters/ch16/interference.html<code>|</code>interference-sim.html<code>| |  | 반사와 공명 |</code>chapters/ch16/standing.html<code>|</code>standing-sim.html<code>| | 17장 파동 II | 맥놀이 |</code>chapters/ch17/beats.html<code>|</code>beats-sim.html<code>| |  | 도플러 효과 |</code>chapters/ch17/doppler.html<code>|</code>doppler-sim.html<code>| | 18장 온도, 열, 열역학 제1법칙 | 열의 흡수 |</code>chapters/ch18/heat.html<code>|</code>heat-sim.html<code>| |  | 열역학 제1법칙 |</code>chapters/ch18/first-law.html<code>|</code>first-law-sim.html<code>| | 19장 기체 분자 운동론 | 압력, 온도, rms 속력 |</code>chapters/ch19/rms.html<code>|</code>rms-sim.html<code>| |  | 분자 속력 분포 |</code>chapters/ch19/speeds.html<code>|</code>speeds-sim.html<code>| |  | 단열 팽창 |</code>chapters/ch19/adiabatic.html<code>|</code>adiabatic-sim.html<code>| | 20장 엔트로피와 열역학 제2법칙 | 엔트로피 변화와 제2법칙 |</code>chapters/ch20/index.html<code>|</code>entropy-sim.html<code>| |  | 카르노 기관 |</code>chapters/ch20/carnot-engine.html<code>|</code>carnot-sim.html<code>| | 21장 쿨롱 법칙 | 쿨롱 법칙 |</code>chapters/ch21/coulomb.html<code>|</code>coulomb-sim.html<code>| |  | 알짜 정전기력 |</code>chapters/ch21/superposition.html<code>|</code>superposition-sim.html<code>| | 22장 전기장 | 점전하의 전기장 |</code>chapters/ch22/point-charge.html<code>|</code>point-charge-sim.html<code>| |  | 쌍극자의 전기장 |</code>chapters/ch22/dipole.html<code>|</code>dipole-sim.html<code>| |  | 전기장 속의 점전하 |</code>chapters/ch22/charge-in-field.html<code>|</code>charge-in-field-sim.html<code>| |  | 전기장 속의 쌍극자 |</code>chapters/ch22/dipole-in-field.html<code>|</code>dipole-in-field-sim.html<code>| | 23장 가우스 법칙 | 전기 선속 |</code>chapters/ch23/flux.html<code>|</code>flux-sim.html<code>| |  | 가우스 법칙 |</code>chapters/ch23/gauss.html<code>|</code>gauss-sim.html<code>| |  | 구 대칭 |</code>chapters/ch23/sphere.html<code>|</code>sphere-sim.html<code>| | 24장 전기 퍼텐셜 | 전기 퍼텐셜 |</code>chapters/ch24/potential.html<code>|</code>potential-sim.html<code>| |  | 등퍼텐셜면 |</code>chapters/ch24/equipotential.html<code>|</code>equipotential-sim.html<code>| |  | 점전하의 퍼텐셜 |</code>chapters/ch24/point-potential.html<code>|</code>point-potential-sim.html<code>| |  | 전하 계의 퍼텐셜 에너지 |</code>chapters/ch24/potential-energy.html<code>|</code>potential-energy-sim.html<code>| | 25장 전기용량 | 전기용량 |</code>chapters/ch25/capacitor.html<code>|</code>capacitor-sim.html<code>| |  | 축전기 연결 |</code>chapters/ch25/combination.html<code>|</code>combination-sim.html<code>| |  | 유전체 |</code>chapters/ch25/dielectric.html<code>|</code>dielectric-sim.html<code>| | 26장 전류와 저항 | 전류와 유동 속력 |</code>chapters/ch26/drift.html<code>|</code>drift-sim.html<code>| |  | 저항과 비저항 |</code>chapters/ch26/resistance.html<code>|</code>resistance-sim.html<code>| |  | 옴의 법칙 |</code>chapters/ch26/ohm.html<code>|</code>ohm-sim.html<code>| | 27장 회로 | 단일 고리 회로 |</code>chapters/ch27/single-loop.html<code>|</code>single-loop-sim.html<code>| |  | 저항 연결 |</code>chapters/ch27/resistors.html<code>|</code>resistors-sim.html<code>| |  | RC 회로 |</code>chapters/ch27/rc.html<code>|</code>rc-sim.html<code>| | 28장 자기장 | 자기력 |</code>chapters/ch28/force.html<code>|</code>force-sim.html<code>| |  | 자기장 속 원운동 |</code>chapters/ch28/circular.html<code>|</code>circular-sim.html<code>| |  | 도선이 받는 자기력 |</code>chapters/ch28/wire.html<code>|</code>wire-sim.html<code>| |  | 자기 쌍극자 모멘트 |</code>chapters/ch28/dipole.html<code>|</code>dipole-sim.html<code>| | 29장 전류가 만드는 자기장 | 직선 도선의 자기장 |</code>chapters/ch29/straight-wire.html<code>|</code>straight-wire-sim.html<code>| |  | 평행 전류 사이의 힘 |</code>chapters/ch29/parallel-currents.html<code>|</code>parallel-currents-sim.html<code>| |  | 앙페르 법칙 |</code>chapters/ch29/ampere.html<code>|</code>ampere-sim.html<code>| |  | 솔레노이드 |</code>chapters/ch29/solenoid.html<code>|</code>solenoid-sim.html<code>| | 30장 유도와 인덕턴스 | 패러데이 법칙 |</code>chapters/ch30/faraday.html<code>|</code>faraday-sim.html<code>| |  | 유도와 에너지 전달 |</code>chapters/ch30/energy-transfer.html<code>|</code>energy-transfer-sim.html<code>| |  | RL 회로 |</code>chapters/ch30/rl-circuit.html<code>|</code>rl-circuit-sim.html<code>| | 31장 전자기 진동과 교류 | LC 진동 |</code>chapters/ch31/lc-oscillations.html<code>|</code>lc-oscillations-sim.html<code>| |  | 강제 진동 |</code>chapters/ch31/forced-oscillations.html<code>|</code>forced-oscillations-sim.html<code>| |  | 직렬 RLC 회로 |</code>chapters/ch31/rlc-resonance.html<code>|</code>rlc-resonance-sim.html<code>| |  | 변압기 |</code>chapters/ch31/transformer.html<code>|</code>transformer-sim.html<code>| | 32장 맥스웰 방정식과 물질의 자성 | 유도 자기장 |</code>chapters/ch32/induced-magnetic-field.html<code>|</code>induced-magnetic-field-sim.html<code>| |  | 상자성 |</code>chapters/ch32/paramagnetism.html<code>|</code>paramagnetism-sim.html<code>| |  | 강자성 |</code>chapters/ch32/ferromagnetism.html<code>|</code>ferromagnetism-sim.html<code>| | 33장 전자기파 | 전자기파 |</code>chapters/ch33/em-wave.html<code>|</code>em-wave-sim.html<code>| |  | 편광 |</code>chapters/ch33/polarization.html<code>|</code>polarization-sim.html<code>| |  | 반사와 굴절 |</code>chapters/ch33/refraction.html<code>|</code>refraction-sim.html<code>| | 34장 상 | 구면 거울 |</code>chapters/ch34/mirror.html<code>|</code>mirror-sim.html<code>| |  | 얇은 렌즈 |</code>chapters/ch34/thin-lens.html<code>|</code>thin-lens-sim.html<code>| | 35장 간섭 | 파장과 굴절률 |</code>chapters/ch35/wavelength.html<code>|</code>wavelength-sim.html<code>| |  | 영의 간섭 실험 |</code>chapters/ch35/double-slit.html<code>|</code>double-slit-sim.html<code>| |  | 얇은 막의 간섭 |</code>chapters/ch35/thin-film.html<code>|</code>thin-film-sim.html<code>| | 36장 회절 | 단일 슬릿 회절 |</code>chapters/ch36/single-slit.html<code>|</code>single-slit-sim.html<code>| |  | 레일리 기준 |</code>chapters/ch36/rayleigh.html<code>|</code>rayleigh-sim.html<code>| |  | 이중 슬릿 회절 |</code>chapters/ch36/double-slit.html<code>|</code>double-slit-sim.html<code>| |  | 회절 격자 |</code>chapters/ch36/grating.html<code>|</code>grating-sim.html<code>| | 37장 상대성 이론 | 시간 팽창 |</code>chapters/ch37/time-dilation.html<code>|</code>time-dilation-sim.html<code>| |  | 길이 수축 |</code>chapters/ch37/length-contraction.html<code>|</code>length-contraction-sim.html<code>| |  | 상대론적 운동 에너지 |</code>chapters/ch37/kinetic-energy.html<code>|</code>kinetic-energy-sim.html<code>| | 38장 광자와 물질파 | 광전 효과 |</code>chapters/ch38/photoelectric.html<code>|</code>photoelectric-sim.html<code>| |  | 콤프턴 산란 |</code>chapters/ch38/compton.html<code>|</code>compton-sim.html<code>| |  | 물질파 |</code>chapters/ch38/matter-wave.html<code>|</code>matter-wave-sim.html<code>| |  | 터널 효과 |</code>chapters/ch38/tunneling.html<code>|</code>tunneling-sim.html<code>| | 39장 물질파 더 알아보기 | 무한 퍼텐셜 우물 |</code>chapters/ch39/infinite-well.html<code>|</code>infinite-well-sim.html<code>| |  | 확률 밀도 |</code>chapters/ch39/probability-density.html<code>|</code>probability-density-sim.html<code>| |  | 수소 원자의 에너지 준위 |</code>chapters/ch39/hydrogen.html<code>|</code>hydrogen-sim.html<code>| | 40장 원자의 모든 것 | 슈테른–게를라흐 실험 |</code>chapters/ch40/stern-gerlach.html<code>|</code>stern-gerlach-sim.html<code>| |  | X선 스펙트럼 |</code>chapters/ch40/x-rays.html<code>|</code>x-rays-sim.html<code>| |  | 유도 방출 |</code>chapters/ch40/stimulated-emission.html<code>|</code>stimulated-emission-sim.html<code>| | 41장 고체의 전기 전도 | 점유 확률 |</code>chapters/ch41/occupancy.html<code>|</code>occupancy-sim.html<code>| |  | 점유 상태 밀도 |</code>chapters/ch41/occupied-states.html<code>|</code>occupied-states-sim.html<code>| |  | 발광 다이오드 |</code>chapters/ch41/led.html<code>|</code>led-sim.html<code>|</code></td>
+<td><code>pages.md</code>에서만. 쪽과 파일 목록 표로 바뀐다</td>
+</tr>
+</tbody>
+</table>
+<p>예를 들어 Windows·Mac 탭 안에 입력 상자를 넣으면</p>
+<pre class="text"><code>:::: tabs
+::: {.tab os=Windows}
+```text
+py tools/serve.py
+```
+:::
+::: {.tab os=Mac}
+```text
+python3 tools/serve.py
+```
+:::
+::::</code></pre>
+<p>단계 목록 안에 코드 상자를 넣을 때는 코드 상자를 네 칸 들여 쓴다. 들여 쓰지 않으면 번호가 1부터 다시 시작한다.</p>
+<h3 id="쪽-안-위치-링크">쪽 안 위치 링크<a class="anchor" href="#쪽-안-위치-링크" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p>제목마다 주소(<code>#…</code>)가 저절로 붙는다. 띄어쓰기는 <code>-</code>로 바뀌고 괄호와 쉼표 같은 문장 부호는 빠진다. 마침표는 남는다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>제목</th>
+<th>링크</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>## 화면 점검 (pagecheck)</code></td>
+<td><code>check.html#화면-점검-pagecheck</code></td>
+</tr>
+<tr class="even">
+<td><code>## 예제 6. 쪽 제목과 목차 카드 이름 바꾸기</code></td>
+<td><code>theory.html#예제-6.-쪽-제목과-목차-카드-이름-바꾸기</code></td>
+</tr>
+<tr class="odd">
+<td><code>### Node.js</code></td>
+<td><code>install.html#node.js</code> (영어는 소문자)</td>
+</tr>
+</tbody>
+</table>
+<p>제목을 바꾸면 그 제목으로 오는 링크도 고쳐야 한다. 만들 때 멈추므로 빠뜨릴 걱정은 없다.</p>
+<h2 id="쪽-더하기-순서-바꾸기">쪽 더하기, 순서 바꾸기<a class="anchor" href="#쪽-더하기-순서-바꾸기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><p><code>manual/src/</code>에 새 원고(<code>예-new.md</code>)를 만든다. 파일 이름은 영어 소문자와 <code>-</code></p></li>
+<li><p><code>manual/src/nav.json</code>의 알맞은 묶음 <code>pages</code>에 파일 이름(<code>.md</code> 없이)을 넣는다</p>
+<div class="sourceCode"><pre class="sourceCode json"><code class="sourceCode json"><span>  <span class="fu">{</span> <span class="dt">&quot;group&quot;</span><span class="fu">:</span> <span class="st">&quot;고치기&quot;</span><span class="fu">,</span> <span class="dt">&quot;pages&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;find&quot;</span><span class="ot">,</span> <span class="st">&quot;theory&quot;</span><span class="ot">,</span> <span class="st">&quot;math&quot;</span><span class="ot">,</span> <span class="st">&quot;new&quot;</span><span class="ot">,</span> <span class="st">&quot;sim&quot;</span><span class="ot">]</span> <span class="fu">}</span><span class="er">,</span></span></code></pre></div></li>
+<li><p>매뉴얼을 다시 만든다</p></li>
+</ol>
+</div>
+<p>쪽을 지울 때는 원고를 지우고 <code>nav.json</code>에서 뺀다. 그 쪽으로 가는 링크가 남아 있으면 만들 때 알려 준다.</p>
+<h2 id="그림">그림<a class="anchor" href="#그림" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>그림</th>
+<th>만드는 법</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>사이트 화면 캡처(<code>index.webp</code>, <code>sim.webp</code> 등)</td>
+<td><code>node tools/manual/shots.mjs</code>로 자동. 주황 번호와 테두리도 자동으로 얹는다</td>
+</tr>
+<tr class="even">
+<td>이 매뉴얼 화면(<code>manual-web.webp</code>)</td>
+<td>웹 쪽을 만든 뒤 <code>node tools/manual/shots.mjs manual-web</code></td>
+</tr>
+<tr class="odd">
+<td>프로그램 화면(VS Code, GitHub Desktop, GitHub 웹)</td>
+<td>사람이 찍어 <code>manual/img/tools/</code>에 넣는다</td>
+</tr>
+</tbody>
+</table>
+<p>사이트 모양을 바꿨으면 캡처를 다시 찍는다. 이름을 주면 그것만 찍는다.</p>
+<pre class="text"><code>node tools/manual/shots.mjs sim bar</code></pre>
+<pre class="output"><code>manual/img/sim.webp
+manual/img/bar.webp</code></pre>
+<p>프로그램 화면을 찍을 때 지킬 것</p>
+<ul>
+<li>창 하나만 찍는다(Windows <kbd>Alt</kbd>+<kbd>PrtSc</kbd>, Mac <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd> 뒤 <kbd>Space</kbd>)</li>
+<li>개인 메일, 다른 저장소 이름, 알림처럼 남이 보면 안 되는 것은 가리고 넣는다</li>
+<li>가리킬 곳은 주황(#E69F00) 테두리와 번호로 표시하고 그림 설명에 번호마다 무엇인지 적는다</li>
+</ul>
+<h2 id="고친-뒤">고친 뒤<a class="anchor" href="#고친-뒤" aria-label="이 제목으로 가는 링크">#</a></h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />원고 글을 <a href="check.html#글-검사">글 검사</a>에 넣어 통과한다(<code>py tools/check/check_ai_tells.py manual/src/고친파일.md</code>)</label></li>
+<li><label><input type="checkbox" /><code>node tools/build_manual.mjs</code>가 멈추지 않고 끝난다</label></li>
+<li><label><input type="checkbox" /><code>manual/index.html</code>을 열어 고친 쪽, 검색, 탭을 본다</label></li>
+<li><label><input type="checkbox" />PDF를 열어 고친 쪽이 잘리지 않았는지 본다</label></li>
+<li><label><input type="checkbox" />원고와 만든 파일(웹 쪽, PDF)을 함께 커밋한다</label></li>
+</ul>
+
+<nav class="pager"><a class="prev" href="handover.html"><span>이전</span>인수인계</a><a class="next" href="trouble.html"><span>다음</span>문제가 생기면</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/this-manual.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#파일이-있는-곳">파일이 있는 곳</a></li><li class="l2"><a href="#매뉴얼-만들기">매뉴얼 만들기</a></li><li class="l3"><a href="#멈출-때-나오는-글">멈출 때 나오는 글</a></li><li class="l2"><a href="#원고-쓰는-법">원고 쓰는 법</a></li><li class="l3"><a href="#이-매뉴얼만의-꾸밈">이 매뉴얼만의 꾸밈</a></li><li class="l3"><a href="#쪽-안-위치-링크">쪽 안 위치 링크</a></li><li class="l2"><a href="#쪽-더하기-순서-바꾸기">쪽 더하기, 순서 바꾸기</a></li><li class="l2"><a href="#그림">그림</a></li><li class="l2"><a href="#고친-뒤">고친 뒤</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

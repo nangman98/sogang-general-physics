@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>폴더 구조 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html" class="on" aria-current="page">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">도움말</div>
+<h1>폴더 구조</h1>
+<p class="lead">사이트 폴더 안의 폴더와 파일마다 하는 일이다. 굵은 글씨가 자주 여는 곳이다. 표시 없는 것은 열어 볼 일이 거의 없다.</p>
+<h2 id="전체">전체<a class="anchor" href="#전체" aria-label="이 제목으로 가는 링크">#</a></h2>
+<pre class="tree"><code>sogang-general-physics/
+  index.html             목차 (build_index.py가 만든다)
+  CLAUDE.md              AI용 작업 규칙서
+  README.md              저장소 첫 화면 설명
+  package.json           npm test 설정
+  .nojekyll              GitHub Pages 설정 파일 (지우지 않는다)
+  .gitignore             GitHub에 올리지 않을 것 목록
+  chapters/              1–41장 이론 쪽과 시뮬레이션
+  core/                  모든 쪽이 같이 쓰는 모양과 프로그램
+  assets/cards/          목차 카드 그림
+  vendor/katex/          수식 표시 도구 (MIT 라이선스)
+  data/                  교재 목차 (영어 장 이름)
+  manual/                이 매뉴얼
+  tools/                 목차, 점검, zip, 매뉴얼 만드는 도구
+  docs/                  만들 때 남긴 조사와 점검 기록
+  dist/                  학교 서버용 zip (만들면 생긴다, GitHub에 안 올라감)
+  sims/, vendor/three/   예전 3D 화면 (지금 사이트에서 안 쓴다)</code></pre>
+<h2 id="chapters-장-폴더-하나">chapters/ 장 폴더 하나<a class="anchor" href="#chapters-장-폴더-하나" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>5장을 예로 든다.</p>
+<pre class="tree"><code>chapters/
+  chapters.json          장 이름과 장마다 쪽 순서
+  figkit.py              그림 그리기 공용 부품 (6장부터 씀)
+  ch05/
+    index.html           이론 쪽 (장의 첫 쪽)
+    third.html           이론 쪽
+    law-sim.html         시뮬레이션 쪽 (화면 틀)
+    law.js               시뮬레이션 프로그램 (장면, 계산)
+    newton.js            계산 모듈 (DOM 없는 계산만)
+    newton.test.js       계산 시험
+    scenery.js           이 장 시뮬레이션들이 같이 쓰는 그림 부품
+    make_figs.py         이론 쪽 그림을 만드는 스크립트
+    fig/                 이론 쪽 그림 (SVG)</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일 이름 꼴</th>
+<th>종류</th>
+<th>손으로 고치나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>이름.html</code></td>
+<td>이론 쪽</td>
+<td>예 (<a href="theory.html">이론 쪽 고치기</a>)</td>
+</tr>
+<tr class="even">
+<td><code>이름-sim.html</code></td>
+<td>시뮬레이션 쪽</td>
+<td>범위, 글자 (<a href="sim.html">시뮬레이션 쪽 고치기</a>)</td>
+</tr>
+<tr class="odd">
+<td><code>이름.js</code></td>
+<td>시뮬레이션 프로그램, 도우미</td>
+<td>AI에게 (<a href="sim-code.html">시뮬레이션 프로그램 읽기</a>)</td>
+</tr>
+<tr class="even">
+<td><code>이름.test.js</code></td>
+<td>계산 시험</td>
+<td>AI에게</td>
+</tr>
+<tr class="odd">
+<td><code>make_figs.py</code>, <code>fig/*.svg</code></td>
+<td>그림</td>
+<td>그림 속 글자만 (<a href="figures.html">그림</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="core-공용-틀">core/ 공용 틀<a class="anchor" href="#core-공용-틀" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong><code>chapter.css</code></strong></td>
+<td>모든 쪽의 모양(글꼴, 색, 크기, 배치)</td>
+</tr>
+<tr class="even">
+<td><code>chapter.js</code></td>
+<td>수식 그리기, 창 크기에 맞춘 배율, 방향키 넘김</td>
+</tr>
+<tr class="odd">
+<td><code>simshell.js</code></td>
+<td>시뮬레이션 틀(장면과 재생, 화살표, 그래프)</td>
+</tr>
+<tr class="even">
+<td><code>simkit.js</code></td>
+<td>색 이름, 숫자 모양, 수식 글</td>
+</tr>
+<tr class="odd">
+<td><code>autorec.js</code></td>
+<td>기록 단추(데이터 로거)</td>
+</tr>
+<tr class="even">
+<td><code>theme.css</code></td>
+<td>목차 쪽 모양</td>
+</tr>
+<tr class="odd">
+<td>나머지(<code>app.js</code>, <code>stage3d.js</code>, <code>*3d.js</code> 등)</td>
+<td>예전 3D 화면용. 손대지 않는다</td>
+</tr>
+</tbody>
+</table>
+<p>자세한 함수 목록은 <a href="sim-code.html#공용-틀-함수-목록">공용 틀 함수 목록</a>.</p>
+<div class="warn">
+<p><code>core/</code> 파일 하나를 고치면 114쪽이 한꺼번에 바뀐다. 고친 뒤 여러 장을 <a href="check.html#화면-점검-pagecheck">화면 점검</a>한다.</p>
+</div>
+<h2 id="tools-도구">tools/ 도구<a class="anchor" href="#tools-도구" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>serve.py</code></td>
+<td>미리보기</td>
+</tr>
+<tr class="even">
+<td><code>build_index.py</code></td>
+<td>목차 만들기</td>
+</tr>
+<tr class="odd">
+<td><code>cards/shoot.mjs</code>, <code>cards/crop.py</code></td>
+<td>목차 카드 그림 찍기, 자르기</td>
+</tr>
+<tr class="even">
+<td><code>check/pagecheck.mjs</code></td>
+<td>화면 점검</td>
+</tr>
+<tr class="odd">
+<td><code>check/sweep.mjs</code></td>
+<td>조작 점검</td>
+</tr>
+<tr class="even">
+<td><code>check/check_ai_tells.py</code>, <code>check/pagetext.py</code></td>
+<td>글 검사</td>
+</tr>
+<tr class="odd">
+<td><code>check/redeq.py</code></td>
+<td>빨간 식과 교재 대조</td>
+</tr>
+<tr class="even">
+<td><code>package.py</code></td>
+<td>학교 서버용 zip</td>
+</tr>
+<tr class="odd">
+<td><code>build_manual.mjs</code>, <code>manual/</code></td>
+<td>이 매뉴얼 만들기, 캡처</td>
+</tr>
+<tr class="even">
+<td><code>make_thumbs.mjs</code></td>
+<td>예전 목차 그림용. 지금은 안 쓴다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="docs-기록">docs/ 기록<a class="anchor" href="#docs-기록" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>만들 때 남긴 조사와 점검 기록이다. 사이트에는 나오지 않는다. 왜 이렇게 만들었는지 궁금할 때 본다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>폴더</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>17_의도점검/</code></td>
+<td>1–20장 시뮬레이션 점검 기록</td>
+</tr>
+<tr class="even">
+<td><code>18_21–41장_내용조사/</code></td>
+<td>21–41장 쪽 구성과 시뮬레이션 계획(장마다 메모)</td>
+</tr>
+<tr class="odd">
+<td><code>19_시뮬레이션_조사/</code></td>
+<td>PhET 같은 기존 시뮬레이션 조사표</td>
+</tr>
+</tbody>
+</table>
+<h2 id="github에-올라가지-않는-것">GitHub에 올라가지 않는 것<a class="anchor" href="#github에-올라가지-않는-것" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>.gitignore</code>에 적힌 것은 GitHub Desktop의 바뀐 파일 목록에 나오지 않고 올라가지도 않는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>이름</th>
+<th>무엇</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>node_modules/</code></td>
+<td><code>npm install</code>로 받은 Playwright 등</td>
+</tr>
+<tr class="even">
+<td><code>dist/</code></td>
+<td>학교 서버용 zip</td>
+</tr>
+<tr class="odd">
+<td><code>__pycache__/</code></td>
+<td>Python이 만드는 임시 파일</td>
+</tr>
+<tr class="even">
+<td><code>.DS_Store</code></td>
+<td>Mac이 만드는 폴더 정보 파일</td>
+</tr>
+</tbody>
+</table>
+
+<nav class="pager"><a class="prev" href="commands.html"><span>이전</span>명령 모음</a><a class="next" href="pages.html"><span>다음</span>쪽과 파일 목록</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/folders.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#전체">전체</a></li><li class="l2"><a href="#chapters-장-폴더-하나">chapters/ 장 폴더 하나</a></li><li class="l2"><a href="#core-공용-틀">core/ 공용 틀</a></li><li class="l2"><a href="#tools-도구">tools/ 도구</a></li><li class="l2"><a href="#docs-기록">docs/ 기록</a></li><li class="l2"><a href="#github에-올라가지-않는-것">GitHub에 올라가지 않는 것</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

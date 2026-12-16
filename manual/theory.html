@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이론 쪽 고치기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html" class="on" aria-current="page">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">고치기</div>
+<h1>이론 쪽 고치기</h1>
+<p class="lead">이론 쪽 html 파일 한 개를 처음부터 끝까지 줄마다 풀어 본 뒤 문장, 용어, 수식, 빨간 식, 제목을 고치는 법을 예제로 따라 한다. 모든 예제는 5장 첫 쪽(chapters/ch05/index.html)으로 한다.</p>
+<h2 id="이론-쪽-파일-전체-모양">이론 쪽 파일 전체 모양<a class="anchor" href="#이론-쪽-파일-전체-모양" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>chapters/ch05/index.html</code> 전체다. 이론 쪽 114개가 모두 이 틀을 따른다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;!doctype </span>html<span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">html</span> <span class="er">lang</span><span class="ot">=</span><span class="st">&quot;ko&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">head</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">meta</span> <span class="er">charset</span><span class="ot">=</span><span class="st">&quot;utf-8&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">meta</span> <span class="er">name</span><span class="ot">=</span><span class="st">&quot;viewport&quot;</span> <span class="er">content</span><span class="ot">=</span><span class="st">&quot;width=device-width,initial-scale=1&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">meta</span> <span class="er">name</span><span class="ot">=</span><span class="st">&quot;card-title&quot;</span> <span class="er">content</span><span class="ot">=</span><span class="st">&quot;뉴턴의 제1·2법칙&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">title</span><span class="dt">&gt;</span>뉴턴의 제1·2법칙 · 서강대 일반물리<span class="dt">&lt;/</span><span class="kw">title</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">link</span> <span class="er">rel</span><span class="ot">=</span><span class="st">&quot;stylesheet&quot;</span> <span class="er">href</span><span class="ot">=</span><span class="st">&quot;../../vendor/katex/katex.min.css&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">link</span> <span class="er">rel</span><span class="ot">=</span><span class="st">&quot;stylesheet&quot;</span> <span class="er">href</span><span class="ot">=</span><span class="st">&quot;../../core/chapter.css&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">head</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">body</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;page two&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">a</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;back&quot;</span> <span class="er">href</span><span class="ot">=</span><span class="st">&quot;../../index.html&quot;</span><span class="dt">&gt;</span>← 목차<span class="dt">&lt;/</span><span class="kw">a</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">h1</span><span class="dt">&gt;</span>뉴턴의 제1·2법칙 (Newton&#39;s first and second laws)<span class="dt">&lt;/</span><span class="kw">h1</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;cols&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>제1법칙<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span> 물체에 작용하는 알짜힘이 0이면 (<span class="dt">&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;\vec F_{\text{net}} = 0&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>) 물체의 속도는 변하지 않고 가속도는 0이다. …<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>제2법칙<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span> 물체에 작용하는 알짜힘은 물체의 질량과 가속도의 곱과 같다.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq-tex&quot;</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;\textcolor{#840025}{\vec F_{\text{net}} = m\vec a}&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;&lt;</span><span class="kw">span</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq-no&quot;</span><span class="dt">&gt;</span>(5.1.1)<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">ul</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;pts&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">li</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>알짜힘 (net force)<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span> <span class="dt">&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;\vec F_{\text{net}}&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>은 물체에 작용하는 모든 힘의 벡터 합이다. …<span class="dt">&lt;/</span><span class="kw">li</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">li</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>자유물체도 (free-body diagram)<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span>는 물체를 점으로 두고 … 그린 그림이다.<span class="dt">&lt;/</span><span class="kw">li</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">li</span><span class="dt">&gt;</span>힘의 단위는 <span class="dt">&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;1\ \mathrm{N} = 1\ \mathrm{kg\cdot m/s^2}&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>이다 (5.1.3).<span class="dt">&lt;/</span><span class="kw">li</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">ul</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;fig&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">img</span> <span class="er">src</span><span class="ot">=</span><span class="st">&quot;fig/f1_fbd.svg&quot;</span> <span class="er">alt</span><span class="ot">=</span><span class="st">&quot;마찰 없는 바닥에서 힘 F로 끌리는 상자의 자유물체도, …&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">p</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;next&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">a</span> <span class="er">href</span><span class="ot">=</span><span class="st">&quot;law-sim.html&quot;</span><span class="dt">&gt;</span>다음 → 뉴턴의 제1·2법칙 시뮬레이션<span class="dt">&lt;/</span><span class="kw">a</span><span class="dt">&gt;&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> type=</span><span class="st">&quot;module&quot;</span> <span class="er">src</span><span class="ot">=</span><span class="st">&quot;../../core/chapter.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">body</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">html</span><span class="dt">&gt;</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>줄</th>
+<th>뜻</th>
+<th>고쳐도 되나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&lt;!doctype html&gt;</code>부터 <code>&lt;meta name="viewport" …&gt;</code>까지</td>
+<td>웹 쪽이라는 표시와 글자 방식</td>
+<td>아니오</td>
+</tr>
+<tr class="even">
+<td><code>&lt;meta name="card-title" content="…"&gt;</code></td>
+<td>목차 카드에 나오는 이름</td>
+<td>예 (따옴표 안)</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;title&gt;…&lt;/title&gt;</code></td>
+<td>브라우저 탭에 나오는 이름. <code>· 서강대 일반물리</code>로 끝난다</td>
+<td>예</td>
+</tr>
+<tr class="even">
+<td><code>&lt;link rel="stylesheet" …&gt;</code> 두 줄</td>
+<td>수식 모양(KaTeX)과 사이트 모양(chapter.css)을 불러온다</td>
+<td>아니오</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;div class="page two"&gt;</code></td>
+<td>이론 쪽 틀(두 칸)의 시작</td>
+<td>아니오</td>
+</tr>
+<tr class="even">
+<td><code>&lt;a class="back" …&gt;← 목차&lt;/a&gt;</code></td>
+<td>왼쪽 위 목차 링크</td>
+<td>아니오</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;h1&gt;…&lt;/h1&gt;</code></td>
+<td>쪽 제목. “한국어 (교재 영어)” 꼴</td>
+<td>예</td>
+</tr>
+<tr class="even">
+<td><code>&lt;div class="cols"&gt;</code>, <code>&lt;div&gt;</code></td>
+<td>왼쪽 글 칸과 오른쪽 그림 칸</td>
+<td>아니오</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;p&gt;…&lt;/p&gt;</code></td>
+<td>설명 문단. 한두 개</td>
+<td>예 (태그 사이 글)</td>
+</tr>
+<tr class="even">
+<td><code>&lt;b class="k"&gt;…&lt;/b&gt;</code></td>
+<td>빨간 굵은 용어</td>
+<td>예 (사이 글)</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;span data-tex="…"&gt;&lt;/span&gt;</code></td>
+<td>문장 속 수식</td>
+<td>예 (따옴표 안)</td>
+</tr>
+<tr class="even">
+<td><code>&lt;div class="eq"&gt;…&lt;/div&gt;</code></td>
+<td>빨간 식 줄. 식(<code>eq-tex</code>)과 번호(<code>eq-no</code>)</td>
+<td>예 (따옴표 안, 번호)</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;ul class="pts"&gt;</code>와 <code>&lt;li&gt;…&lt;/li&gt;</code></td>
+<td>의미를 적은 점 목록 2–3개</td>
+<td>예 (<code>&lt;li&gt;</code> 사이 글)</td>
+</tr>
+<tr class="even">
+<td><code>&lt;div class="fig"&gt;&lt;img src="…" alt="…"&gt;&lt;/div&gt;</code></td>
+<td>오른쪽 그림과 그림 설명</td>
+<td>예 (<a href="figures.html">그림 고치고 만들기</a>)</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;p class="next"&gt;&lt;a href="…"&gt;다음 → …&lt;/a&gt;&lt;/p&gt;</code></td>
+<td>짝 시뮬레이션으로 가는 링크</td>
+<td>예 (사이 글)</td>
+</tr>
+<tr class="even">
+<td><code>&lt;script type="module" src="../../core/chapter.js"&gt;</code></td>
+<td>수식 그리기, 한 화면 맞추기, 방향키 넘김</td>
+<td>아니오</td>
+</tr>
+</tbody>
+</table>
+<h2 id="공통으로-지킬-것">공통으로 지킬 것<a class="anchor" href="#공통으로-지킬-것" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="danger">
+<p><code>&lt;</code>와 <code>&gt;</code> 사이(태그)는 지우거나 바꾸지 않는다. 태그 사이의 글과 큰따옴표 안의 값만 고친다. <code>class="…"</code>, <code>id="…"</code>의 값도 바꾸지 않는다. 사이트 모양과 프로그램이 그 이름으로 요소를 찾는다.</p>
+</div>
+<div class="steps">
+<ol type="1">
+<li>고치기 전에 미리보기를 켜고 그 쪽을 연다(<a href="preview.html">미리보기 켜고 끄기</a>)</li>
+<li>고치고 저장한 뒤 브라우저를 새로고침해 바로 확인한다</li>
+<li>이상하면 VS Code에서 <kbd>Ctrl</kbd>+<kbd>Z</kbd>(Mac은 <kbd>Cmd</kbd>+<kbd>Z</kbd>)로 되돌린다. 저장 뒤에도 GitHub Desktop에서 되돌릴 수 있다(<a href="publish.html#되돌리기">GitHub에 올리고 되돌리기</a>)</li>
+</ol>
+</div>
+<h2 id="예제-1.-문장-고치기">예제 1. 문장 고치기<a class="anchor" href="#예제-1.-문장-고치기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><strong>할 일</strong> “물체에 작용하는 알짜힘은 물체의 질량과 가속도의 곱과 같다.”를 “물체에 작용하는 알짜힘은 질량과 가속도의 곱이다.”로 바꾼다.</p>
+<div class="steps">
+<ol type="1">
+<li><p><kbd>Ctrl</kbd>+<kbd>P</kbd>로 <code>ch05/index.html</code>을 연다</p></li>
+<li><p><kbd>Ctrl</kbd>+<kbd>F</kbd>로 <code>질량과 가속도</code>를 찾는다. 이 줄이 나온다</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>제2법칙<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span> 물체에 작용하는 알짜힘은 물체의 질량과 가속도의 곱과 같다.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span></code></pre></div></li>
+<li><p><code>물체에 작용하는 … 같다.</code> 부분만 고친다. 앞의 <code>&lt;p&gt;&lt;b class="k"&gt;제2법칙&lt;/b&gt;</code>와 끝의 <code>&lt;/p&gt;</code>는 그대로 둔다</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>제2법칙<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span> 물체에 작용하는 알짜힘은 질량과 가속도의 곱이다.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span></code></pre></div></li>
+<li><p>저장하고 <code>http://127.0.0.1:8800/chapters/ch05/index.html</code>을 새로고침한다</p></li>
+</ol>
+</div>
+<div class="ok">
+<p>문장이 바뀌었고 쪽에 세로 스크롤바가 생기지 않았다.</p>
+</div>
+<p><strong>문단 더하기</strong> <code>&lt;p&gt;…&lt;/p&gt;</code> 한 줄을 복사해 아래에 붙이고 사이 글을 바꾼다. 이론 쪽 문단은 정의 한두 문장이 원칙이라 문단을 늘리기보다 점 목록에 넣는 것을 먼저 생각한다.</p>
+<h2 id="예제-2.-빨간-굵은-용어-넣고-빼기">예제 2. 빨간 굵은 용어 넣고 빼기<a class="anchor" href="#예제-2.-빨간-굵은-용어-넣고-빼기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>물리 용어는 처음 나올 때 빨간 굵은 글씨로 “한국어 (교재 영어)”를 쓴다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">b</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;k&quot;</span><span class="dt">&gt;</span>관성 기준틀 (inertial reference frame)<span class="dt">&lt;/</span><span class="kw">b</span><span class="dt">&gt;</span></span></code></pre></div>
+<ul>
+<li><strong>넣기</strong> 용어를 <code>&lt;b class="k"&gt;</code>와 <code>&lt;/b&gt;</code> 사이에 넣는다</li>
+<li><strong>빼기</strong> <code>&lt;b class="k"&gt;</code>와 <code>&lt;/b&gt;</code> 두 조각만 지우고 사이의 글은 남긴다</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>칸</th>
+<th>따를 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>한국어</td>
+<td>국내 일반물리 교과서 표준 용어. 지어낸 말은 쓰지 않는다</td>
+</tr>
+<tr class="even">
+<td>영어</td>
+<td>교재(<em>Principles of Physics</em> 12e)에 나오는 표기 그대로. 소문자로 쓴다(고유 이름은 대문자)</td>
+</tr>
+<tr class="odd">
+<td>같은 쪽에 두 번</td>
+<td>두 번째부터는 강조하지 않는다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="예제-3.-문장-속-수식-고치기">예제 3. 문장 속 수식 고치기<a class="anchor" href="#예제-3.-문장-속-수식-고치기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>문장 속의 작은 수식은 이렇게 적혀 있다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;\vec F_{\text{net}} = 0&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span></span></code></pre></div>
+<p><code>data-tex="</code>와 <code>"</code> 사이가 수식이다. 쓰는 법은 <a href="math.html">수식 쓰기</a>에 표로 있다. 예를 들어 <code>F = ma</code>를 문장에 넣으려면 이 조각을 넣는다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;F = ma&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="warn">
+<p>수식 하나라도 틀리면 <strong>그 쪽의 수식이 모두 빈칸이 된다.</strong> 틀린 수식 뒤의 수식만이 아니라 빨간 식까지 사라진다. 저장 뒤 수식이 모두 사라졌으면 방금 고친 수식부터 본다. <code>{ }</code> 짝이 맞는지, <code>\</code> 뒤 철자가 맞는지 먼저 본다.</p>
+<figure>
+<img src="img/blank-math.webp" alt="수식 하나가 틀린 이론 쪽. 문장 속 수식(①), 빨간 식(②), 점 목록 속 수식(③)이 모두 비었다" />
+<figcaption aria-hidden="true">수식 하나가 틀린 이론 쪽. 문장 속 수식(①), 빨간 식(②), 점 목록 속 수식(③)이 모두 비었다</figcaption>
+</figure>
+</div>
+<h2 id="예제-4.-빨간-식-바꾸기">예제 4. 빨간 식 바꾸기<a class="anchor" href="#예제-4.-빨간-식-바꾸기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>빨간 식은 <strong>이론 쪽과 짝 시뮬레이션 쪽에 똑같이 한 번씩</strong> 있다. 두 파일을 모두 고친다. 한쪽만 고치면 두 쪽의 식이 달라진다.</p>
+<figure>
+<img src="img/eq-theory.webp" alt="이론 쪽의 빨간 식과 식 번호" />
+<figcaption aria-hidden="true">이론 쪽의 빨간 식과 식 번호</figcaption>
+</figure>
+<figure>
+<img src="img/eq-sim.webp" alt="짝 시뮬레이션 쪽 머리의 같은 빨간 식 (식 번호는 없다)" />
+<figcaption aria-hidden="true">짝 시뮬레이션 쪽 머리의 같은 빨간 식 (식 번호는 없다)</figcaption>
+</figure>
+<div class="steps">
+<ol type="1">
+<li><p>이론 쪽 파일(<code>chapters/ch05/index.html</code>)에서 <code>eq-tex</code>를 찾는다</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq-tex&quot;</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;\textcolor{#840025}{\vec F_{\text{net}} = m\vec a}&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;&lt;</span><span class="kw">span</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq-no&quot;</span><span class="dt">&gt;</span>(5.1.1)<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span></code></pre></div></li>
+<li><p><code>\textcolor{#840025}{</code>와 맨 끝 <code>}</code> 사이의 식만 바꾼다. <code>\textcolor{#840025}</code>는 진한 빨간색으로 칠하라는 뜻이라 그대로 둔다</p></li>
+<li><p>교재 식 번호가 바뀌면 <code>(5.1.1)</code>도 고친다</p></li>
+<li><p>짝 시뮬레이션 파일(<code>chapters/ch05/law-sim.html</code>)에서 <code>eq-tex</code>를 찾아 같은 식으로 바꾼다. 짝 파일 이름은 이론 쪽 맨 아래 <code>&lt;p class="next"&gt;</code>의 <code>href="…"</code>에 있다</p></li>
+<li><p>두 쪽을 미리보기로 열어 식이 같은지 본다</p></li>
+</ol>
+</div>
+<div class="danger">
+<p>빨간 식은 쪽마다 하나이고 교재 식을 기호, 아래첨자, 모양까지 그대로 옮긴다. 교재에 없는 식을 빨간 식으로 쓰지 않는다.</p>
+</div>
+<p><strong>식 번호 옆에 상수를 적은 쪽</strong> 시뮬레이션 쪽에는 쿨롱 상수처럼 계산에 쓰는 상수를 식 옆에 한 번 적은 곳이 있다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">span</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;eq-no&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">span</span> <span class="er">data-tex</span><span class="ot">=</span><span class="st">&quot;k = 1/4\pi\varepsilon_0 = 8.99\times10^9\ \mathrm{N\cdot m^2/C^2}&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span> (21.1.5)<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span></span></code></pre></div>
+<p>상수 값을 바꾸면 js 파일의 계산 값도 같이 바꿔야 화면 값이 맞는다. 이런 고침은 <a href="ai.html">AI 도구로 고치기</a>를 권한다.</p>
+<h2 id="예제-5.-점-목록-더하고-빼기">예제 5. 점 목록 더하고 빼기<a class="anchor" href="#예제-5.-점-목록-더하고-빼기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">ul</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;pts&quot;</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">li</span><span class="dt">&gt;</span>첫째 점<span class="dt">&lt;/</span><span class="kw">li</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;</span><span class="kw">li</span><span class="dt">&gt;</span>둘째 점<span class="dt">&lt;/</span><span class="kw">li</span><span class="dt">&gt;</span></span>
+<span><span class="dt">&lt;/</span><span class="kw">ul</span><span class="dt">&gt;</span></span></code></pre></div>
+<ul>
+<li><strong>더하기</strong> <code>&lt;li&gt;…&lt;/li&gt;</code> 한 줄을 복사해 붙이고 사이 글을 바꾼다</li>
+<li><strong>빼기</strong> <code>&lt;li&gt;</code>부터 <code>&lt;/li&gt;</code>까지 한 줄을 지운다</li>
+<li>점은 2–3개를 지킨다. 넷 이상이면 한 화면에 안 들어가기 쉽다</li>
+<li>점 끝에 교재 식 번호를 괄호로 붙인 곳이 있다. 예 <code>(5.1.2)</code></li>
+</ul>
+<h2 id="예제-6.-쪽-제목과-목차-카드-이름-바꾸기">예제 6. 쪽 제목과 목차 카드 이름 바꾸기<a class="anchor" href="#예제-6.-쪽-제목과-목차-카드-이름-바꾸기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>이름은 이론 쪽 파일 맨 위에 세 군데, 짝 시뮬레이션 쪽에 세 군데 있다. 여섯 군데를 모두 같은 이름으로 고친다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>찾을 곳</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>이론 쪽</td>
+<td><code>&lt;meta name="card-title" content="…"&gt;</code></td>
+<td>뉴턴의 제1·2법칙</td>
+</tr>
+<tr class="even">
+<td>이론 쪽</td>
+<td><code>&lt;title&gt;… · 서강대 일반물리&lt;/title&gt;</code></td>
+<td>뉴턴의 제1·2법칙 · 서강대 일반물리</td>
+</tr>
+<tr class="odd">
+<td>이론 쪽</td>
+<td><code>&lt;h1&gt;…&lt;/h1&gt;</code></td>
+<td>뉴턴의 제1·2법칙 (Newton’s first and second laws)</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 쪽</td>
+<td><code>&lt;title&gt;… 시뮬레이션 · 서강대 일반물리&lt;/title&gt;</code></td>
+<td>뉴턴의 제1·2법칙 시뮬레이션 · 서강대 일반물리</td>
+</tr>
+<tr class="odd">
+<td>시뮬레이션 쪽</td>
+<td><code>&lt;a class="back" …&gt;← …&lt;/a&gt;</code></td>
+<td>← 뉴턴의 제1·2법칙</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 쪽</td>
+<td><code>&lt;h1&gt;… 시뮬레이션&lt;/h1&gt;</code></td>
+<td>뉴턴의 제1·2법칙 시뮬레이션</td>
+</tr>
+</tbody>
+</table>
+<div class="steps">
+<ol type="1">
+<li><p>위 표의 여섯 군데를 고치고 저장한다</p></li>
+<li><p>이 쪽을 가리키는 다른 쪽 링크도 고친다. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>로 예전 이름을 검색하면 모두 나온다. 보통 이론 쪽 자신의 “다음 → … 시뮬레이션”과 같은 장 앞 시뮬레이션의 “다음 → …”이다</p></li>
+<li><p>목차를 다시 만든다. 미리보기가 켜진 터미널은 두고 <strong>+</strong>로 새 터미널을 열어 입력한다</p>
+<p>:::: tabs ::: {.tab os=Windows} <code>text  py tools/build_index.py</code> ::: ::: {.tab os=Mac} <code>text  python3 tools/build_index.py</code> ::: ::::</p></li>
+<li><p>목차를 새로고침해 카드 이름을 확인한다</p></li>
+</ol>
+</div>
+<div class="ok">
+<p>터미널에 이 줄이 나온다(장마다 쪽 수).</p>
+<pre class="output"><code>index.html written: 1장 1쪽, 2장 2쪽, 3장 3쪽, 4장 3쪽, 5장 4쪽, … 41장 3쪽</code></pre>
+</div>
+<h2 id="예제-7.-다음-링크-고치기">예제 7. 다음 링크 고치기<a class="anchor" href="#예제-7.-다음-링크-고치기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>이론 쪽 맨 아래 링크는 짝 시뮬레이션으로 간다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">p</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;next&quot;</span><span class="dt">&gt;&lt;</span><span class="kw">a</span> <span class="er">href</span><span class="ot">=</span><span class="st">&quot;law-sim.html&quot;</span><span class="dt">&gt;</span>다음 → 뉴턴의 제1·2법칙 시뮬레이션<span class="dt">&lt;/</span><span class="kw">a</span><span class="dt">&gt;&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>고칠 것</th>
+<th>바꾸는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>링크 글</td>
+<td><code>다음 →</code> 뒤의 이름</td>
+</tr>
+<tr class="even">
+<td>가는 곳</td>
+<td><code>href="…"</code> 안의 파일 이름. 같은 폴더의 파일은 이름만, 다른 장은 <code>../ch06/index.html</code>처럼 적는다</td>
+</tr>
+</tbody>
+</table>
+<p>방향키 <kbd>→</kbd>도 이 링크를 따른다. 링크를 지우면 방향키로 넘어가지 않는다.</p>
+<h2 id="글에-특수-문자-넣기">글에 특수 문자 넣기<a class="anchor" href="#글에-특수-문자-넣기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>넣을 글자</th>
+<th>html 글 속에서 쓰는 법</th>
+<th>까닭</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&lt;</code></td>
+<td><code>&amp;lt;</code></td>
+<td>태그의 시작으로 읽힌다</td>
+</tr>
+<tr class="even">
+<td><code>&gt;</code></td>
+<td><code>&amp;gt;</code></td>
+<td>태그의 끝으로 읽힌다</td>
+</tr>
+<tr class="odd">
+<td><code>&amp;</code></td>
+<td><code>&amp;amp;</code></td>
+<td>특수 문자 표시의 시작으로 읽힌다</td>
+</tr>
+<tr class="even">
+<td>빼기 기호 −</td>
+<td>그대로 <code>−</code>(U+2212)를 붙여 넣는다</td>
+<td>하이픈(-)보다 길고 수식의 빼기와 같다</td>
+</tr>
+<tr class="odd">
+<td>곱하기 ×</td>
+<td>그대로 <code>×</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>가운뎃점 ·</td>
+<td>그대로 <code>·</code></td>
+<td>“제1·2법칙”처럼 쓴다</td>
+</tr>
+</tbody>
+</table>
+<p>수식 안의 <code>&lt;</code>, <code>&gt;</code>는 <code>\lt</code>, <code>\gt</code>로 쓴다(<a href="math.html">수식 쓰기</a>). 빼기 기호 −, ×, ·는 이 표에서 복사해 쓴다.</p>
+<h2 id="한-화면에-들어가게-하기">한 화면에 들어가게 하기<a class="anchor" href="#한-화면에-들어가게-하기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>이론 쪽은 1440×790 화면과 1288×676 화면에서 스크롤 없이 들어가야 한다. 글을 늘리면 <code>core/chapter.js</code>가 글자를 0.85배까지 줄여 맞춘다. 그래도 넘치면 세로 스크롤바가 생긴다.</p>
+<p>넘치면 이 순서로 줄인다.</p>
+<div class="steps">
+<ol type="1">
+<li>설명 문단을 한 문장 줄인다</li>
+<li>점 목록을 셋에서 둘로 줄인다</li>
+<li>점 목록 문장을 짧게 쓴다</li>
+</ol>
+</div>
+<p>글자 크기나 여백을 CSS로 줄이지 않는다. 모든 쪽의 모양이 같이 바뀐다.</p>
+<p><strong>확인하는 법</strong> 브라우저 창을 노트북 화면 크기로 두고 쪽을 연다. 오른쪽에 세로 스크롤바가 없으면 된다. 정확히 재려면 <a href="check.html#화면-점검-pagecheck">점검하기</a>의 화면 점검 도구를 쓴다.</p>
+<h2 id="고친-뒤-확인-목록">고친 뒤 확인 목록<a class="anchor" href="#고친-뒤-확인-목록" aria-label="이 제목으로 가는 링크">#</a></h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />고친 글이 화면에 나온다</label></li>
+<li><label><input type="checkbox" />수식이 모두 보인다(빈칸이 없다)</label></li>
+<li><label><input type="checkbox" />세로 스크롤바가 없다</label></li>
+<li><label><input type="checkbox" />빨간 식을 고쳤다면 짝 시뮬레이션 쪽도 같다</label></li>
+<li><label><input type="checkbox" />제목을 고쳤다면 여섯 군데와 목차가 같다</label></li>
+<li><label><input type="checkbox" />브라우저 창을 좁혀도 글이 겹치지 않는다</label></li>
+</ul>
+
+<nav class="pager"><a class="prev" href="find.html"><span>이전</span>고칠 파일 찾기</a><a class="next" href="math.html"><span>다음</span>수식 쓰기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/theory.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#이론-쪽-파일-전체-모양">이론 쪽 파일 전체 모양</a></li><li class="l2"><a href="#공통으로-지킬-것">공통으로 지킬 것</a></li><li class="l2"><a href="#예제-1.-문장-고치기">예제 1. 문장 고치기</a></li><li class="l2"><a href="#예제-2.-빨간-굵은-용어-넣고-빼기">예제 2. 빨간 굵은 용어 넣고 빼기</a></li><li class="l2"><a href="#예제-3.-문장-속-수식-고치기">예제 3. 문장 속 수식 고치기</a></li><li class="l2"><a href="#예제-4.-빨간-식-바꾸기">예제 4. 빨간 식 바꾸기</a></li><li class="l2"><a href="#예제-5.-점-목록-더하고-빼기">예제 5. 점 목록 더하고 빼기</a></li><li class="l2"><a href="#예제-6.-쪽-제목과-목차-카드-이름-바꾸기">예제 6. 쪽 제목과 목차 카드 이름 바꾸기</a></li><li class="l2"><a href="#예제-7.-다음-링크-고치기">예제 7. 다음 링크 고치기</a></li><li class="l2"><a href="#글에-특수-문자-넣기">글에 특수 문자 넣기</a></li><li class="l2"><a href="#한-화면에-들어가게-하기">한 화면에 들어가게 하기</a></li><li class="l2"><a href="#고친-뒤-확인-목록">고친 뒤 확인 목록</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

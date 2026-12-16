@@ -1,8 +1,9 @@
 // 시뮬레이션마다 재생·처음으로·slider 양 끝·체크·선택을 실제로 조작해 반응을 잰다.
 // node sweep.mjs <outdir> <url>...
 import { spawn } from 'node:child_process';
-import { writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 const [outDir, ...urls] = process.argv.slice(2);
+mkdirSync(outDir, { recursive: true });
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9600 + Math.floor(Math.random() * 90), profile = `/tmp/sweep_${port}`;
 const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });

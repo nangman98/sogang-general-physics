@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학교 서버 설치 안내 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html" class="on" aria-current="page">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">점검과 올리기</div>
+<h1>학교 서버 설치 안내</h1>
+<p class="lead">학과 홈페이지나 전산 담당자를 위한 안내다. 받은 zip을 풀어 site 폴더 안의 내용 전부를 웹 서버의 원하는 폴더에 복사하면 끝난다. 프로그램 설치, 데이터베이스, 로그인 설정은 필요 없다.</p>
+<h2 id="받은-파일">받은 파일<a class="anchor" href="#받은-파일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>sogang-physics-sim-날짜.zip</code> (12 MB 안팎). 풀면 이렇게 나온다.</p>
+<pre class="tree"><code>sogang-physics-sim-날짜/
+  읽어보세요.txt
+  site/                  ← 서버에 올릴 것
+    index.html           ← 첫 화면 (목차)
+    chapters/            ← 1–41장 이론 쪽과 시뮬레이션
+    core/                ← 공통 모양과 프로그램
+    vendor/katex/        ← 수식 표시 도구 (MIT 라이선스)
+    assets/cards/        ← 목차 카드 그림
+  manual/                ← 서버에 올리지 않는다
+    설치_안내.pdf         ← 이 문서
+    관리_매뉴얼.pdf       ← 사이트를 고치는 사람용
+    index.html …          ← 관리 매뉴얼 웹판</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>사이트의 성격</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>종류</td>
+<td>정적 파일(HTML, CSS, JavaScript, SVG, WebP)만으로 된 사이트</td>
+</tr>
+<tr class="even">
+<td>서버 프로그램</td>
+<td>없음. PHP, DB, 로그인, 쿠키를 쓰지 않는다</td>
+</tr>
+<tr class="odd">
+<td>바깥 요청</td>
+<td>없음. CDN, 외부 글꼴, 방문 통계 도구를 부르지 않는다. 교내망 전용 서버여도 된다</td>
+</tr>
+<tr class="even">
+<td>경로</td>
+<td>모든 링크가 상대 경로다. 서버의 어느 폴더에 두어도 되고 폴더 이름도 마음대로 정해도 된다</td>
+</tr>
+<tr class="odd">
+<td>크기</td>
+<td>파일 700여 개, 7 MB 안팎</td>
+</tr>
+<tr class="even">
+<td>브라우저</td>
+<td>최근 2년 안의 Chrome, Edge, Safari, Firefox. 휴대폰에서도 열린다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="설치-순서">설치 순서<a class="anchor" href="#설치-순서" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><p>zip을 푼다</p></li>
+<li><p><code>site</code> 폴더를 열어 그 <strong>안의 파일과 폴더 전부</strong>를 웹 서버의 원하는 폴더에 복사한다</p>
+<p>예를 들어 서버 폴더가 <code>/var/www/html/physics/sim/</code>이면 복사한 뒤 <code>/var/www/html/physics/sim/index.html</code>이 있어야 한다. <code>/var/www/html/physics/sim/site/index.html</code>이 되면 한 단계 더 들어간 것이다</p></li>
+<li><p>브라우저에서 그 폴더 주소를 연다. 예 <code>https://physics.sogang.ac.kr/sim/</code></p></li>
+<li><p>아래 확인을 한다</p></li>
+</ol>
+</div>
+<h2 id="설치-뒤-확인">설치 뒤 확인<a class="anchor" href="#설치-뒤-확인" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>볼 것</th>
+<th>정상</th>
+<th>아니면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>목차</td>
+<td>1–41장 정사각형 카드 그림이 나온다</td>
+<td>그림이 비면 <code>.webp</code> 설정(<a href="#서버-설정에서-확인할-것">서버 설정</a>)</td>
+</tr>
+<tr class="even">
+<td>이론 쪽 (카드 하나를 누른다)</td>
+<td>가운데 빨간 수식이 수식 모양으로 나온다</td>
+<td>수식 자리가 비면 <code>.js</code>, <code>.mjs</code> 설정</td>
+</tr>
+<tr class="odd">
+<td>이론 쪽 그림</td>
+<td>오른쪽 그림이 보인다</td>
+<td>비면 <code>.svg</code> 설정</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 (아래 “다음 →”)</td>
+<td>▶를 누르면 장면이 움직인다</td>
+<td>장면이 비면 <code>.js</code>, <code>.mjs</code> 설정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="서버-설정에서-확인할-것">서버 설정에서 확인할 것<a class="anchor" href="#서버-설정에서-확인할-것" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>대부분의 Apache, nginx, IIS 기본 설정으로 그대로 돌아간다. 아래 표의 파일 형식(Content-Type)만 확인한다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>확장자</th>
+<th>서버가 보내야 하는 Content-Type</th>
+<th>틀리면 생기는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.js</code>, <code>.mjs</code></td>
+<td><code>text/javascript</code> (또는 <code>application/javascript</code>)</td>
+<td>브라우저가 프로그램을 거부한다. 수식 자리가 비고 시뮬레이션 장면이 빈다</td>
+</tr>
+<tr class="even">
+<td><code>.svg</code></td>
+<td><code>image/svg+xml</code></td>
+<td>이론 쪽 그림이 안 보인다</td>
+</tr>
+<tr class="odd">
+<td><code>.webp</code></td>
+<td><code>image/webp</code></td>
+<td>목차 카드 그림이 안 보인다</td>
+</tr>
+<tr class="even">
+<td><code>.woff2</code></td>
+<td><code>font/woff2</code></td>
+<td>수식 글꼴이 다르게 보일 수 있다</td>
+</tr>
+</tbody>
+</table>
+<p><code>.mjs</code>와 <code>.webp</code>가 빠진 서버가 흔하다. 빠졌으면 아래처럼 더한다.</p>
+<div class="tabs">
+<div class="tab" data-os="Apache">
+<p><code>site</code> 폴더(서버에 복사한 곳)에 <code>.htaccess</code> 파일을 만들거나 서버 설정에 넣는다.</p>
+<pre class="text"><code>AddType text/javascript .mjs
+AddType image/webp .webp
+AddType font/woff2 .woff2</code></pre>
+<p><code>.htaccess</code>가 듣지 않으면 그 폴더에 <code>AllowOverride FileInfo</code>(또는 <code>All</code>)가 허용되어 있는지 본다.</p>
+</div>
+<div class="tab" data-os="nginx">
+<p><code>mime.types</code> 파일의 <code>types { … }</code> 안에 없으면 더하고 nginx를 다시 읽힌다(<code>nginx -s reload</code>).</p>
+<pre class="text"><code>text/javascript  js mjs;
+image/webp       webp;
+font/woff2       woff2;</code></pre>
+</div>
+<div class="tab" data-os="IIS">
+<p><code>site</code> 폴더(서버에 복사한 곳)에 <code>web.config</code>를 둔다.</p>
+<div class="sourceCode"><pre class="sourceCode xml"><code class="sourceCode xml"><span>&lt;<span class="kw">configuration</span>&gt;</span>
+<span>  &lt;<span class="kw">system.webServer</span>&gt;</span>
+<span>    &lt;<span class="kw">staticContent</span>&gt;</span>
+<span>      &lt;<span class="kw">remove</span><span class="ot"> fileExtension=</span><span class="st">&quot;.mjs&quot;</span> /&gt;</span>
+<span>      &lt;<span class="kw">mimeMap</span><span class="ot"> fileExtension=</span><span class="st">&quot;.mjs&quot;</span><span class="ot"> mimeType=</span><span class="st">&quot;text/javascript&quot;</span> /&gt;</span>
+<span>      &lt;<span class="kw">remove</span><span class="ot"> fileExtension=</span><span class="st">&quot;.webp&quot;</span> /&gt;</span>
+<span>      &lt;<span class="kw">mimeMap</span><span class="ot"> fileExtension=</span><span class="st">&quot;.webp&quot;</span><span class="ot"> mimeType=</span><span class="st">&quot;image/webp&quot;</span> /&gt;</span>
+<span>      &lt;<span class="kw">remove</span><span class="ot"> fileExtension=</span><span class="st">&quot;.woff2&quot;</span> /&gt;</span>
+<span>      &lt;<span class="kw">mimeMap</span><span class="ot"> fileExtension=</span><span class="st">&quot;.woff2&quot;</span><span class="ot"> mimeType=</span><span class="st">&quot;font/woff2&quot;</span> /&gt;</span>
+<span>    &lt;/<span class="kw">staticContent</span>&gt;</span>
+<span>  &lt;/<span class="kw">system.webServer</span>&gt;</span>
+<span>&lt;/<span class="kw">configuration</span>&gt;</span></code></pre></div>
+</div>
+</div>
+<p>확인 명령이다. 주소는 설치한 곳으로 바꾼다. Windows PowerShell에서는 <code>curl</code> 대신 <code>curl.exe</code>라고 쓴다.</p>
+<pre class="text"><code>curl -sI https://physics.sogang.ac.kr/sim/vendor/katex/katex.mjs</code></pre>
+<pre class="output"><code>HTTP/1.1 200 OK
+Content-Type: text/javascript
+…</code></pre>
+<p><code>Content-Type</code>이 <code>text/javascript</code>나 <code>application/javascript</code>면 된다. <code>application/octet-stream</code>이나 <code>text/plain</code>이면 위 설정을 더한다. <code>.webp</code>, <code>.svg</code>도 같은 식으로 카드 그림(<code>assets/cards/ch05-index.webp</code>)과 그림(<code>chapters/ch05/fig/f1_fbd.svg</code>)을 확인한다.</p>
+<h2 id="새-판으로-바꿀-때">새 판으로 바꿀 때<a class="anchor" href="#새-판으로-바꿀-때" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>사이트 관리자가 새 zip을 주면</p>
+<div class="steps">
+<ol type="1">
+<li>서버의 사이트 폴더 안 파일을 모두 지운다. 위에서 만든 <code>.htaccess</code>, <code>web.config</code>는 남긴다</li>
+<li>새 zip의 <code>site</code> 폴더 안 내용 전부를 복사한다</li>
+<li>브라우저에서 강력 새로고침(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, Mac은 <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>)으로 열어 <a href="#설치-뒤-확인">설치 뒤 확인</a>을 한다</li>
+</ol>
+</div>
+<div class="warn">
+<p>덮어쓰기만 하면 새 판에서 지운 파일이 서버에 남는다. 남은 파일이 화면을 깨뜨리지는 않지만 예전 쪽이 주소로 열린다. 지우고 넣는다.</p>
+</div>
+<h2 id="캐시-선택">캐시 (선택)<a class="anchor" href="#캐시-선택" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>브라우저가 예전 파일을 오래 기억하면 새 판이 바로 보이지 않는다. 서버에서 html 파일의 캐시를 짧게 두면 좋다.</p>
+<div class="tabs">
+<div class="tab" data-os="Apache">
+<pre class="text"><code>&lt;FilesMatch &quot;\.html$&quot;&gt;
+  Header set Cache-Control &quot;no-cache&quot;
+&lt;/FilesMatch&gt;</code></pre>
+<p>(<code>mod_headers</code>가 켜져 있어야 한다)</p>
+</div>
+<div class="tab" data-os="nginx">
+<pre class="text"><code>location ~* \.html$ { add_header Cache-Control &quot;no-cache&quot;; }</code></pre>
+</div>
+<div class="tab" data-os="IIS">
+<p>IIS 관리자 → 사이트 폴더 → <strong>HTTP 응답 헤더</strong> → <strong>일반 헤더 설정</strong> → <strong>웹 콘텐츠 만료</strong>를 <strong>즉시</strong>로 둔다.</p>
+</div>
+</div>
+<h2 id="내-컴퓨터에서-미리-보기">내 컴퓨터에서 미리 보기<a class="anchor" href="#내-컴퓨터에서-미리-보기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>서버에 올리기 전에 보고 싶으면 <code>site</code> 폴더에서 터미널을 열고</p>
+<pre class="text"><code>python3 -m http.server 8800 --bind 127.0.0.1</code></pre>
+<p>(Windows는 <code>py -m http.server 8800 --bind 127.0.0.1</code>)을 실행한 뒤 브라우저로 <code>http://127.0.0.1:8800/</code>을 연다. <code>index.html</code>을 두 번 눌러 열면 수식 자리와 시뮬레이션 장면이 빈다. 브라우저가 파일로 연 쪽에서는 프로그램(모듈)을 막기 때문이며 서버 문제가 아니다.</p>
+<h2 id="문의">문의<a class="anchor" href="#문의" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>사이트 내용과 수정은 사이트 관리자(물리학과 일반물리 담당)에게 묻는다. 사이트 파일 원본은 GitHub 저장소 <a href="https://github.com/nangman98/sogang-general-physics" class="uri">https://github.com/nangman98/sogang-general-physics</a>에 있다. 고치는 방법은 <code>manual/관리_매뉴얼.pdf</code>에 있다.</p>
+
+<nav class="pager"><a class="prev" href="school.html"><span>이전</span>학교 서버용 파일 만들기</a><a class="next" href="ai.html"><span>다음</span>AI 도구로 고치기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/server-install.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#받은-파일">받은 파일</a></li><li class="l2"><a href="#설치-순서">설치 순서</a></li><li class="l2"><a href="#설치-뒤-확인">설치 뒤 확인</a></li><li class="l2"><a href="#서버-설정에서-확인할-것">서버 설정에서 확인할 것</a></li><li class="l2"><a href="#새-판으로-바꿀-때">새 판으로 바꿀 때</a></li><li class="l2"><a href="#캐시-선택">캐시 (선택)</a></li><li class="l2"><a href="#내-컴퓨터에서-미리-보기">내 컴퓨터에서 미리 보기</a></li><li class="l2"><a href="#문의">문의</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

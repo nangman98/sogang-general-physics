@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인수인계 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html" class="on" aria-current="page">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">AI와 인수인계</div>
+<h1>인수인계</h1>
+<p class="lead">담당자가 바뀔 때 넘길 것과 GitHub 권한 주는 법이다. 저장소를 학과 계정(조직)으로 옮기면 사람이 바뀌어도 주소와 권한이 끊기지 않는다.</p>
+<h2 id="넘길-것-목록">넘길 것 목록<a class="anchor" href="#넘길-것-목록" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>넘길 것</th>
+<th>어디에</th>
+<th>받는 사람이 할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>저장소 권한</td>
+<td>GitHub 저장소 <strong>Settings</strong></td>
+<td><a href="#공동-작업자-더하기">공동 작업자 더하기</a> 초대 수락</td>
+</tr>
+<tr class="even">
+<td>사이트 주소</td>
+<td><a href="https://nangman98.github.io/sogang-general-physics/" class="uri">https://nangman98.github.io/sogang-general-physics/</a></td>
+<td>즐겨찾기</td>
+</tr>
+<tr class="odd">
+<td>이 매뉴얼</td>
+<td>저장소 <code>manual/</code> 폴더, 학교 서버용 zip의 <code>manual/</code></td>
+<td><a href="index.html">처음 읽는 분께</a>부터 읽기</td>
+</tr>
+<tr class="even">
+<td>학교 서버</td>
+<td>서버 담당 부서와 올린 폴더 주소</td>
+<td>새 판을 보낼 곳 확인</td>
+</tr>
+<tr class="odd">
+<td>학과 홈페이지 링크</td>
+<td>홈페이지 메뉴에 걸린 사이트 주소</td>
+<td>주소가 바뀌면 고쳐 달라고 부탁</td>
+</tr>
+<tr class="even">
+<td>교재 PDF</td>
+<td>학과 공용 드라이브 (저작권 때문에 저장소에 없다)</td>
+<td>빨간 식을 맞출 때 쓴다</td>
+</tr>
+<tr class="odd">
+<td>AI 도구 계정</td>
+<td>각자 계정</td>
+<td><a href="ai.html">AI 도구로 고치기</a></td>
+</tr>
+<tr class="even">
+<td>남은 일</td>
+<td><code>CLAUDE.md</code> 맨 위 “지금 상태” 절</td>
+<td>읽고 이어 하기</td>
+</tr>
+</tbody>
+</table>
+<div class="info">
+<p>넘기기 전에 함께 한 번 <a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a>의 연습을 따라 해 보면 좋다. 미리보기, 커밋, 되돌리기까지 한 시간이면 된다.</p>
+</div>
+<h2 id="공동-작업자-더하기">공동 작업자 더하기<a class="anchor" href="#공동-작업자-더하기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>저장소 주인 계정 그대로 두고 새 담당자에게 고치고 올릴 권한을 준다. 사이트 주소는 바뀌지 않는다. 저장소 주인이 한다.</p>
+<div class="steps">
+<ol type="1">
+<li>저장소 페이지 <a href="https://github.com/nangman98/sogang-general-physics" class="uri">https://github.com/nangman98/sogang-general-physics</a> 위쪽 <strong>Settings</strong></li>
+<li>왼쪽 <strong>Access</strong> 아래 <strong>Collaborators</strong>. 비밀번호를 다시 물을 수 있다</li>
+<li><strong>Add people</strong>을 누르고 새 담당자의 GitHub 아이디나 메일을 적는다</li>
+<li>이름이 뜨면 고르고 <strong>Add … to this repository</strong></li>
+<li>새 담당자에게 GitHub 초대 메일이 간다. 받은 사람이 메일의 <strong>Accept invitation</strong>을 누른다(7일 안에)</li>
+</ol>
+</div>
+<div class="ok">
+<p>받은 사람이 GitHub Desktop으로 <a href="get-files.html#저장소를-내-컴퓨터로-받기-클론">저장소를 받고</a> 고친 것을 <strong>Push origin</strong>할 수 있으면 끝이다.</p>
+</div>
+<p>권한을 거둘 때는 같은 화면에서 그 사람 오른쪽 <strong>Remove</strong>를 누른다.</p>
+<h2 id="저장소를-학과-조직으로-옮기기">저장소를 학과 조직으로 옮기기<a class="anchor" href="#저장소를-학과-조직으로-옮기기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>개인 계정에 있는 저장소를 학과 이름의 GitHub 조직(Organization)으로 옮긴다. 개인이 떠나도 학과가 계속 가진다. 권장하는 방법이다.</p>
+<div class="steps">
+<ol type="1">
+<li>학과 조직이 없으면 <a href="https://github.com/organizations/new" class="uri">https://github.com/organizations/new</a>에서 만든다. <strong>Free</strong> 요금제로 된다. 조직 이름은 주소에 들어간다(예 <code>sogang-physics</code>)</li>
+<li>저장소 페이지 → <strong>Settings</strong> → 맨 아래 <strong>Danger Zone</strong> → <strong>Transfer</strong></li>
+<li><strong>New owner</strong>에서 조직을 고른다</li>
+<li>경고 글을 읽고 확인 칸에 저장소 이름 <code>sogang-general-physics</code>를 적은 뒤 <strong>I understand, transfer this repository</strong></li>
+<li>옮긴 저장소의 <strong>Settings → Pages</strong>를 연다. <strong>Source</strong>가 <strong>Deploy from a branch</strong>, <strong>Branch</strong>가 <code>main</code>과 <code>/ (root)</code>인지 보고 아니면 맞춘 뒤 <strong>Save</strong></li>
+<li>1–2분 뒤 새 주소 <code>https://&lt;조직이름&gt;.github.io/sogang-general-physics/</code>가 열리는지 본다</li>
+</ol>
+</div>
+<div class="danger">
+<ul>
+<li>저장소 주소(github.com/…)는 새 곳으로 저절로 넘어가지만 <strong>사이트 주소(…github.io/…)는 넘어가지 않는다.</strong> 예전 사이트 주소는 열리지 않게 된다. 학과 홈페이지와 강의 자료의 링크를 모두 새 주소로 바꾼다</li>
+<li>옮긴 뒤 예전 자리에 같은 이름의 저장소를 새로 만들면 저장소 주소 넘김도 끊긴다</li>
+</ul>
+</div>
+<h2 id="주소가-바뀌면-고칠-곳">주소가 바뀌면 고칠 곳<a class="anchor" href="#주소가-바뀌면-고칠-곳" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>고칠 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>manual/src/index.md</code></td>
+<td>사이트 주소, 저장소 주소</td>
+</tr>
+<tr class="even">
+<td><code>manual/src/*.md</code> 여러 곳</td>
+<td><code>nangman98</code> 이 들어간 주소. VS Code <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>(Mac <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>)로 한꺼번에 바꾼다</td>
+</tr>
+<tr class="odd">
+<td><code>tools/build_manual.mjs</code></td>
+<td>맨 위 <code>const SITE = '…'</code></td>
+</tr>
+<tr class="even">
+<td><code>CLAUDE.md</code>, <code>README.md</code></td>
+<td>맨 위 사이트 주소</td>
+</tr>
+<tr class="odd">
+<td>학과 홈페이지, 강의 자료, LMS</td>
+<td>걸어 둔 링크</td>
+</tr>
+</tbody>
+</table>
+<p>고친 뒤 <a href="this-manual.html#매뉴얼-만들기">매뉴얼을 다시 만들고</a> 올린다.</p>
+<p>내 컴퓨터의 GitHub Desktop은 예전 주소로도 당분간 동작하지만 새 주소로 바꿔 둔다. <strong>Repository → Repository settings → Remote</strong>의 주소를 새 저장소 주소(<code>https://github.com/&lt;조직이름&gt;/sogang-general-physics.git</code>)로 바꾸고 <strong>Save</strong>.</p>
+<h2 id="조직에-사람-더하기">조직에 사람 더하기<a class="anchor" href="#조직에-사람-더하기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>조직으로 옮긴 뒤에는 사람을 조직에 넣고 저장소 권한을 준다.</p>
+<div class="steps">
+<ol type="1">
+<li>조직 페이지(<code>https://github.com/&lt;조직이름&gt;</code>) → <strong>People</strong> → <strong>Invite member</strong></li>
+<li>아이디를 적고 역할을 고른다. 조직 관리까지 맡길 사람은 <strong>Owner</strong>, 사이트만 고칠 사람은 <strong>Member</strong></li>
+<li><strong>Member</strong>로 넣었으면 저장소 <strong>Settings → Collaborators and teams → Add people</strong>에서 그 사람에게 <strong>Write</strong> 권한을 준다</li>
+</ol>
+</div>
+<div class="warn">
+<p>조직 Owner는 두 명 이상 둔다. 한 명뿐인데 그 사람이 떠나면 아무도 설정을 바꿀 수 없다.</p>
+</div>
+
+<nav class="pager"><a class="prev" href="ai.html"><span>이전</span>AI 도구로 고치기</a><a class="next" href="this-manual.html"><span>다음</span>이 매뉴얼 고치기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/handover.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#넘길-것-목록">넘길 것 목록</a></li><li class="l2"><a href="#공동-작업자-더하기">공동 작업자 더하기</a></li><li class="l2"><a href="#저장소를-학과-조직으로-옮기기">저장소를 학과 조직으로 옮기기</a></li><li class="l2"><a href="#주소가-바뀌면-고칠-곳">주소가 바뀌면 고칠 곳</a></li><li class="l2"><a href="#조직에-사람-더하기">조직에 사람 더하기</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

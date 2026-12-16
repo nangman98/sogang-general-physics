@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색과 글꼴 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html" class="on" aria-current="page">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">고치기</div>
+<h1>색과 글꼴</h1>
+<p class="lead">사이트 전체의 색과 글꼴은 CSS 파일 두 개의 맨 위 몇 줄에 모여 있다. 한 줄을 바꾸면 모든 쪽이 같이 바뀐다. 바꿔도 되는 색과 바꾸면 안 되는 색을 나눠 둔다.</p>
+<h2 id="어느-파일이-어느-화면을-정하나">어느 파일이 어느 화면을 정하나<a class="anchor" href="#어느-파일이-어느-화면을-정하나" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>정하는 화면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>core/chapter.css</code></td>
+<td>이론 쪽, 시뮬레이션 쪽 (228쪽 전부)</td>
+</tr>
+<tr class="even">
+<td><code>core/theme.css</code></td>
+<td>목차(<code>index.html</code>)</td>
+</tr>
+<tr class="odd">
+<td>시뮬레이션 html의 <code>&lt;style&gt;</code></td>
+<td>그 시뮬레이션 쪽만(값 칸 폭, slider 길이)</td>
+</tr>
+<tr class="even">
+<td>js 파일</td>
+<td>장면과 그래프 안의 색</td>
+</tr>
+<tr class="odd">
+<td><code>chapters/figkit.py</code>, 각 장 <code>make_figs.py</code></td>
+<td>이론 쪽 그림 안의 색</td>
+</tr>
+</tbody>
+</table>
+<h2 id="쪽의-기본-색-바꿔도-된다">쪽의 기본 색 (바꿔도 된다)<a class="anchor" href="#쪽의-기본-색-바꿔도-된다" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>core/chapter.css</code> 맨 위다.</p>
+<div class="sourceCode"><pre class="sourceCode css"><code class="sourceCode css"><span><span class="in">:root</span> {</span>
+<span>  <span class="va">--bg</span>: <span class="cn">#ffffff</span><span class="op">;</span> <span class="va">--ink</span>: <span class="cn">#1a1a1a</span><span class="op">;</span> --ink-2<span class="in">: #555555; --line: #d9d9d9</span>;</span>
+<span>  <span class="va">--crimson</span>: <span class="cn">#840025</span><span class="op">;</span> <span class="va">--crimson-title</span>: <span class="cn">#9e0033</span><span class="op">;</span> <span class="va">--on-crimson</span>: <span class="cn">#ffffff</span><span class="op">;</span></span>
+<span>  <span class="va">--font</span>: <span class="st">&quot;Pretendard&quot;</span><span class="op">,</span> -apple-system<span class="op">,</span> BlinkMacSystemFont<span class="op">,</span> <span class="st">&quot;Apple SD Gothic Neo&quot;</span><span class="op">,</span> <span class="st">&quot;Noto Sans KR&quot;</span><span class="op">,</span> <span class="dv">sans-serif</span><span class="op">;</span></span>
+<span>}</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>이름</th>
+<th>쓰이는 곳</th>
+<th>지금 색</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>--bg</code></td>
+<td>바탕</td>
+<td><span class="sw" style="background:#ffffff"></span>#ffffff 흰색</td>
+</tr>
+<tr class="even">
+<td><code>--ink</code></td>
+<td>본문 글자</td>
+<td><span class="sw" style="background:#1a1a1a"></span>#1a1a1a 거의 검정</td>
+</tr>
+<tr class="odd">
+<td><code>--ink-2</code></td>
+<td>흐린 글자(식 번호, 돌아가기 링크)</td>
+<td><span class="sw" style="background:#555555"></span>#555555 회색</td>
+</tr>
+<tr class="even">
+<td><code>--line</code></td>
+<td>구분선</td>
+<td><span class="sw" style="background:#d9d9d9"></span>#d9d9d9 밝은 회색</td>
+</tr>
+<tr class="odd">
+<td><code>--crimson</code></td>
+<td>용어 강조, 단추, 다음 링크</td>
+<td><span class="sw" style="background:#840025"></span>#840025 진한 빨강</td>
+</tr>
+<tr class="even">
+<td><code>--crimson-title</code></td>
+<td>쪽 제목</td>
+<td><span class="sw" style="background:#9e0033"></span>#9e0033 빨강</td>
+</tr>
+<tr class="odd">
+<td><code>--on-crimson</code></td>
+<td>빨간 바탕 위 글자</td>
+<td><span class="sw" style="background:#ffffff"></span>#ffffff 흰색</td>
+</tr>
+</tbody>
+</table>
+<p><strong>바꾸는 법</strong> <code>#</code> 뒤 여섯 글자만 바꾼다. 색 코드는 인터넷에서 “color picker”를 검색하면 색을 고르고 얻을 수 있다. VS Code에서 색 코드 앞의 작은 네모를 누르면 색 고르는 창이 열린다.</p>
+<div class="warn">
+<p><code>--crimson</code>을 바꿔도 <strong>빨간 식의 색은 바뀌지 않는다.</strong> 빨간 식은 html마다 <code>\textcolor{#840025}{…}</code>로 직접 적혀 있다. 빨간 식 색까지 바꾸려면 모든 html과 js의 <code>#840025</code>를 함께 바꿔야 한다. 학과 색으로 통일하는 것처럼 큰 변경은 <a href="ai.html">AI 도구로 고치기</a>에 맡긴다.</p>
+</div>
+<h2 id="물리량-색-바꾸지-않는다">물리량 색 (바꾸지 않는다)<a class="anchor" href="#물리량-색-바꾸지-않는다" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>장면 화살표와 그림 속 색은 물리량마다 정해져 있다. 색각이 다른 학생도 구별할 수 있는 색(Okabe–Ito 팔레트)에서 골랐다.</p>
+<p><strong>선과 화살표 색 다섯 가지</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>색</th>
+<th>1–20장</th>
+<th>21–41장</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="sw" style="background:#000000"></span>#000000 검정</td>
+<td>기준선, 테두리</td>
+<td>기준선, 테두리</td>
+</tr>
+<tr class="even">
+<td><span class="sw" style="background:#0072B2"></span>#0072B2 파랑</td>
+<td>속도</td>
+<td>장마다 다르다(속도 등)</td>
+</tr>
+<tr class="odd">
+<td><span class="sw" style="background:#CC79A7"></span>#CC79A7 분홍</td>
+<td>가속도</td>
+<td>자기장</td>
+</tr>
+<tr class="even">
+<td><span class="sw" style="background:#D55E00"></span>#D55E00 주황</td>
+<td>힘</td>
+<td>힘</td>
+</tr>
+<tr class="odd">
+<td><span class="sw" style="background:#009E73"></span>#009E73 초록</td>
+<td>운동량</td>
+<td>전기장</td>
+</tr>
+</tbody>
+</table>
+<p><strong>채움 전용 색 세 가지</strong> (넓이 채움에만 쓰고 검정 테두리를 두른다)</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>색</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="sw" style="background:#E69F00"></span>#E69F00</td>
+<td>양전하, 넓이</td>
+</tr>
+<tr class="even">
+<td><span class="sw" style="background:#56B4E9"></span>#56B4E9</td>
+<td>음전하, 넓이</td>
+</tr>
+<tr class="odd">
+<td><span class="sw" style="background:#F0E442"></span>#F0E442</td>
+<td>넓이</td>
+</tr>
+</tbody>
+</table>
+<p><strong>글자 색</strong> 본문 #1a1a1a, 빨간 식과 빨간 측정값 #840025.</p>
+<div class="danger">
+<p>한 화면 안에서 서로 관련 없는 두 물리량에 같은 색을 쓰지 않는다. 새 시뮬레이션이나 그림에 색을 더할 때 위 표 밖의 색을 쓰지 않는다.</p>
+</div>
+<h2 id="글꼴">글꼴<a class="anchor" href="#글꼴" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>본문 글꼴은 <code>core/chapter.css</code>의 이 한 줄이다(목차는 <code>core/theme.css</code>의 <code>--font</code>).</p>
+<div class="sourceCode"><pre class="sourceCode css"><code class="sourceCode css"><span>--font<span class="in">: &quot;Pretendard</span>&quot;<span class="op">,</span> -apple-system<span class="op">,</span> BlinkMacSystemFont<span class="op">,</span> &quot;Apple SD Gothic Neo&quot;<span class="op">,</span> &quot;Noto Sans KR&quot;<span class="op">,</span> sans-serif;</span></code></pre></div>
+<p>앞에서부터 차례로, <strong>보는 사람 컴퓨터에 깔려 있는</strong> 첫 글꼴로 나온다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>보는 컴퓨터</th>
+<th>실제로 보이는 글꼴</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pretendard를 깐 컴퓨터</td>
+<td>Pretendard</td>
+</tr>
+<tr class="even">
+<td>Mac, iPhone</td>
+<td>Apple SD Gothic Neo (시스템 글꼴)</td>
+</tr>
+<tr class="odd">
+<td>Android</td>
+<td>Noto Sans KR 계열</td>
+</tr>
+<tr class="even">
+<td>Windows (Pretendard 없음)</td>
+<td>맑은 고딕 (sans-serif 기본)</td>
+</tr>
+</tbody>
+</table>
+<p>사이트는 글꼴 파일을 싣지 않는다. 그래서 바깥 인터넷 없이도 열리고 쪽이 가볍다.</p>
+<ul>
+<li>다른 글꼴 이름을 맨 앞에 넣으면 그 글꼴이 깔린 컴퓨터에서만 바뀐다</li>
+<li>모든 컴퓨터에서 같은 글꼴로 보이게 하려면 글꼴 파일(woff2)을 사이트에 넣고 <code>@font-face</code>로 불러야 한다. <a href="ai.html">AI 도구로 고치기</a>에 맡긴다. 글꼴의 라이선스(OFL 등 웹 배포 허용)를 먼저 확인한다</li>
+</ul>
+<div class="danger">
+<p><strong>수식 글꼴은 바꾸지 않는다.</strong> 2026년 12월에 STIX Two로 바꿔 봤다가 수식 위아래가 잘려서 되돌렸다. 수식은 KaTeX 전용 글꼴(<code>vendor/katex/fonts/</code>)을 쓴다.</p>
+</div>
+<div class="warn">
+<p>글꼴을 바꾸면 글자 폭이 달라져 한 화면에 안 들어가는 이론 쪽이 생길 수 있다. 바꾼 뒤 여러 쪽을 열어 세로 스크롤바가 없는지 보고 <a href="check.html#화면-점검-pagecheck">화면 점검 도구</a>를 돌린다.</p>
+</div>
+<h2 id="글자-크기">글자 크기<a class="anchor" href="#글자-크기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>위치</th>
+<th>지금 값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>본문</td>
+<td><code>core/chapter.css</code>의 <code>body { … font: 18px/1.7 … }</code></td>
+<td>18 px, 줄 간격 1.7</td>
+</tr>
+<tr class="even">
+<td>이론 쪽 제목</td>
+<td><code>.page.two h1 { font-size: 1.75em; }</code></td>
+<td>본문의 1.75배</td>
+</tr>
+<tr class="odd">
+<td>빨간 식</td>
+<td><code>.eq-tex .katex { font-size: 1.6em; }</code></td>
+<td>본문의 1.6배</td>
+</tr>
+<tr class="even">
+<td>시뮬레이션 제목</td>
+<td><code>.sim-head h1 { font-size: 22px; }</code></td>
+<td>22 px</td>
+</tr>
+</tbody>
+</table>
+<p>이론 쪽은 <code>chapter.js</code>가 창 높이에 맞춰 전체 배율을 다시 곱한다. 그래서 본문 크기를 키우면 화면이 넉넉한 쪽은 그대로이고 꽉 찬 쪽만 줄어 보인다. 크기를 바꾼 뒤에는 글이 많은 쪽 몇 개를 꼭 열어 본다.</p>
+
+<nav class="pager"><a class="prev" href="figures.html"><span>이전</span>그림 고치고 만들기</a><a class="next" href="toc.html"><span>다음</span>장 구성과 목차</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/style.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#어느-파일이-어느-화면을-정하나">어느 파일이 어느 화면을 정하나</a></li><li class="l2"><a href="#쪽의-기본-색-바꿔도-된다">쪽의 기본 색 (바꿔도 된다)</a></li><li class="l2"><a href="#물리량-색-바꾸지-않는다">물리량 색 (바꾸지 않는다)</a></li><li class="l2"><a href="#글꼴">글꼴</a></li><li class="l2"><a href="#글자-크기">글자 크기</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

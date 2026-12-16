@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미리보기 켜고 끄기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html" class="on" aria-current="page">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">준비 (처음 한 번)</div>
+<h1>미리보기 켜고 끄기</h1>
+<p class="lead">고친 결과를 올리기 전에 내 컴퓨터에서 확인하려면 미리보기 서버를 켠다. 파일을 고칠 때마다 켜 두고 쓴다.</p>
+<h2 id="왜-미리보기-서버가-있어야-하나">왜 미리보기 서버가 있어야 하나<a class="anchor" href="#왜-미리보기-서버가-있어야-하나" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>html 파일을 더블클릭해서 브라우저로 열면 쪽 모양은 나오지만 <strong>수식이 모두 빈칸이 되고 시뮬레이션 장면이 하얗게 빈다.</strong> 사이트의 프로그램(js)이 모듈 방식이라 브라우저가 파일을 직접 열 때는 실행하지 않기 때문이다.</p>
+<figure>
+<img src="img/file-open.webp" alt="html 파일을 더블클릭해서 연 시뮬레이션 쪽. 빨간 식 자리(①)와 장면(②)이 비어 있다" />
+<figcaption aria-hidden="true">html 파일을 더블클릭해서 연 시뮬레이션 쪽. 빨간 식 자리(①)와 장면(②)이 비어 있다</figcaption>
+</figure>
+<p>주소창이 <code>file:///C:/Users/…</code>나 <code>file:///Users/…</code>로 시작하면 이렇게 연 것이다. 미리보기 서버로 열면 주소가 <code>http://127.0.0.1:8800/…</code>이 된다.</p>
+<h2 id="켜기">켜기<a class="anchor" href="#켜기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li><p>VS Code에서 사이트 폴더를 연다(<a href="get-files.html#vs-code로-사이트-폴더-열기">GitHub 계정과 사이트 파일 받기</a>)</p></li>
+<li><p>메뉴 <strong>터미널(Terminal) → 새 터미널(New Terminal)</strong>을 누른다. 화면 아래에 글자를 입력하는 창이 열린다</p></li>
+<li><p>아래 명령을 입력하고 <kbd>Enter</kbd>를 누른다</p>
+<p>:::: tabs ::: {.tab os=Windows} <code>text  py tools/serve.py</code> ::: ::: {.tab os=Mac} <code>text  python3 tools/serve.py</code> ::: ::::</p></li>
+<li><p>아래 글이 나오고 브라우저가 저절로 열려 목차가 보인다</p>
+<pre class="output"><code>미리보기 켜짐  http://127.0.0.1:8800/
+끄려면 이 창에서 Ctrl+C</code></pre></li>
+<li><p>터미널은 닫지 않고 둔다. 닫으면 미리보기도 꺼진다</p></li>
+</ol>
+</div>
+<p>브라우저가 저절로 열리지 않으면 브라우저 주소창에 직접 넣는다.</p>
+<pre class="text"><code>http://127.0.0.1:8800</code></pre>
+<div class="warn">
+<p>명령은 <strong>사이트 폴더에서</strong> 실행해야 한다. 터미널 맨 앞(프롬프트)에 <code>sogang-general-physics</code>가 보이는지 확인한다. 다른 폴더에서 실행하면 “No such file or directory” 또는 “can’t open file”이 나온다.</p>
+</div>
+<div class="info">
+<p><code>localhost:8800</code>도 같은 곳이지만 컴퓨터에 따라 연결이 안 되는 일이 있다. 이 매뉴얼은 늘 <code>127.0.0.1</code>을 쓴다.</p>
+</div>
+<h2 id="특정-쪽-열기">특정 쪽 열기<a class="anchor" href="#특정-쪽-열기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>주소 뒷부분이 파일 위치와 같다. 사이트 폴더 안의 <code>chapters/ch05/law-sim.html</code>은 이 주소다.</p>
+<pre class="text"><code>http://127.0.0.1:8800/chapters/ch05/law-sim.html</code></pre>
+<p>목차에서 카드를 눌러 찾아가도 된다. 주소로 파일을 찾는 법은 <a href="find.html">고칠 파일 찾기</a>에 있다.</p>
+<h2 id="고친-뒤-보기">고친 뒤 보기<a class="anchor" href="#고친-뒤-보기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li>VS Code에서 파일을 고치고 저장한다(<kbd>Ctrl</kbd>+<kbd>S</kbd>, Mac은 <kbd>Cmd</kbd>+<kbd>S</kbd>)</li>
+<li>브라우저에서 새로고침한다(<kbd>F5</kbd>, Mac은 <kbd>Cmd</kbd>+<kbd>R</kbd>)</li>
+</ol>
+</div>
+<p>미리보기 서버는 브라우저에게 “저장해 두지 말라”고 알리므로 보통 새로고침 한 번이면 바뀐다. 그래도 예전 모습이면 강력 새로고침을 한다(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, Mac은 <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>).</p>
+<div class="warn">
+<p>VS Code 탭 이름 옆에 흰 동그라미(●)가 있으면 아직 저장하지 않은 것이다. 저장해야 브라우저에 반영된다.</p>
+</div>
+<h2 id="끄기">끄기<a class="anchor" href="#끄기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>터미널 창을 한 번 누르고 <kbd>Ctrl</kbd>+<kbd>C</kbd>를 누른다(Mac도 <kbd>Ctrl</kbd>+<kbd>C</kbd>).</p>
+<pre class="output"><code>미리보기 꺼짐</code></pre>
+<p>VS Code를 닫아도 같이 꺼진다.</p>
+<h2 id="미리보기를-켠-채로-다른-명령-쓰기">미리보기를 켠 채로 다른 명령 쓰기<a class="anchor" href="#미리보기를-켠-채로-다른-명령-쓰기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>목차 다시 만들기처럼 다른 명령을 실행할 때는 터미널을 하나 더 연다. 터미널 창 오른쪽 위 <strong>+</strong> 단추를 누르면 새 터미널이 열린다. 미리보기가 켜진 첫 터미널은 그대로 둔다.</p>
+<p>터미널 사이를 오갈 때는 터미널 창 오른쪽의 목록에서 고른다.</p>
+<h2 id="이미-켜져-있다고-나올-때">이미 켜져 있다고 나올 때<a class="anchor" href="#이미-켜져-있다고-나올-때" aria-label="이 제목으로 가는 링크">#</a></h2>
+<pre class="output"><code>8800번 포트를 이미 쓰고 있다. 미리보기가 이미 켜져 있으면 브라우저에서 http://127.0.0.1:8800/ 을 연다.</code></pre>
+<p>다른 터미널에서 미리보기가 이미 켜져 있다는 뜻이다. 그대로 브라우저에서 열면 된다. 다른 프로그램이 8800번을 쓰고 있어서 목차가 안 나오면 다른 번호로 켠다.</p>
+<div class="tabs">
+<div class="tab" data-os="Windows">
+<pre class="text"><code>py tools/serve.py 8801</code></pre>
+</div>
+<div class="tab" data-os="Mac">
+<pre class="text"><code>python3 tools/serve.py 8801</code></pre>
+</div>
+</div>
+<p>그러면 주소도 <code>http://127.0.0.1:8801</code>이 된다.</p>
+<h2 id="휴대폰-화면-미리-보기">휴대폰 화면 미리 보기<a class="anchor" href="#휴대폰-화면-미리-보기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>미리보기 서버는 내 컴퓨터 안에서만 열린다. 휴대폰으로는 열 수 없다. 대신 브라우저의 개발자 도구로 휴대폰 크기를 흉내 낸다(Chrome, Edge).</p>
+<div class="steps">
+<ol type="1">
+<li>볼 쪽을 연 채로 <kbd>F12</kbd>(Mac은 <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>I</kbd>)를 누른다</li>
+<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>(Mac은 <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>)를 누른다. 화면이 휴대폰 크기로 바뀐다</li>
+<li>위쪽 <strong>Dimensions</strong> 목록에서 iPhone이나 Galaxy를 고른다</li>
+<li>다 봤으면 <kbd>F12</kbd>를 다시 눌러 닫는다</li>
+</ol>
+</div>
+<p>올린 뒤에는 실제 휴대폰으로 사이트 주소를 열어 한 번 더 본다.</p>
+<h2 id="미리보기-서버가-하는-일">미리보기 서버가 하는 일<a class="anchor" href="#미리보기-서버가-하는-일" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p><code>tools/serve.py</code>는 Python에 들어 있는 웹 서버(<code>http.server</code>)에 두 가지를 더했다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>더한 것</th>
+<th>까닭</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>파일 형식을 직접 정한다(<code>.js</code>는 <code>text/javascript</code> 등)</td>
+<td>일부 Windows 컴퓨터는 설정 때문에 <code>.js</code>를 글 파일로 보내 시뮬레이션이 빈 화면이 된다</td>
+</tr>
+<tr class="even">
+<td>브라우저에게 저장해 두지 말라고 알린다(<code>Cache-Control: no-store</code>)</td>
+<td>고친 파일이 새로고침에 바로 보이게 한다</td>
+</tr>
+</tbody>
+</table>
+<p><code>python -m http.server 8800 --bind 127.0.0.1</code>로 켜도 대부분 되지만 위 두 문제가 생길 수 있어 <code>serve.py</code>를 쓴다.</p>
+
+<nav class="pager"><a class="prev" href="get-files.html"><span>이전</span>GitHub 계정과 사이트 파일 받기</a><a class="next" href="find.html"><span>다음</span>고칠 파일 찾기</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/preview.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#왜-미리보기-서버가-있어야-하나">왜 미리보기 서버가 있어야 하나</a></li><li class="l2"><a href="#켜기">켜기</a></li><li class="l2"><a href="#특정-쪽-열기">특정 쪽 열기</a></li><li class="l2"><a href="#고친-뒤-보기">고친 뒤 보기</a></li><li class="l2"><a href="#끄기">끄기</a></li><li class="l2"><a href="#미리보기를-켠-채로-다른-명령-쓰기">미리보기를 켠 채로 다른 명령 쓰기</a></li><li class="l2"><a href="#이미-켜져-있다고-나올-때">이미 켜져 있다고 나올 때</a></li><li class="l2"><a href="#휴대폰-화면-미리-보기">휴대폰 화면 미리 보기</a></li><li class="l2"><a href="#미리보기-서버가-하는-일">미리보기 서버가 하는 일</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

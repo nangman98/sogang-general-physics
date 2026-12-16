@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문제가 생기면 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html" class="on" aria-current="page">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">도움말</div>
+<h1>문제가 생기면</h1>
+<p class="lead">자주 생기는 문제를 화면에 나오는 글로 찾게 모았다. 위쪽 검색 칸에 화면에 나온 글 한두 낱말을 넣어도 된다. 여기 없는 문제는 나온 글을 그대로 복사해 AI 도구에 붙여 묻는다.</p>
+<h2 id="설치와-명령">설치와 명령<a class="anchor" href="#설치와-명령" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>화면에 나오는 글</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>'py' 용어가 cmdlet, 함수, 스크립트 파일 또는 실행할 수 있는 프로그램 이름으로 인식되지 않습니다</code> (<code>node</code>, <code>npm</code>, <code>pandoc</code>도 같다)</td>
+<td>그 프로그램이 안 깔렸거나 깐 뒤 터미널을 다시 열지 않았다</td>
+<td>VS Code를 완전히 닫았다 다시 연다. 그래도 같으면 <a href="install.html">설치</a>를 다시 한다</td>
+</tr>
+<tr class="even">
+<td><code>zsh: command not found: python3</code> (Mac)</td>
+<td>Python이 없다</td>
+<td><a href="install.html#python">Python</a> 설치</td>
+</tr>
+<tr class="odd">
+<td><code>python</code>을 쳤더니 Microsoft Store가 열림</td>
+<td>Windows에 Python이 없을 때 생기는 바로가기다</td>
+<td><code>py</code>를 쓴다. <code>py</code>도 없으면 <a href="install.html#python">Python</a> 설치</td>
+</tr>
+<tr class="even">
+<td><code>이 시스템에서 스크립트를 실행할 수 없으므로 C:\Program Files\nodejs\npm.ps1 파일을 로드할 수 없습니다</code></td>
+<td>Windows PowerShell이 스크립트를 막는다</td>
+<td>아래 <a href="#npm이-막힐-때">npm이 막힐 때</a></td>
+</tr>
+<tr class="odd">
+<td><code>ModuleNotFoundError: No module named 'PIL'</code></td>
+<td>Pillow가 없다</td>
+<td><a href="install.html#pillow">Pillow</a> 설치</td>
+</tr>
+<tr class="even">
+<td><code>browserType.launch: Executable doesn't exist at …</code></td>
+<td>Playwright의 브라우저를 받지 않았다</td>
+<td><code>npx playwright install chromium</code></td>
+</tr>
+<tr class="odd">
+<td><code>Cannot find package 'playwright'</code> 또는 <code>Cannot find module 'playwright'</code></td>
+<td>사이트 폴더에 Playwright가 없다</td>
+<td>사이트 폴더 맨 위에서 <code>npm install --no-save playwright</code></td>
+</tr>
+<tr class="even">
+<td><code>Error: spawn /Applications/Google Chrome.app/… ENOENT</code> (Windows에서)</td>
+<td>점검 도구가 Chrome 위치를 모른다</td>
+<td><a href="check.html#처음-한-번-chrome-위치-알려-주기">처음 한 번 Chrome 위치 알려 주기</a></td>
+</tr>
+<tr class="odd">
+<td><code>No such file or directory</code> / <code>지정된 경로를 찾을 수 없습니다</code></td>
+<td>터미널이 사이트 폴더 맨 위에 있지 않다</td>
+<td>VS Code에서 사이트 폴더를 연 뒤 새 터미널을 연다. 줄 앞에 <code>sogang-general-physics</code>가 보여야 한다</td>
+</tr>
+</tbody>
+</table>
+<h3 id="npm이-막힐-때">npm이 막힐 때<a class="anchor" href="#npm이-막힐-때" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p>VS Code 터미널(PowerShell)에 한 번 입력한다. 내 계정에서 내가 받은 스크립트만 실행을 허락하는 설정이다.</p>
+<pre class="text"><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre>
+<p>바꿀지 묻는 질문이 나오면 <code>Y</code>를 누르고 <kbd>Enter</kbd>. 바꾸고 싶지 않으면 <code>npm</code> 대신 <code>npm.cmd</code>라고 쓴다(<code>npm.cmd test</code>).</p>
+<h2 id="미리보기와-화면">미리보기와 화면<a class="anchor" href="#미리보기와-화면" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>수식 자리가 비고 시뮬레이션 장면이 빈다</td>
+<td>html 파일을 두 번 눌러 열었다(주소가 <code>file:///</code>로 시작)</td>
+<td><a href="preview.html">미리보기</a>를 켜고 <code>http://127.0.0.1:8800/</code>으로 연다</td>
+</tr>
+<tr class="even">
+<td>쪽의 수식이 <strong>모두</strong> 비었다(미리보기로 열었는데)</td>
+<td>수식 하나가 틀리면 그 쪽 수식 전체가 멈춘다</td>
+<td>방금 고친 <code>data-tex</code>를 본다. <code>{ }</code> 짝, <code>\</code> 빠짐(<a href="math.html">수식 쓰기</a>). <a href="check.html#화면-점검-pagecheck">화면 점검</a>이 틀린 곳을 알려 준다</td>
+</tr>
+<tr class="odd">
+<td><code>8800번 포트를 이미 쓰고 있다</code></td>
+<td>미리보기가 이미 켜져 있다</td>
+<td>브라우저에서 바로 <code>http://127.0.0.1:8800/</code>을 연다. 다른 프로그램이 쓰면 <code>py tools/serve.py 8801</code></td>
+</tr>
+<tr class="even">
+<td>브라우저에 <code>사이트에 연결할 수 없음</code>, <code>ERR_CONNECTION_REFUSED</code></td>
+<td>미리보기가 꺼져 있다</td>
+<td>미리보기를 켠다. 켠 터미널 창을 닫으면 꺼진다</td>
+</tr>
+<tr class="odd">
+<td>고쳤는데 화면이 그대로다</td>
+<td>저장을 안 했거나 브라우저가 예전 것을 기억한다</td>
+<td><kbd>Ctrl</kbd>+<kbd>S</kbd> 저장 뒤 강력 새로고침 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td>
+</tr>
+<tr class="even">
+<td>이론 쪽에 세로 스크롤바가 생겼다</td>
+<td>글이 한 화면보다 길다</td>
+<td><a href="theory.html#한-화면에-들어가게-하기">한 화면에 들어가게 하기</a></td>
+</tr>
+<tr class="odd">
+<td>시뮬레이션이 갑자기 안 움직인다</td>
+<td>html의 <code>id="…"</code>나 js 파일을 잘못 건드렸다</td>
+<td><a href="publish.html#되돌리기">되돌리기</a></td>
+</tr>
+<tr class="even">
+<td>측정값에 <code>NaN</code>이 나온다</td>
+<td>slider <code>id</code>나 <code>value</code>가 틀렸거나 계산이 깨졌다</td>
+<td>방금 고친 slider 줄을 본다. 모르겠으면 되돌린다</td>
+</tr>
+<tr class="odd">
+<td>글자가 <code>ê°€</code> 처럼 깨진다</td>
+<td>파일을 UTF-8이 아닌 형식으로 저장했다</td>
+<td>VS Code 오른쪽 아래 <code>UTF-8</code>을 눌러 <strong>Save with Encoding → UTF-8</strong></td>
+</tr>
+<tr class="even">
+<td>그림이 깨진 아이콘으로 나온다</td>
+<td><code>src="…"</code>의 파일 이름이나 폴더가 틀렸다</td>
+<td>탐색기에서 실제 파일 이름과 대소문자까지 맞춘다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="목차-만들기">목차 만들기<a class="anchor" href="#목차-만들기" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>화면에 나오는 글</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>AssertionError: …/chapters/ch05: pages in chapters.json differ from the folder</code></td>
+<td>장 폴더의 html과 <code>chapters.json</code> 목록이 다르다</td>
+<td>파일을 더했으면 json에 넣고 지웠으면 json에서 뺀다(<a href="toc.html">장 구성과 목차</a>)</td>
+</tr>
+<tr class="even">
+<td><code>json.decoder.JSONDecodeError: Expecting ',' delimiter: line 24 column 42</code></td>
+<td><code>chapters.json</code>의 따옴표나 쉼표가 틀렸다</td>
+<td>그 줄과 바로 앞 줄을 본다. 마지막 이름 뒤 쉼표, 빠진 따옴표</td>
+</tr>
+<tr class="odd">
+<td><code>AssertionError: assets/cards/ch05-third.webp: no card picture</code></td>
+<td>새 이론 쪽의 카드 그림이 없다</td>
+<td><a href="toc.html#카드-그림-다시-찍기">카드 그림 다시 찍기</a></td>
+</tr>
+<tr class="even">
+<td><code>AssertionError: …/third.html: no card-title</code></td>
+<td>이론 쪽 맨 위 <code>&lt;meta name="card-title" …&gt;</code> 줄이 없다</td>
+<td><a href="theory.html#예제-6.-쪽-제목과-목차-카드-이름-바꾸기">이론 쪽 예제 6</a></td>
+</tr>
+<tr class="odd">
+<td>카드 그림 찍기가 <code>FAIL ch05-third page.goto: net::ERR_CONNECTION_REFUSED …</code></td>
+<td>미리보기가 8800번에 켜져 있지 않다</td>
+<td>8800번으로 미리보기를 켠다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="점검">점검<a class="anchor" href="#점검" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>화면에 나오는 글</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>모든 쪽이 <code>빨간 식 줄 0개</code>만 나온다</td>
+<td>미리보기가 꺼졌거나 주소의 번호가 다르다</td>
+<td>미리보기를 켜고 주소의 번호(8800)를 맞춘다</td>
+</tr>
+<tr class="even">
+<td><code>✖ … expected … actual …</code> (<code>npm test</code>)</td>
+<td>계산 모듈이 바뀌어 시험과 안 맞는다</td>
+<td>계산 모듈을 고쳤다면 되돌린다. 일부러 바꿨다면 AI에게 시험도 함께 고쳐 달라고 한다</td>
+</tr>
+<tr class="odd">
+<td><code>Error: Cannot find module '…/chapters/ch02'</code> (<code>node --test</code>)</td>
+<td>폴더 이름만 주었다</td>
+<td><code>node --test chapters/ch02/kinematics.test.js</code>처럼 파일 이름을 준다</td>
+</tr>
+<tr class="even">
+<td>글 검사 <code>S1 합계 1</code> 이상</td>
+<td>쓰지 않기로 한 표현이 있다</td>
+<td>줄마다 나온 고치는 법대로 문장을 바꾼다(<a href="check.html#글-검사">글 검사</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="올리기-github">올리기 (GitHub)<a class="anchor" href="#올리기-github" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Push origin</strong> 대신 <strong>Pull origin</strong>이 보인다</td>
+<td>다른 사람이 먼저 올렸다</td>
+<td><strong>Pull origin</strong> 뒤 <strong>Push origin</strong></td>
+</tr>
+<tr class="even">
+<td><code>Resolve conflicts</code> 창이 뜬다</td>
+<td>같은 줄을 둘이 고쳤다</td>
+<td><a href="publish.html#충돌-풀기">충돌 풀기</a></td>
+</tr>
+<tr class="odd">
+<td><code>Authentication failed</code>, <code>You don't have permissions to push</code></td>
+<td>저장소 권한이 없거나 로그인이 풀렸다</td>
+<td>GitHub Desktop <strong>File → Options → Accounts</strong>에서 다시 로그인. 권한은 <a href="handover.html#공동-작업자-더하기">공동 작업자 더하기</a></td>
+</tr>
+<tr class="even">
+<td>푸시했는데 사이트가 그대로다</td>
+<td>사이트를 다시 만드는 중이거나 브라우저가 예전 것을 기억한다</td>
+<td><a href="publish.html#사이트에-나왔는지-보기">사이트에 나왔는지 보기</a></td>
+</tr>
+<tr class="odd">
+<td>GitHub Desktop Changes에 생각보다 많은 파일이 있다</td>
+<td>점검 결과나 임시 파일을 사이트 폴더 안에 만들었다</td>
+<td>그 파일 체크를 끄고 커밋한다. 점검 결과 폴더는 <code>../check-out</code>처럼 사이트 폴더 밖에 둔다</td>
+</tr>
+<tr class="even">
+<td><code>GH007: Your push would publish a private email address</code></td>
+<td>커밋 메일이 개인 메일이다</td>
+<td><a href="publish.html#커밋에-적히는-이름과-메일">커밋에 적히는 이름과 메일</a>을 바꾼 뒤 커밋을 <strong>Undo</strong>하고 다시 커밋</td>
+</tr>
+</tbody>
+</table>
+<h2 id="학교-서버">학교 서버<a class="anchor" href="#학교-서버" aria-label="이 제목으로 가는 링크">#</a></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>학교 서버에서 수식 자리와 장면이 빈다</td>
+<td>서버가 <code>.mjs</code>, <code>.js</code> 파일 형식을 틀리게 보낸다</td>
+<td>서버 담당자에게 <a href="server-install.html#서버-설정에서-확인할-것">서버 설정</a>을 확인해 달라고 한다</td>
+</tr>
+<tr class="even">
+<td>학교 서버에서 카드 그림만 안 보인다</td>
+<td><code>.webp</code> 형식 설정이 없다</td>
+<td>위와 같다</td>
+</tr>
+<tr class="odd">
+<td>학교 서버에 예전 판이 보인다</td>
+<td>새 zip을 안 보냈거나 덮어쓰기만 했다</td>
+<td><a href="school.html">학교 서버용 파일 만들기</a></td>
+</tr>
+<tr class="even">
+<td><code>package.py</code>가 <code>정리본에 없는 파일을 가리킨다</code>를 내며 멈춘다</td>
+<td>쪽이 없는 파일을 가리킨다(새 공용 파일, 지운 그림)</td>
+<td>나온 파일 이름을 고친다. 새 <code>core/</code> 파일이면 <code>tools/package.py</code>의 <code>CORE</code> 목록에 이름을 더한다</td>
+</tr>
+<tr class="odd">
+<td><code>package.py</code>가 <code>manual/*.pdf나 manual/index.html이 없다</code>를 내며 멈춘다</td>
+<td>매뉴얼을 아직 안 만들었다</td>
+<td><code>node tools/build_manual.mjs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="그래도-안-되면">그래도 안 되면<a class="anchor" href="#그래도-안-되면" aria-label="이 제목으로 가는 링크">#</a></h2>
+<div class="steps">
+<ol type="1">
+<li>나온 글 전체를 복사한다(터미널에서 끌어 골라 <kbd>Ctrl</kbd>+<kbd>C</kbd>, Mac <kbd>Cmd</kbd>+<kbd>C</kbd>)</li>
+<li>AI 도구에 “이 명령을 실행했더니 이렇게 나왔어. 원인과 고치는 법을 알려 줘”와 함께 붙인다(<a href="ai.html">AI 도구로 고치기</a>)</li>
+<li>고치다 더 꼬이면 <a href="publish.html#되돌리기">되돌리기</a>로 마지막 커밋 상태로 돌아간다</li>
+</ol>
+</div>
+
+<nav class="pager"><a class="prev" href="this-manual.html"><span>이전</span>이 매뉴얼 고치기</a><a class="next" href="rules.html"><span>다음</span>지켜야 할 규칙</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/trouble.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#설치와-명령">설치와 명령</a></li><li class="l3"><a href="#npm이-막힐-때">npm이 막힐 때</a></li><li class="l2"><a href="#미리보기와-화면">미리보기와 화면</a></li><li class="l2"><a href="#목차-만들기">목차 만들기</a></li><li class="l2"><a href="#점검">점검</a></li><li class="l2"><a href="#올리기-github">올리기 (GitHub)</a></li><li class="l2"><a href="#학교-서버">학교 서버</a></li><li class="l2"><a href="#그래도-안-되면">그래도 안 되면</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

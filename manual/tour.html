@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사이트 둘러보기 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html" class="on" aria-current="page">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">시작하기</div>
+<h1>사이트 둘러보기</h1>
+<p class="lead">사이트는 목차, 이론 쪽, 시뮬레이션 쪽 세 종류의 화면으로 되어 있다. 화면의 각 부분이 무엇이고 어느 파일의 어디에서 오는지 번호로 짚는다.</p>
+<h2 id="화면-세-가지와-넘어가는-순서">화면 세 가지와 넘어가는 순서<a class="anchor" href="#화면-세-가지와-넘어가는-순서" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>목차에서 카드를 누르면 이론 쪽이 열린다. 이론 쪽 맨 아래 <strong>다음 → … 시뮬레이션</strong>을 누르면 짝 시뮬레이션 쪽이 열린다. 시뮬레이션 쪽 오른쪽 위 <strong>다음 →</strong>은 같은 장의 다음 이론 쪽으로 간다.</p>
+<pre class="tree"><code>목차 (index.html)
+ └─ 카드 누름 → 이론 쪽 (chapters/ch05/index.html)
+                 └─ 다음 → 시뮬레이션 쪽 (chapters/ch05/law-sim.html)
+                                 └─ 다음 → 다음 이론 쪽 (chapters/ch05/third.html)</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>키</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><kbd>→</kbd></td>
+<td>쪽 아래(시뮬레이션 쪽은 오른쪽 위)의 <strong>다음 →</strong> 링크로 간다</td>
+</tr>
+<tr class="even">
+<td><kbd>←</kbd></td>
+<td>쪽 왼쪽 위의 <strong>←</strong> 링크로 간다(시뮬레이션 → 이론 쪽, 이론 쪽 → 목차)</td>
+</tr>
+<tr class="odd">
+<td><kbd>Space</kbd></td>
+<td>시뮬레이션 재생과 멈춤</td>
+</tr>
+</tbody>
+</table>
+<p>slider를 잡고 있을 때는 방향키가 slider 값을 바꾼다. 쪽을 넘기려면 장면이나 빈 곳을 한 번 누른 뒤 방향키를 누른다.</p>
+<h2 id="목차">목차<a class="anchor" href="#목차" aria-label="이 제목으로 가는 링크">#</a></h2>
+<figure>
+<img src="img/index.webp" alt="목차 화면" />
+<figcaption aria-hidden="true">목차 화면</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>무엇</th>
+<th>어디서 오나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>과목 이름 (일반물리 I, II)</td>
+<td><code>tools/build_index.py</code>가 정한다. 1–20장은 I, 21–41장은 II</td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>장 제목</td>
+<td>한국어는 <code>chapters/chapters.json</code>의 <code>"ko"</code>, 영어는 <code>data/textbook_toc.json</code>(교재 목차)</td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td>카드 그림</td>
+<td><code>assets/cards/ch05-index.webp</code> 같은 파일. 짝 시뮬레이션 장면을 자동으로 찍은 그림이다</td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td>카드 이름</td>
+<td>이론 쪽 파일 맨 위 <code>&lt;meta name="card-title" content="…"&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>목차 파일 <code>index.html</code>은 손으로 고치지 않는다. 장 이름, 카드 이름, 쪽 순서를 바꾼 뒤 <code>build_index.py</code> 명령으로 다시 만든다(<a href="toc.html">장 구성과 목차</a>).</p>
+<h2 id="이론-쪽">이론 쪽<a class="anchor" href="#이론-쪽" aria-label="이 제목으로 가는 링크">#</a></h2>
+<figure>
+<img src="img/theory.webp" alt="이론 쪽 화면 (5장 뉴턴의 제1·2법칙, chapters/ch05/index.html)" />
+<figcaption aria-hidden="true">이론 쪽 화면 (5장 뉴턴의 제1·2법칙, chapters/ch05/index.html)</figcaption>
+</figure>
+<table>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>무엇</th>
+<th>파일 안에서 찾는 표시</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>쪽 제목</td>
+<td><code>&lt;h1&gt;…&lt;/h1&gt;</code></td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>설명 문장</td>
+<td><code>&lt;p&gt;…&lt;/p&gt;</code></td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td>빨간 식</td>
+<td><code>class="eq-tex" data-tex="…"</code></td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td>교재 식 번호</td>
+<td><code>&lt;span class="eq-no"&gt;(5.1.1)&lt;/span&gt;</code></td>
+</tr>
+<tr class="odd">
+<td>⑤</td>
+<td>의미를 적은 점 목록 2–3개</td>
+<td><code>&lt;ul class="pts"&gt;</code> 안의 <code>&lt;li&gt;…&lt;/li&gt;</code></td>
+</tr>
+<tr class="even">
+<td>⑥</td>
+<td>그림</td>
+<td><code>&lt;div class="fig"&gt;&lt;img src="fig/….svg"&gt;</code></td>
+</tr>
+<tr class="odd">
+<td>⑦</td>
+<td>짝 시뮬레이션으로 가는 링크</td>
+<td><code>&lt;p class="next"&gt;…&lt;/p&gt;</code></td>
+</tr>
+<tr class="even">
+<td>⑧</td>
+<td>목차로 돌아가는 링크</td>
+<td><code>&lt;a class="back" …&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>한 화면에 맞추기</strong> 이론 쪽은 스크롤 없이 한 화면에 들어간다. <code>core/chapter.js</code>가 창 높이를 재서 글자와 식 크기를 0.85배에서 1.6배 사이로 자동으로 키우거나 줄인다. 글을 많이 늘리면 0.85배로도 모자라 세로 스크롤바가 생긴다. 그러면 문장을 줄인다.</p>
+<h2 id="시뮬레이션-쪽">시뮬레이션 쪽<a class="anchor" href="#시뮬레이션-쪽" aria-label="이 제목으로 가는 링크">#</a></h2>
+<figure>
+<img src="img/sim.webp" alt="시뮬레이션 쪽 화면 (5장 뉴턴의 제1·2법칙 시뮬레이션, chapters/ch05/law-sim.html)" />
+<figcaption aria-hidden="true">시뮬레이션 쪽 화면 (5장 뉴턴의 제1·2법칙 시뮬레이션, chapters/ch05/law-sim.html)</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>무엇</th>
+<th>어디서 오나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>시뮬레이션 이름</td>
+<td><code>-sim.html</code>의 <code>&lt;h1&gt;…&lt;/h1&gt;</code></td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>빨간 식</td>
+<td><code>-sim.html</code>의 <code>data-tex="…"</code>. 짝 이론 쪽 ③과 늘 같아야 한다</td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td>같은 장의 다음 이론 쪽 링크</td>
+<td><code>-sim.html</code>의 <code>&lt;p class="next"&gt;</code>. 장의 마지막 시뮬레이션에는 없다</td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td>장면</td>
+<td>짝 js 파일(여기서는 <code>law.js</code>)이 그린다</td>
+</tr>
+<tr class="odd">
+<td>⑤</td>
+<td>측정값 카드</td>
+<td>js 파일이 계산해 적는다. 빨간 식과 묶인 값은 진한 빨강이다</td>
+</tr>
+<tr class="even">
+<td>⑥</td>
+<td>재생 ▶ / 멈춤 ❚❚</td>
+<td>공용 틀 <code>core/simshell.js</code>의 <code>clock</code>이 다룬다</td>
+</tr>
+<tr class="odd">
+<td>⑦</td>
+<td>조작 막대의 slider</td>
+<td><code>-sim.html</code>의 <code>&lt;input type="range" …&gt;</code></td>
+</tr>
+<tr class="even">
+<td>⑧</td>
+<td>같은 시간축 그래프</td>
+<td>js 파일이 그린다(공용 틀의 <code>timeGraphs</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>장면의 굵은 화살표 끝에 흰 동그라미가 있으면 끌어서 값을 바꿀 수 있다. 위 그림에서는 힘 F 화살표 끝을 끌면 slider도 같이 움직인다.</p>
+<h2 id="조작-막대와-기록">조작 막대와 기록<a class="anchor" href="#조작-막대와-기록" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>측정형 시뮬레이션(주로 19장, 21–41장)은 재생 단추 대신 <strong>기록</strong> 단추가 있다. 아래는 21장 쿨롱 법칙 시뮬레이션에서 거리 r를 바꿔 가며 기록한 화면이다.</p>
+<figure>
+<img src="img/bar.webp" alt="조작 막대와 기록한 점 (21장 쿨롱 법칙 시뮬레이션, chapters/ch21/coulomb-sim.html)" />
+<figcaption aria-hidden="true">조작 막대와 기록한 점 (21장 쿨롱 법칙 시뮬레이션, chapters/ch21/coulomb-sim.html)</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>무엇</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>처음으로 ↺</td>
+<td>모든 값을 처음 값으로 돌리고 기록한 점을 지운다. 기록도 꺼진다</td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>기록</td>
+<td>한 번 누르면 켜지고 정해진 간격마다 지금 값을 그래프에 점으로 찍는다. 다시 누르면 멈춘다</td>
+</tr>
+<tr class="odd">
+<td>③ ④</td>
+<td>slider</td>
+<td>전하, 거리처럼 바꿀 값. 기록이 켜진 채로 옮기면 옮길 때마다 점이 생긴다</td>
+</tr>
+<tr class="even">
+<td>⑤</td>
+<td>선택 칸</td>
+<td>그래프 가로축을 r, 1/r², 전하 곱 가운데 고른다</td>
+</tr>
+<tr class="odd">
+<td>⑥</td>
+<td>체크 칸</td>
+<td>교재 식으로 그린 기준선을 켜고 끈다. 처음에는 꺼져 있다</td>
+</tr>
+<tr class="even">
+<td>⑦</td>
+<td>기록 그래프</td>
+<td>찍은 점(검정)과 지금 값(주황 테두리)</td>
+</tr>
+<tr class="odd">
+<td>⑧</td>
+<td>측정값 카드</td>
+<td>지금 값</td>
+</tr>
+</tbody>
+</table>
+<p>기록이 켜지면 단추가 빨갛게 채워지고 글자가 <strong>기록 멈춤</strong>으로 바뀐다. 앞의 흰 점이 깜빡인다.</p>
+<figure>
+<img src="img/recording.webp" alt="기록이 켜진 단추" />
+<figcaption aria-hidden="true">기록이 켜진 단추</figcaption>
+</figure>
+<p>같은 설정의 같은 값은 두 번 찍지 않는다. 그래서 값을 그대로 두면 점이 늘지 않는다. 측정 도구를 맞추기 전처럼 아직 잴 수 없을 때는 단추 옆에 그 까닭이 글로 나오고 점을 찍지 않는다.</p>
+<h2 id="좁은-화면-휴대폰">좁은 화면 (휴대폰)<a class="anchor" href="#좁은-화면-휴대폰" aria-label="이 제목으로 가는 링크">#</a></h2>
+<p>창 폭이 860 px보다 좁으면 이론 쪽은 글과 그림이 위아래로 쌓이고 스크롤한다. 시뮬레이션 쪽은 장면과 조작 막대, 그래프가 위아래로 쌓인다.</p>
+<figure>
+<img src="img/mobile.webp" alt="휴대폰 화면 (왼쪽 이론 쪽, 오른쪽 시뮬레이션 쪽)" />
+<figcaption aria-hidden="true">휴대폰 화면 (왼쪽 이론 쪽, 오른쪽 시뮬레이션 쪽)</figcaption>
+</figure>
+<p>고친 뒤에는 브라우저 창을 좁혀 이 모양이 깨지지 않는지도 본다(<a href="check.html">점검하기</a>).</p>
+
+<nav class="pager"><a class="prev" href="terms.html"><span>이전</span>용어 풀이</a><a class="next" href="install.html"><span>다음</span>프로그램 설치</a></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/tour.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#화면-세-가지와-넘어가는-순서">화면 세 가지와 넘어가는 순서</a></li><li class="l2"><a href="#목차">목차</a></li><li class="l2"><a href="#이론-쪽">이론 쪽</a></li><li class="l2"><a href="#시뮬레이션-쪽">시뮬레이션 쪽</a></li><li class="l2"><a href="#조작-막대와-기록">조작 막대와 기록</a></li><li class="l2"><a href="#좁은-화면-휴대폰">좁은 화면 (휴대폰)</a></li></ul></nav>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

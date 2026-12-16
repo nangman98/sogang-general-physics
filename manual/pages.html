@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쪽과 파일 목록 · 관리 매뉴얼</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+<header class="top">
+<button class="menu" aria-label="차례 열기">☰</button>
+<a class="brand" href="index.html"><span class="brand-mark">일반물리</span> 관리 매뉴얼</a>
+<div class="search"><input id="q" type="search" placeholder="매뉴얼 검색" autocomplete="off" aria-label="매뉴얼 검색"><kbd class="search-key">/</kbd><div id="hits" class="hits" role="listbox" hidden></div></div>
+<nav class="top-links"><a href="관리_매뉴얼.pdf">PDF</a><a href="https://nangman98.github.io/sogang-general-physics/">사이트</a></nav>
+</header>
+<div class="shell">
+<aside class="side" aria-label="매뉴얼 차례"><div class="nav-group"><div class="nav-title">시작하기</div><ul><li><a href="index.html">처음 읽는 분께</a></li><li><a href="terms.html">용어 풀이</a></li><li><a href="tour.html">사이트 둘러보기</a></li></ul></div><div class="nav-group"><div class="nav-title">준비 (처음 한 번)</div><ul><li><a href="install.html">프로그램 설치</a></li><li><a href="get-files.html">GitHub 계정과 사이트 파일 받기</a></li><li><a href="preview.html">미리보기 켜고 끄기</a></li></ul></div><div class="nav-group"><div class="nav-title">고치기</div><ul><li><a href="find.html">고칠 파일 찾기</a></li><li><a href="theory.html">이론 쪽 고치기</a></li><li><a href="math.html">수식 쓰기</a></li><li><a href="sim.html">시뮬레이션 쪽 고치기</a></li><li><a href="sim-code.html">시뮬레이션 코드 구조</a></li><li><a href="figures.html">그림 고치고 만들기</a></li><li><a href="style.html">색과 글꼴</a></li><li><a href="toc.html">장 구성과 목차</a></li><li><a href="new-page.html">새 쪽과 새 시뮬레이션 더하기</a></li></ul></div><div class="nav-group"><div class="nav-title">점검과 올리기</div><ul><li><a href="check.html">점검하기</a></li><li><a href="publish.html">사이트에 올리기</a></li><li><a href="school.html">학교 서버용 파일 만들기</a></li><li><a href="server-install.html">학교 서버 설치 안내</a></li></ul></div><div class="nav-group"><div class="nav-title">AI와 인수인계</div><ul><li><a href="ai.html">AI 도구로 고치기</a></li><li><a href="handover.html">인수인계</a></li><li><a href="this-manual.html">이 매뉴얼 고치기</a></li></ul></div><div class="nav-group"><div class="nav-title">도움말</div><ul><li><a href="trouble.html">문제가 생기면</a></li><li><a href="rules.html">지켜야 할 규칙</a></li><li><a href="commands.html">명령 모음</a></li><li><a href="folders.html">폴더 구조</a></li><li><a href="pages.html" class="on" aria-current="page">쪽과 파일 목록</a></li></ul></div></aside>
+<main class="main">
+<article class="doc">
+<div class="crumb">도움말</div>
+<h1>쪽과 파일 목록</h1>
+<p class="lead">사이트의 이론 쪽 전부와 그 파일, 짝 시뮬레이션 파일이다. 목차 카드 이름으로 찾아 고칠 파일을 연다. 이 표는 매뉴얼을 만들 때 chapters.json과 이론 쪽 파일에서 저절로 만든다.</p>
+<p>파일 경로는 사이트 폴더 맨 위에서부터다. 시뮬레이션 파일은 이론 쪽과 같은 장 폴더에 있다. 위쪽 검색 칸이나 <kbd>Ctrl</kbd>+<kbd>F</kbd>(Mac <kbd>Cmd</kbd>+<kbd>F</kbd>)로 쪽 이름을 찾는다.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>장</th>
+<th>쪽 이름 (목차 카드)</th>
+<th>이론 쪽 파일</th>
+<th>시뮬레이션 파일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1장 측정</td>
+<td>SI 단위계와 표준</td>
+<td><code>chapters/ch01/index.html</code></td>
+<td><code>sim.html</code></td>
+</tr>
+<tr class="even">
+<td>2장 직선 운동</td>
+<td>등가속도 운동</td>
+<td><code>chapters/ch02/index.html</code></td>
+<td><code>accel-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>자유 낙하</td>
+<td><code>chapters/ch02/free-fall.html</code></td>
+<td><code>free-fall-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>3장 벡터</td>
+<td>벡터와 벡터의 합성</td>
+<td><code>chapters/ch03/index.html</code></td>
+<td><code>add-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>내적</td>
+<td><code>chapters/ch03/dot.html</code></td>
+<td><code>dot-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>외적</td>
+<td><code>chapters/ch03/cross.html</code></td>
+<td><code>cross-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>4장 2차원과 3차원 운동</td>
+<td>포물선 운동</td>
+<td><code>chapters/ch04/index.html</code></td>
+<td><code>projectile-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>등속 원운동</td>
+<td><code>chapters/ch04/circular.html</code></td>
+<td><code>circular-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>상대 운동</td>
+<td><code>chapters/ch04/relative.html</code></td>
+<td><code>relative-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>5장 힘과 운동 I</td>
+<td>뉴턴의 제1·2법칙</td>
+<td><code>chapters/ch05/index.html</code></td>
+<td><code>law-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>뉴턴의 제3법칙</td>
+<td><code>chapters/ch05/third.html</code></td>
+<td><code>contact-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>수직항력</td>
+<td><code>chapters/ch05/normal.html</code></td>
+<td><code>elevator-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>장력</td>
+<td><code>chapters/ch05/pulley.html</code></td>
+<td><code>pulley-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>6장 힘과 운동 II</td>
+<td>마찰력</td>
+<td><code>chapters/ch06/index.html</code></td>
+<td><code>friction-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>항력과 종단 속력</td>
+<td><code>chapters/ch06/drag.html</code></td>
+<td><code>drag-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>등속 원운동의 힘</td>
+<td><code>chapters/ch06/circular.html</code></td>
+<td><code>circular-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>7장 운동에너지와 일</td>
+<td>일과 운동에너지</td>
+<td><code>chapters/ch07/index.html</code></td>
+<td><code>work-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>보존력</td>
+<td><code>chapters/ch07/spring.html</code></td>
+<td><code>spring-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>8장 퍼텐셜 에너지와 에너지 보존</td>
+<td>역학적 에너지 보존</td>
+<td><code>chapters/ch08/index.html</code></td>
+<td><code>pendulum-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>퍼텐셜 에너지 곡선</td>
+<td><code>chapters/ch08/curve.html</code></td>
+<td><code>curve-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>에너지 보존</td>
+<td><code>chapters/ch08/energy.html</code></td>
+<td><code>ramp-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>9장 질량 중심과 선운동량</td>
+<td>충격량</td>
+<td><code>chapters/ch09/impulse.html</code></td>
+<td><code>impulse-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>1차원 충돌</td>
+<td><code>chapters/ch09/collision.html</code></td>
+<td><code>collision-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>2차원 충돌</td>
+<td><code>chapters/ch09/collision-2d.html</code></td>
+<td><code>collision-2d-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>10장 회전</td>
+<td>회전 관성</td>
+<td><code>chapters/ch10/inertia.html</code></td>
+<td><code>inertia-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>각운동량 보존</td>
+<td><code>chapters/ch10/conservation.html</code></td>
+<td><code>conservation-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>11장 구름, 돌림힘, 각운동량</td>
+<td>토크</td>
+<td><code>chapters/ch11/torque.html</code></td>
+<td><code>torque-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>13장 중력</td>
+<td>케플러 법칙</td>
+<td><code>chapters/ch13/kepler.html</code></td>
+<td><code>kepler-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>14장 유체</td>
+<td>정지 유체의 압력</td>
+<td><code>chapters/ch14/index.html</code></td>
+<td><code>pressure-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>파스칼 원리</td>
+<td><code>chapters/ch14/pascal.html</code></td>
+<td><code>pascal-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>아르키메데스 원리</td>
+<td><code>chapters/ch14/archimedes.html</code></td>
+<td><code>archimedes-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>베르누이 방정식</td>
+<td><code>chapters/ch14/bernoulli.html</code></td>
+<td><code>bernoulli-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>15장 진동</td>
+<td>단순 조화 운동</td>
+<td><code>chapters/ch15/index.html</code></td>
+<td><code>shm-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>진자</td>
+<td><code>chapters/ch15/pendulum.html</code></td>
+<td><code>pendulum-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>16장 파동 I</td>
+<td>진행하는 횡파</td>
+<td><code>chapters/ch16/index.html</code></td>
+<td><code>traveling-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>파동의 간섭</td>
+<td><code>chapters/ch16/interference.html</code></td>
+<td><code>interference-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>반사와 공명</td>
+<td><code>chapters/ch16/standing.html</code></td>
+<td><code>standing-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>17장 파동 II</td>
+<td>맥놀이</td>
+<td><code>chapters/ch17/beats.html</code></td>
+<td><code>beats-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>도플러 효과</td>
+<td><code>chapters/ch17/doppler.html</code></td>
+<td><code>doppler-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>18장 온도, 열, 열역학 제1법칙</td>
+<td>열의 흡수</td>
+<td><code>chapters/ch18/heat.html</code></td>
+<td><code>heat-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>열역학 제1법칙</td>
+<td><code>chapters/ch18/first-law.html</code></td>
+<td><code>first-law-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>19장 기체 분자 운동론</td>
+<td>압력, 온도, rms 속력</td>
+<td><code>chapters/ch19/rms.html</code></td>
+<td><code>rms-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>분자 속력 분포</td>
+<td><code>chapters/ch19/speeds.html</code></td>
+<td><code>speeds-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>단열 팽창</td>
+<td><code>chapters/ch19/adiabatic.html</code></td>
+<td><code>adiabatic-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>20장 엔트로피와 열역학 제2법칙</td>
+<td>엔트로피 변화와 제2법칙</td>
+<td><code>chapters/ch20/index.html</code></td>
+<td><code>entropy-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>카르노 기관</td>
+<td><code>chapters/ch20/carnot-engine.html</code></td>
+<td><code>carnot-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>21장 쿨롱 법칙</td>
+<td>쿨롱 법칙</td>
+<td><code>chapters/ch21/coulomb.html</code></td>
+<td><code>coulomb-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>알짜 정전기력</td>
+<td><code>chapters/ch21/superposition.html</code></td>
+<td><code>superposition-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>22장 전기장</td>
+<td>점전하의 전기장</td>
+<td><code>chapters/ch22/point-charge.html</code></td>
+<td><code>point-charge-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>쌍극자의 전기장</td>
+<td><code>chapters/ch22/dipole.html</code></td>
+<td><code>dipole-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>전기장 속의 점전하</td>
+<td><code>chapters/ch22/charge-in-field.html</code></td>
+<td><code>charge-in-field-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>전기장 속의 쌍극자</td>
+<td><code>chapters/ch22/dipole-in-field.html</code></td>
+<td><code>dipole-in-field-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>23장 가우스 법칙</td>
+<td>전기 선속</td>
+<td><code>chapters/ch23/flux.html</code></td>
+<td><code>flux-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>가우스 법칙</td>
+<td><code>chapters/ch23/gauss.html</code></td>
+<td><code>gauss-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>구 대칭</td>
+<td><code>chapters/ch23/sphere.html</code></td>
+<td><code>sphere-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>24장 전기 퍼텐셜</td>
+<td>전기 퍼텐셜</td>
+<td><code>chapters/ch24/potential.html</code></td>
+<td><code>potential-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>등퍼텐셜면</td>
+<td><code>chapters/ch24/equipotential.html</code></td>
+<td><code>equipotential-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>점전하의 퍼텐셜</td>
+<td><code>chapters/ch24/point-potential.html</code></td>
+<td><code>point-potential-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>전하 계의 퍼텐셜 에너지</td>
+<td><code>chapters/ch24/potential-energy.html</code></td>
+<td><code>potential-energy-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>25장 전기용량</td>
+<td>전기용량</td>
+<td><code>chapters/ch25/capacitor.html</code></td>
+<td><code>capacitor-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>축전기 연결</td>
+<td><code>chapters/ch25/combination.html</code></td>
+<td><code>combination-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>유전체</td>
+<td><code>chapters/ch25/dielectric.html</code></td>
+<td><code>dielectric-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>26장 전류와 저항</td>
+<td>전류와 유동 속력</td>
+<td><code>chapters/ch26/drift.html</code></td>
+<td><code>drift-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>저항과 비저항</td>
+<td><code>chapters/ch26/resistance.html</code></td>
+<td><code>resistance-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>옴의 법칙</td>
+<td><code>chapters/ch26/ohm.html</code></td>
+<td><code>ohm-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>27장 회로</td>
+<td>단일 고리 회로</td>
+<td><code>chapters/ch27/single-loop.html</code></td>
+<td><code>single-loop-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>저항 연결</td>
+<td><code>chapters/ch27/resistors.html</code></td>
+<td><code>resistors-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>RC 회로</td>
+<td><code>chapters/ch27/rc.html</code></td>
+<td><code>rc-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>28장 자기장</td>
+<td>자기력</td>
+<td><code>chapters/ch28/force.html</code></td>
+<td><code>force-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>자기장 속 원운동</td>
+<td><code>chapters/ch28/circular.html</code></td>
+<td><code>circular-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>도선이 받는 자기력</td>
+<td><code>chapters/ch28/wire.html</code></td>
+<td><code>wire-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>자기 쌍극자 모멘트</td>
+<td><code>chapters/ch28/dipole.html</code></td>
+<td><code>dipole-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>29장 전류가 만드는 자기장</td>
+<td>직선 도선의 자기장</td>
+<td><code>chapters/ch29/straight-wire.html</code></td>
+<td><code>straight-wire-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>평행 전류 사이의 힘</td>
+<td><code>chapters/ch29/parallel-currents.html</code></td>
+<td><code>parallel-currents-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>앙페르 법칙</td>
+<td><code>chapters/ch29/ampere.html</code></td>
+<td><code>ampere-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>솔레노이드</td>
+<td><code>chapters/ch29/solenoid.html</code></td>
+<td><code>solenoid-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>30장 유도와 인덕턴스</td>
+<td>패러데이 법칙</td>
+<td><code>chapters/ch30/faraday.html</code></td>
+<td><code>faraday-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>유도와 에너지 전달</td>
+<td><code>chapters/ch30/energy-transfer.html</code></td>
+<td><code>energy-transfer-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>RL 회로</td>
+<td><code>chapters/ch30/rl-circuit.html</code></td>
+<td><code>rl-circuit-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>31장 전자기 진동과 교류</td>
+<td>LC 진동</td>
+<td><code>chapters/ch31/lc-oscillations.html</code></td>
+<td><code>lc-oscillations-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>강제 진동</td>
+<td><code>chapters/ch31/forced-oscillations.html</code></td>
+<td><code>forced-oscillations-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>직렬 RLC 회로</td>
+<td><code>chapters/ch31/rlc-resonance.html</code></td>
+<td><code>rlc-resonance-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>변압기</td>
+<td><code>chapters/ch31/transformer.html</code></td>
+<td><code>transformer-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>32장 맥스웰 방정식과 물질의 자성</td>
+<td>유도 자기장</td>
+<td><code>chapters/ch32/induced-magnetic-field.html</code></td>
+<td><code>induced-magnetic-field-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>상자성</td>
+<td><code>chapters/ch32/paramagnetism.html</code></td>
+<td><code>paramagnetism-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>강자성</td>
+<td><code>chapters/ch32/ferromagnetism.html</code></td>
+<td><code>ferromagnetism-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>33장 전자기파</td>
+<td>전자기파</td>
+<td><code>chapters/ch33/em-wave.html</code></td>
+<td><code>em-wave-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>편광</td>
+<td><code>chapters/ch33/polarization.html</code></td>
+<td><code>polarization-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>반사와 굴절</td>
+<td><code>chapters/ch33/refraction.html</code></td>
+<td><code>refraction-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>34장 상</td>
+<td>구면 거울</td>
+<td><code>chapters/ch34/mirror.html</code></td>
+<td><code>mirror-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>얇은 렌즈</td>
+<td><code>chapters/ch34/thin-lens.html</code></td>
+<td><code>thin-lens-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>35장 간섭</td>
+<td>파장과 굴절률</td>
+<td><code>chapters/ch35/wavelength.html</code></td>
+<td><code>wavelength-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>영의 간섭 실험</td>
+<td><code>chapters/ch35/double-slit.html</code></td>
+<td><code>double-slit-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>얇은 막의 간섭</td>
+<td><code>chapters/ch35/thin-film.html</code></td>
+<td><code>thin-film-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>36장 회절</td>
+<td>단일 슬릿 회절</td>
+<td><code>chapters/ch36/single-slit.html</code></td>
+<td><code>single-slit-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>레일리 기준</td>
+<td><code>chapters/ch36/rayleigh.html</code></td>
+<td><code>rayleigh-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>이중 슬릿 회절</td>
+<td><code>chapters/ch36/double-slit.html</code></td>
+<td><code>double-slit-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>회절 격자</td>
+<td><code>chapters/ch36/grating.html</code></td>
+<td><code>grating-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>37장 상대성 이론</td>
+<td>시간 팽창</td>
+<td><code>chapters/ch37/time-dilation.html</code></td>
+<td><code>time-dilation-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>길이 수축</td>
+<td><code>chapters/ch37/length-contraction.html</code></td>
+<td><code>length-contraction-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>상대론적 운동 에너지</td>
+<td><code>chapters/ch37/kinetic-energy.html</code></td>
+<td><code>kinetic-energy-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>38장 광자와 물질파</td>
+<td>광전 효과</td>
+<td><code>chapters/ch38/photoelectric.html</code></td>
+<td><code>photoelectric-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>콤프턴 산란</td>
+<td><code>chapters/ch38/compton.html</code></td>
+<td><code>compton-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>물질파</td>
+<td><code>chapters/ch38/matter-wave.html</code></td>
+<td><code>matter-wave-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>터널 효과</td>
+<td><code>chapters/ch38/tunneling.html</code></td>
+<td><code>tunneling-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>39장 물질파 더 알아보기</td>
+<td>무한 퍼텐셜 우물</td>
+<td><code>chapters/ch39/infinite-well.html</code></td>
+<td><code>infinite-well-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>확률 밀도</td>
+<td><code>chapters/ch39/probability-density.html</code></td>
+<td><code>probability-density-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>수소 원자의 에너지 준위</td>
+<td><code>chapters/ch39/hydrogen.html</code></td>
+<td><code>hydrogen-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td>40장 원자의 모든 것</td>
+<td>슈테른–게를라흐 실험</td>
+<td><code>chapters/ch40/stern-gerlach.html</code></td>
+<td><code>stern-gerlach-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>X선 스펙트럼</td>
+<td><code>chapters/ch40/x-rays.html</code></td>
+<td><code>x-rays-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>유도 방출</td>
+<td><code>chapters/ch40/stimulated-emission.html</code></td>
+<td><code>stimulated-emission-sim.html</code></td>
+</tr>
+<tr class="even">
+<td>41장 고체의 전기 전도</td>
+<td>점유 확률</td>
+<td><code>chapters/ch41/occupancy.html</code></td>
+<td><code>occupancy-sim.html</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>점유 상태 밀도</td>
+<td><code>chapters/ch41/occupied-states.html</code></td>
+<td><code>occupied-states-sim.html</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>발광 다이오드</td>
+<td><code>chapters/ch41/led.html</code></td>
+<td><code>led-sim.html</code></td>
+</tr>
+</tbody>
+</table>
+
+<nav class="pager"><a class="prev" href="folders.html"><span>이전</span>폴더 구조</a><span></span></nav>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/pages.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+</article>
+</main>
+
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/manual.js"></script>
+</body>
+</html>

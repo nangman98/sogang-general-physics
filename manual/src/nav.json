@@ -1,0 +1,8 @@
+[
+  { "group": "시작하기", "pages": ["index", "terms", "tour"] },
+  { "group": "준비 (처음 한 번)", "pages": ["install", "get-files", "preview"] },
+  { "group": "고치기", "pages": ["find", "theory", "math", "sim", "sim-code", "figures", "style", "toc", "new-page"] },
+  { "group": "점검과 올리기", "pages": ["check", "publish", "school", "server-install"] },
+  { "group": "AI와 인수인계", "pages": ["ai", "handover", "this-manual"] },
+  { "group": "도움말", "pages": ["trouble", "rules", "commands", "folders", "pages"] }
+]

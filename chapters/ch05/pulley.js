@@ -23,7 +23,9 @@ stage($('scene'), k => {
   const { el, set, w, h } = k;
   const K = Math.max(1, Math.min(1.5, h / 300)), GY = h - 16 * K;
   const sideM = q => (30 + 14 * Math.cbrt(q)) * K, sideH = q => (22 + 10 * Math.cbrt(q)) * K;
-  const TY = sideM(5) + 26 * K + 6, TX0 = 0.23 * w, TX1 = 0.69 * w, R = 18 * K;
+  // 좁은 화면(2026-12-18)은 읽기 칸이 탁자 위 상자를 가리지 않게 탁자를 읽기 칸 아래로 내린다.
+  const roE = document.querySelector('.readout'), roB = 10 + 3 * 1.6 * parseFloat(getComputedStyle(roE).fontSize) + 14;   // 읽기 칸 세 줄의 아래 끝(장면을 그릴 때는 아직 비어 있다)
+  const TY = w < 500 ? Math.max(sideM(5) + 26 * K + 6, roB + sideM(5) + 14 * K) : sideM(5) + 26 * K + 6, TX0 = 0.23 * w, TX1 = 0.69 * w, R = 18 * K;
   const PCX = TX1 + R + 8 * K, PCY = TY - 0.5 * sideM(0.5) + R;
   paints(el);
   el('rect', { x: 0, y: 0, width: w, height: GY, fill: 'url(#sky)' });
@@ -34,7 +36,7 @@ stage($('scene'), k => {
   for (const x of legs) el('rect', { x, y: TY + top, width: legW, height: GY - TY - top, fill: 'url(#wood2)', stroke: '#6e4520', 'stroke-width': 1.2 });
   el('rect', { x: legs[0] + legW, y: GY - 46 * K, width: legs[1] - legs[0] - legW, height: 8 * K, fill: 'url(#wood2)', stroke: '#6e4520', 'stroke-width': 1 });
   el('rect', { x: TX0, y: TY, width: TX1 - TX0, height: top, rx: 2, fill: 'url(#wood)', stroke: '#6e4520', 'stroke-width': 1.5 });
-  el('text', { x: TX0 + 40 * K, y: TY + top + 18 * Math.sqrt(K), 'font-size': 12 * Math.sqrt(K), fill: '#6b5d47' }).textContent = '마찰 없는 탁자';
+  el('text', { x: TX0 + (w < 500 ? 6 : 40) * K, y: TY + top + 18 * Math.sqrt(K), 'font-size': 12 * Math.sqrt(K), fill: '#6b5d47' }).textContent = '마찰 없는 탁자';
   // 도르래 집게. 탁자 끝을 위아래로 무는 쇠 집게와 굴대까지 뻗은 팔.
   el('path', { d: `M${TX1 - 16 * K},${TY - 5 * K} H${TX1 + 6 * K} V${TY + top + 16 * K} H${TX1 - 16 * K} V${TY + top + 9 * K} H${TX1} V${TY - K} H${TX1 - 16 * K} Z`,
     fill: 'url(#steelv)', stroke: '#4c565f', 'stroke-width': 1.2 });

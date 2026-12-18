@@ -36,8 +36,10 @@ stage($('scene'), k => {
   let d = '';
   for (let x = 0; x < w; x += 6) d += `M${x},${GY + 1} l3,${(-4 * K).toFixed(1)} l3,${(4 * K).toFixed(1)}Z`;
   el('path', { d, fill: '#6aa03c' });
-  // YT 위로는 읽기 칸(글자 20 px, 세 줄)이 있다. 좁은 화면에서는 칸이 장면을 가리는 것을 받아들인다.
-  S = { k, el, set: k.set, K, w, h, GY, BALL, Y0, X0, s: 10, YT: w < 500 ? 24 : 134, XR: w - 30 * K, LB: 16 * K,
+  // YT 위로는 읽기 칸(글자 20 px, 세 줄)이 있다. 좁은 화면(2026-12-18)은 읽기 칸이 장면 폭을 거의 다 덮으므로 궤적을 읽기 칸 아래에 둔다.
+  const roE = document.querySelector('.readout'), roR = roE.getBoundingClientRect(), svR = $('scene').getBoundingClientRect();
+  const roB = Math.max(roR.bottom - svR.top, 10 + 3 * 1.6 * parseFloat(getComputedStyle(roE).fontSize) + 12);
+  S = { k, el, set: k.set, K, w, h, GY, BALL, Y0, X0, s: 10, YT: w < 500 ? roB + 14 : 134, XR: w - 30 * K, LB: 16 * K,
     KV: Math.max(1.6, (h - Y0 - 6) / V_MAX),   // 속도 화살표 px/(m/s)
     axis: el('g'), past: el('g'), dim: el('g'),
     preview: el('path', { fill: 'none', stroke: COLOR.c, 'stroke-width': 2.2, 'stroke-dasharray': '7 6', opacity: 0.8 }),

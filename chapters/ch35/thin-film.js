@@ -98,17 +98,22 @@ function sideStatic() {
   for (const e of [S.cmp, S.ar.r1.g, S.ar.r2.g]) e.style.display = white() ? 'none' : '';
   // 이름. 막이 얇으면 n2를 n1 옆으로, a와 c가 붙으면 b, c를 숨긴다
   const set = (e, x, y) => S.k.set(e, { x, y });
-  lab.n2.lastChild.textContent = ` = ${n2().toFixed(2)}`;
+  // 좁은 화면(2026-12-18)은 이름이 a 표시, L 표시와 겹치지 않게 값을 빼고 기호만 둔다(n2 값은 slider 옆, 공기 n은 머리 식 옆에 있다).
+  const nar = S.w < 700;
+  lab.n2.lastChild.textContent = nar ? '' : ` = ${n2().toFixed(2)}`;
+  lab.n1.lastChild.textContent = lab.n3.lastChild.textContent = nar ? '' : ' = 1.00';
   set(lab.n1, 12, yT - 10 * K); set(lab.n3, 12, G.yB + 24 * K);
-  if (G.Lp >= 26 * K) set(lab.n2, 12, yT + G.Lp / 2 + 6 * K); else set(lab.n2, 12 + 92 * K, yT - 10 * K);
+  if (G.Lp >= 26 * K) set(lab.n2, 12, yT + G.Lp / 2 + 6 * K); else set(lab.n2, 12 + (nar ? 30 : 92) * K, yT - 10 * K);
   set(lab.i, G.x0 - 20 * K, S.top + 6 * K);
-  set(lab.r1, tip[0] - 22 * K, S.top + 6 * K); set(lab.r2, tip2[0] + 22 * K, S.top + 6 * K);
-  set(lab.a, G.xa - 16 * K, yT - 8 * K); set(lab.c, G.xc + 4 * K, yT - 12 * K); set(lab.b, G.xb, G.yB + 20 * K);
+  set(lab.r1, tip[0] - 22 * K, S.top + 6 * K); set(lab.r2, Math.min(tip2[0] + 22 * K, xw - 22 * K), S.top + 6 * K);
+  // 좁으면 a 이름은 n 이름과 겹치지 않게 면 아래 왼쪽에 둔다
+  if (nar) set(lab.a, G.xa - 8 * K, yT + 18 * K); else set(lab.a, G.xa - 16 * K, yT - 8 * K);
+  set(lab.c, G.xc + 4 * K, yT - 12 * K); set(lab.b, G.xb, G.yB + 20 * K);
   lab.c.style.display = lab.b.style.display = G.xc - G.xa > 22 * K ? '' : 'none';
   const xL = xw - 26 * K;
   brk.setAttribute('d', `M${xL - 5},${yT}h10M${xL},${yT}V${G.yB}M${xL - 5},${G.yB}h10`);
   set(lab.L, xL - 10 * K, Math.max(yT + G.Lp / 2 + 6 * K, yT + 6 * K));
-  lab.L.innerHTML = `L<tspan font-style="normal"> = ${sig(L())} nm</tspan>`;
+  lab.L.innerHTML = nar ? 'L' : `L<tspan font-style="normal"> = ${sig(L())} nm</tspan>`;
   if (G.Lp < 26 * K) S.k.set(lab.L, { y: G.yB + 24 * K });
 }
 

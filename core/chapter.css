@@ -116,6 +116,14 @@ ul.pts li { margin: 3px 0; }
   .page.screen svg.graphs { height: 460px; }
   .bar .out { margin-left: 0; flex-wrap: wrap; }
 }
+/* 좁은 화면(2026-12-18). 상수는 빨간 식 아래 줄로 보내 식이 작아지지 않게 하고, 읽기 칸은 장면 폭을 넘으면 줄을 바꾼다(식 하나는 끊지 않는다). */
+@media (max-width: 480px) {
+  .sim-head .eq { flex-wrap: wrap; row-gap: 0; }
+  .sim-head .eq-no { flex-basis: 100%; text-align: right; white-space: normal; }
+  .readout { max-width: calc(100% - 24px); }
+  .readout .read { white-space: normal; word-break: keep-all; }
+  .readout .katex { white-space: nowrap; }
+}
 /* 페이지 안 시뮬레이션 */
 .sim { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 24px 0; }
 .sim svg { display: block; width: 100%; height: auto; max-height: 60vh; }

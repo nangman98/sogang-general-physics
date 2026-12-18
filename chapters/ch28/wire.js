@@ -36,10 +36,12 @@ stage($('scene'), k => {
     <linearGradient id="tube28w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b7bfc6"/><stop offset="0.5" stop-color="#f1f3f5"/><stop offset="1" stop-color="#99a2aa"/></linearGradient>`;
   el('rect', { x: 0, y: 0, width: w, height: h, fill: 'url(#wall28w)' });
   // 기준 크기. 가로 도선 10 cm가 W10 px, 용수철 1 cm가 U px
-  const cx = Math.max(rb.x + rb.width + 0.2 * w, 0.52 * w), W10 = Math.min(0.42 * w, 300 * q), U = 0.022 * h;
-  const top = 14 * q, yHang = top + 0.36 * h, yBot = h - 0.17 * h;
+  // 좁은 화면(2026-12-18)은 장치를 가운데에 두고 읽기 칸 아래부터 그린다(예전에는 읽기 칸 오른쪽에 두어 장치 오른쪽이 잘렸다).
+  const nar = w < 500, off = nar ? rb.y + rb.height + 6 : 0, Hh = h - off;
+  const cx = nar ? 0.5 * w : Math.max(rb.x + rb.width + 0.2 * w, 0.52 * w), W10 = Math.min(0.42 * w, 300 * q), U = 0.022 * Hh;
+  const top = off + 14 * q, yHang = top + 0.36 * Hh, yBot = h - 0.17 * Hh;
   // 천장 받침과 저울 몸통(투명한 관 속 용수철과 바늘), 눈금
-  el('rect', { x: cx - 70 * q, y: 0, width: 140 * q, height: top, fill: '#6c737a' });
+  el('rect', { x: cx - 70 * q, y: off, width: 140 * q, height: 14 * q, fill: '#6c737a' });
   const tw = 34 * q, ty0 = top + 4, ty1 = yHang - 6 * q;
   el('rect', { x: cx - tw / 2, y: ty0, width: tw, height: ty1 - ty0, rx: 6, fill: 'url(#tube28w)', stroke: '#5f666d', 'stroke-width': 1.2 });
   const sc = el('g');
@@ -58,7 +60,7 @@ stage($('scene'), k => {
   S.spring = el('polyline', { fill: 'none', stroke: '#5a6068', 'stroke-width': 2.2 * q, 'stroke-linejoin': 'round' });
   S.needle = el('path', { fill: '#D55E00', stroke: '#000000', 'stroke-width': 0.8 });
   // 자석(극면과 몸통). 극면 너비 12 cm, 가로 도선 둘레
-  const pw = W10 * 1.2, ph = 0.2 * h;
+  const pw = W10 * 1.2, ph = 0.2 * Hh;
   el('rect', { x: cx - pw / 2 - 24 * q, y: yBot - ph / 2 - 10 * q, width: pw + 48 * q, height: ph + 20 * q, rx: 10, fill: 'url(#body28w)', stroke: '#5a1d16', 'stroke-width': 1.2 });
   el('rect', { x: cx - pw / 2, y: yBot - ph / 2, width: pw, height: ph, rx: 4, fill: 'url(#pole28w)', stroke: '#4b5258', 'stroke-width': 1 });
   S.marks = el('g'); S.pw = pw; S.ph = ph;
@@ -70,7 +72,7 @@ stage($('scene'), k => {
   S.lF.innerHTML = 'F<tspan font-size="0.7em" dy="0.3em">B</tspan>';
   S.lL = halo(el('text', { 'font-size': 16 * q, 'font-style': 'italic', 'font-family': 'Times New Roman, serif', fill: INK, 'text-anchor': 'middle' }), 3);
   // 위에서 본 모습(오른쪽 위): 가로 도선과 B 방향
-  const r0 = Math.min(56 * q, 0.12 * w), ix = w - r0 - 14 * q, iy = r0 + 34 * q;
+  const r0 = Math.min(56 * q, 0.12 * w), ix = w - r0 - 14 * q, iy = (nar ? off : 0) + r0 + 34 * q;
   el('circle', { cx: ix, cy: iy, r: r0 + 8 * q, fill: '#ffffff', stroke: '#c5c5c5' });
   el('text', { x: ix, y: iy - r0 - 14 * q, 'text-anchor': 'middle', 'font-size': 12 * q, fill: '#444444' }).textContent = '위에서 본 모습';
   el('line', { x1: ix - r0 * 0.8, x2: ix + r0 * 0.8, y1: iy, y2: iy, stroke: '#b26a2a', 'stroke-width': 4 * q, 'stroke-linecap': 'round' });

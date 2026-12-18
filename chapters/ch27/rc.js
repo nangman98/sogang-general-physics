@@ -16,15 +16,17 @@
 import { rcAdvance, rcCurrent, tau, sigTex, sigTxt } from './circuit.js';
 import { COLOR, tex as tex0 } from '../../core/simkit.js';
 const tex = s => tex0(s).replace(/<mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">Z<\/mi><mi mathvariant="normal">M<\/mi><mi mathvariant="normal">U<\/mi>/g, '<mi mathvariant="normal">μ</mi>').replaceAll('ZZMU', 'μ');   // 단위 앞붙이 μ를 세워 쓴다(KaTeX \\mu는 기울어짐)
-import { stage, clock, bigArrow, nice, stepOf, minus } from '../../core/simshell.js';
+import { stage, clock, bigArrow, nice, stepOf, minus, condLine } from '../../core/simshell.js';
 import { paints, scaleOf, sym, txt, wire, joint, battery, resistor, carriers, halo, INK } from './scenery.js';
 import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, italic, recPlot, legend, GREEN, BLACK } from './lab.js';
 
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), R = () => 10 ** Number($('R').value), C = () => 10 ** Number($('C').value);
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const sw = () => $('sw').value, SCREEN = 10, CUR = COLOR.vel, QC = COLOR.b, IC = COLOR.vel;
 const START = { E: 12, R: 4, C: -4 }, TARGET = 100 * (1 - Math.exp(-1)), TOL = 1.5;   // %, 맞춤 허용 %p
+let lastSw = null;   // 마지막으로 스위치를 옮긴 순간의 { t, q }
 let S = null, G = null, t = 0, q = 0, hist = [{ t: 0, q: 0, i: 0 }], tEnd = 5, cur = 0.5, recs = [], swAt = Infinity;   // cur: 커서 시각(tEnd에 대한 비율), recs: 기록, swAt: 스위치를 처음 옮긴 시각
 
 // 단위 앞붙이. 값 x(기본 단위)를 1 이상 1000 미만이 되게 나눈 [배수, 앞붙이 TeX, 앞붙이 글자].
@@ -36,7 +38,7 @@ const siTex = (x, u) => {   // u는 단위 TeX. 시간은 1 s 이상이면 앞�
   return `${sigTex(x / f)}\\ ${p}${u}`;
 };
 
-function restart() { t = 0; q = 0; swAt = Infinity; $('sw').value = 'a'; tEnd = nice(4 * tau(R(), C()), 1e-12); hist = [{ t: 0, q: 0, i: rcCurrent(0, 'a', E(), R(), C()) }]; buildGraphs(); draw(); }
+function restart() { t = 0; q = 0; swAt = Infinity; lastSw = null; $('sw').value = 'a'; tEnd = nice(4 * tau(R(), C()), 1e-12); hist = [{ t: 0, q: 0, i: rcCurrent(0, 'a', E(), R(), C()) }]; buildGraphs(); draw(); }
 
 stage($('scene'), k => {
   const { el, w, h } = k, K = scaleOf(w, h), sq = Math.sqrt(K);
@@ -166,6 +168,9 @@ function aimed() {
   return '';
 }
 function fill() {
+  // 스위치를 옮긴 뒤에는 그 순간을 새 t = 0, 그때 전하를 q_0으로 둔 식(27.4.10 방전, 충전은 처음 전하가 q_0인 해)
+  cond(!lastSw ? '' : sw() === 'b' ? `b로 바꾼 순간부터 ${tex('q = q_0e^{-t/RC}')} (27.4.10)`
+    : Math.abs(lastSw.q) > 1e-15 ? `a로 바꾼 순간부터 ${tex('q = C\\mathscr{E} + (q_0 - C\\mathscr{E})e^{-t/RC}')}` : '');
   $('qval').innerHTML = `전하 ${tex(`\\textcolor{#840025}{q = ${siTex(q, '\\mathrm{C}')}}`)}`;
   const tc = cur * tEnd, qc = qAt(tc);
   $('ival').innerHTML = `커서 ${tex(`t = ${siTex(tc, '\\mathrm{s}')}`)}`;
@@ -243,7 +248,7 @@ const ck = clock({
   ended: () => t >= tEnd,
 });
 // 스위치를 바꾸면 그 순간의 전하에서 이어 간다. 기록에 같은 시각의 점을 더해 i 그래프가 세로로 뛴다.
-$('sw').addEventListener('change', () => { if (swAt === Infinity) swAt = t; hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
+$('sw').addEventListener('change', () => { if (swAt === Infinity) swAt = t; lastSw = { t, q }; hist.push({ t, q, i: rcCurrent(q, sw(), E(), R(), C()) }); draw(); });
 for (const id of ['E', 'R', 'C']) $(id).addEventListener('input', () => { restart(); if (!ck.running) ck.start(); });
 $('ref').addEventListener('change', draw);
 // 연속 기록. 켜 두면 0.3 s마다 지금 RC와 커서 시각(학생이 잰 τ)을 찍는다. 같은 RC의 점은 앞의 값을 바꾸고, 값도 같으면 건너뛴다.

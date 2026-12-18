@@ -9,7 +9,7 @@
 // (2026-12-09) 기준선은 체크로 켠다(처음에 꺼 둠). 머리 빨간 식은 이론 쪽과 같은 (27.2.7)로 늘 둔다(사용자 지시). 직렬이면 "가장 작은 R_j" 점선은 뺀다.
 import { network } from './circuit.js';
 import { tex } from '../../core/simkit.js';
-import { stage, clock } from '../../core/simshell.js';
+import { stage, clock, condLine } from '../../core/simshell.js';
 import { paints, scaleOf, wire, joint, battery, resistor, carriers, INK } from './scenery.js';
 import { autoRecord } from '../../core/autorec.js';
 import { num, numTxt, upTo, halo, italic, lcd, recPlot, legend, readoutBox, GREEN, BLACK } from './lab.js';
@@ -19,6 +19,7 @@ const $ = id => document.getElementById(id);
 let nn = 1;
 const n = () => nn, mode = () => $('mode').value;
 const Rall = () => IDS.map(id => Number($(id).value)), Rs = () => Rall().slice(0, n());
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const net = () => network(EMF, Rs(), mode());
 let S = null, G = null, ph = [], recs = [];
 
@@ -113,6 +114,7 @@ function build() {
 
 function fill() {
   const nt = net(), req = `R_\\text{eq} = \\mathscr{E}/i = ${num(nt.Req)}\\ \\Omega`;
+  cond(mode() === 'series' ? `직렬 ${tex('R_\\text{eq} = \\sum_{j=1}^{n} R_j')} (27.1.7)` : '');
   $('ival').innerHTML = `전류계 ${tex(`i = ${num(nt.i)}\\ \\mathrm{A}`)}`;
   $('Reqval').innerHTML = `등가 저항 ${tex(`\\textcolor{#840025}{${req}}`)}`;   // 머리 빨간 식이 연결에 따라 바뀐다
   IDS.forEach((id, j) => {

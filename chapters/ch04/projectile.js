@@ -12,11 +12,12 @@
 // 속도 화살표 축척은 30 m/s로 땅에 닿을 때의 화살표가 장면 아래 끝 안에 들도록 정한다.
 import { projectile, flightTime, range, maxHeight, trajectoryY, G as g } from './motion.js';
 import { COLOR, tex, fmt, svgKit } from '../../core/simkit.js';
-import { stage, clock, timeGraphs, bigArrow, span, minus, qty } from '../../core/simshell.js';
+import { stage, clock, timeGraphs, bigArrow, span, minus, qty, condLine } from '../../core/simshell.js';
 import { snapDown, tickStep, sym, grip } from './view.js';
 
 const V_MAX = 30, STROBE = 0.25, KEEP = 5, XC = COLOR.b, YC = COLOR.water;   // x는 주황, y는 초록
 const $ = id => document.getElementById(id);
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const v0 = () => Number($('v0').value), th0 = () => Number($('th').value), T = () => flightTime(v0(), th0());
 let t = 0, past = [], S = null, G = null, GK = null;
 
@@ -207,6 +208,7 @@ function draw() {
   $('thval').innerHTML = tex(`${A}^\\circ`);
   $('vxval').innerHTML = tex(`v_x = ${fmt(p.vx, 2)}\\ \\mathrm{m/s}`);
   $('vyval').innerHTML = tex(`v_y = ${fmt(p.vy, 2)}\\ \\mathrm{m/s}`);
+  cond(A >= 90 && V > 0 ? `곧장 위로 ${tex('x = 0,\\ y = v_0t - \\tfrac12 gt^2')}` : '');
   $('Rval').innerHTML = tex(`\\textcolor{#840025}{R = ${fmt(range(V, A), 1)}\\ \\mathrm{m}}`);
 }
 

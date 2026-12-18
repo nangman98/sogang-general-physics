@@ -8,7 +8,7 @@
 // 기준선(가로축 값 = q/V, 체크로 켬, 처음에 꺼 둠) 위에 온다. ↺는 기록을 지우고 처음 값으로 돌린다.
 import { network, sig, sigText, parallel, series } from './capacitance.js';
 import { tex } from '../../core/simkit.js';
-import { stage } from '../../core/simshell.js';
+import { stage, condLine } from '../../core/simshell.js';
 import { paints, sym, draggable, cell, chargeDot, digiMeter, texMu, INK } from './scenery.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 import { autoRecord } from '../../core/autorec.js';
@@ -19,6 +19,7 @@ const Cs = () => ['C1', 'C2', 'C3'].map(id => Number($(id).value)), V = () => Nu
 const Q_DOT = 8;   // μC, 알갱이 하나
 let S = null, G = null, recs = [];
 const clips = { v: { at: null, drag: null }, q: { at: null, drag: null } };
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const state = () => network(Cs().map(c => c * 1e-6), V(), mode());
 const qBat = () => { const st = state(); return mode() === 'parallel' ? st.q.reduce((a, b) => a + b, 0) : st.q[0]; };   // 전지가 내보낸 전하
 const Ceq = () => (V() > 0 ? qBat() / V() : null);
@@ -167,6 +168,7 @@ function fit(t, room) { const w = t.getBBox().width; if (w > room) t.setAttribut
 function texts() {
   const c = Ceq();
   $('Cval').innerHTML = c === null ? tex('C_\\text{eq} = q/V = \\text{—}') : texMu(`\\textcolor{#840025}{C_\\text{eq} = q/V = ${sig(c * 1e6)}\\ \\mathrm{ZZMU F}}`);
+  cond(mode() === 'series' ? `직렬 ${tex('\\dfrac{1}{C_\\text{eq}} = \\sum_{j=1}^{n}\\dfrac{1}{C_j}')} (25.3.2)` : '');
   for (const j of [1, 2, 3]) $(`C${j}val`).innerHTML = texMu(`${sig(Cs()[j - 1])}\\ \\mathrm{ZZMU F}`);
   $('Vval').innerHTML = tex(`${sig(V())}\\ \\mathrm{V}`);
 }

@@ -9,8 +9,9 @@
 // 물체·글자는 장면 높이에 맞춰 함께 키운다(배율 K). 값은 모두 닫힌 식으로 계산한다(sound.js).
 import { wave, beat, beatFrequency, heardFrequency } from './sound.js';
 import { COLOR, tex, fmt } from '../../core/simkit.js';
-import { stage, clock, timeGraphs } from '../../core/simshell.js';
+import { stage, clock, timeGraphs, condLine } from '../../core/simshell.js';
 
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const T_END = 0.25, TICK = 0.05, F_MIN = 200, F_MAX = 240, AMP = 2;   // 그래프 세로축은 ±2 s_m
 const $ = id => document.getElementById(id);
 const freq = i => Number($(i ? 'f2' : 'f1').value);
@@ -175,6 +176,7 @@ function draw() {
   $('f1val').innerHTML = tex(`${a}\\ \\mathrm{Hz}`);
   $('f2val').innerHTML = tex(`${b}\\ \\mathrm{Hz}`);
   $('fbval').innerHTML = tex(`\\textcolor{#840025}{f_{beat} = ${beatFrequency(a, b)}\\ \\mathrm{Hz}}`);
+  cond(b > a ? `${tex('f_2 > f_1')}이면 ${tex('f_{beat} = f_2 - f_1')}` : '');
   $('fval').innerHTML = tex(`\\tfrac12(f_1 + f_2) = ${fmt(heardFrequency(a, b), (a + b) % 2 ? 1 : 0)}\\ \\mathrm{Hz}`);
 }
 

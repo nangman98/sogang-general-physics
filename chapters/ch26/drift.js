@@ -8,12 +8,13 @@
 // 설정을 바꾸면 계수기와 초시계를 0으로 돌린다. ↺는 기록도 지운다. 충돌은 그리지 않는다(26-3 옴의 법칙 쪽에서 다룬다).
 import { N_CU, DOT_Q, currentDensity, current, carrierBox, stepCarriers, sig, sigText } from './current.js';
 import { COLOR, tex } from '../../core/simkit.js';
-import { stage, clock, bigArrow } from '../../core/simshell.js';
+import { stage, clock, bigArrow, condLine } from '../../core/simshell.js';
 import { paints, sym, chargeDot, EFLD, INK } from './scenery.js';
 import { autoRecord } from '../../core/autorec.js';
 import { recPanel, legendRow, upTo, it, subs, BLUE } from './recplot.js';
 
 const LSEG = 6e-3, U_RAND = 1.5e-4, TAU_RAND = 1.5, TS = 20;   // m, m/s, s(실제), 실제 s / 화면 s
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const START = { vd: 4, A: 4, carrier: '1' };
 const $ = id => document.getElementById(id);
 const vd = () => Number($('vd').value) * 1e-5, Amm = () => Number($('A').value), A = () => Amm() * 1e-6, sgn = () => Number($('carrier').value);
@@ -112,6 +113,7 @@ function draw() {
 
 function texts() {
   const i = iMeas();
+  cond(sgn() < 0 ? `전자는 ${tex('-e')}라 ${tex('\\vec J = -(ne)\\vec v_d')}` : '');
   $('tread').innerHTML = tex(`\\Delta t = ${sig(t)}\\ \\mathrm{s}`);
   $('iread').innerHTML = tex(i === null ? 'i = \\Delta q/\\Delta t = \\text{—}' : `i = \\Delta q/\\Delta t = ${sig(i)}\\ \\mathrm{A}`);
   $('Nread').innerHTML = tex(i === null ? '\\textcolor{#840025}{J = i/A = \\text{—}}' : `\\textcolor{#840025}{J = i/A = ${sig(i / A())}\\ \\mathrm{A/m^2}}`);

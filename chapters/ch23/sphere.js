@@ -16,7 +16,12 @@ const RMAX = 8;
 const r = () => Number($('r').value), q = () => Number($('q').value), R = () => Number($('R').value), shell = () => $('kind').value === 'shell';
 const BALL = grains(1500), SHELL = grains(400, true);
 const pts = () => (shell() ? SHELL : BALL);
-let S = null, G = null, rec = [];
+let S = null, G = null, rec = [], condShown = false;
+// 지금 r이 빨간 식(꽉 찬 구 안, 23.6.6)과 다른 영역이면 그 영역의 식을 읽기 칸 맨 아래 회색 한 줄로 적는다(사용자 결정 2026-12-18). r = R은 적지 않는다.
+const sphereCond = (rr, RR) => {
+  const s = rr > RR + 1e-9 ? `구 밖 ${tex('E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q}{r^2}')} (23.6.1)` : shell() && rr < RR - 1e-9 ? `껍질 안 ${tex('E = 0')} (23.6.2)` : '';
+  return s ? `<div class="read cond">${s}</div>` : '';
+};
 
 const Ef = (rr) => sphereField(q() * 1e-9, R() / 100, rr / 100, shell());   // 교재 식(기준선), N/C, rr in cm
 // 알갱이로 센 값. n: 가우스 구 안 알갱이 수, enc: q_enc (C), E: 가우스 법칙으로 얻은 전기장 (N/C)
@@ -100,7 +105,9 @@ function draw() {
     S.set(le, { x: ox + far * c - 10 * K, y: oy - far * sn + 18 * K });
   }
   graph();
-  $('ro').innerHTML = `<div class="read">안의 알갱이 ${m.n}/${m.N}개</div><div class="read">${tex(`q_{\\mathrm{enc}} = ${num(m.enc * 1e9)}\\ \\mathrm{nC}`)}</div><div class="read">${tex(`\\textcolor{#840025}{E = ${num(E)}\\ \\mathrm{N/C}}`)}</div>`;
+  $('ro').innerHTML = `<div class="read">안의 알갱이 ${m.n}/${m.N}개</div><div class="read">${tex(`q_{\\mathrm{enc}} = ${num(m.enc * 1e9)}\\ \\mathrm{nC}`)}</div><div class="read">${tex(`\\textcolor{#840025}{E = ${num(E)}\\ \\mathrm{N/C}}`)}</div>${sphereCond(rr, RR)}`;
+  const hasCond = !!$('ro').querySelector('.cond');
+  if (hasCond !== condShown) { condShown = hasCond; requestAnimationFrame(() => $('scene').restage?.()); }   // 읽기 칸 높이가 바뀌면 장면을 다시 놓는다
   $('rval').innerHTML = tex(`${rr.toFixed(1)}\\ \\mathrm{cm}`);
   $('Rval').innerHTML = tex(`${RR.toFixed(1)}\\ \\mathrm{cm}`);
   $('qval').innerHTML = tex(`${qq > 0 ? '+' : ''}${String(qq).replace('-', '−')}\\ \\mathrm{nC}`);

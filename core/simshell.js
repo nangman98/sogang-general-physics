@@ -42,7 +42,17 @@ export function stage(svg, build) {
     build({ ...svgKit(svg, layer), w, h });
   };
   new ResizeObserver(go).observe(svg);
+  svg.restage = () => { w = h = 0; go(); };   // 읽기 칸 크기가 바뀌어 배치를 다시 할 때
   go();
+}
+
+// 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸 맨 아래 #cond에 그 조건의 식을 회색으로 한 줄 적는다(사용자 결정 2026-12-18). 빈 글이면 숨긴다.
+// 줄이 생기거나 없어지면 읽기 칸 높이가 바뀌므로 읽기 칸에 맞춰 놓는 장면을 다시 놓는다.
+export function condLine(html) {
+  const e = document.getElementById('cond'), was = e.style.display !== 'none';
+  if (e.innerHTML !== html) e.innerHTML = html;
+  e.style.display = html ? '' : 'none';
+  if (was !== !!html) requestAnimationFrame(() => document.getElementById('scene').restage?.());   // 그리는 중에 다시 놓지 않게 다음 틀에서
 }
 
 // 재생 막대. #play(▶/❚❚), #reset(↺), #speed(배속)를 다룬다. 스페이스 키도 재생/멈춤이다.

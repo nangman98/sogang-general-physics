@@ -12,7 +12,7 @@
 import { rlStep, vL, tauL, energyB } from './induction.js';
 import { sig } from './fieldlines.js';
 import { tex, fmt } from '../../core/simkit.js';
-import { stage, clock, timeGraphs, span, qty } from '../../core/simshell.js';
+import { stage, clock, timeGraphs, span, qty, condLine } from '../../core/simshell.js';
 import { paints, sym, note, chevron, INK } from './scenery.js';
 import { recPanel, legend } from './recplot.js';
 import { autoRecord } from '../../core/autorec.js';
@@ -21,6 +21,7 @@ const T_END = 10, VMAX = 12, BLUE = '#0072B2';
 const $ = id => document.getElementById(id);
 const E = () => Number($('E').value), Rr = () => Number($('R').value), Ll = () => Number($('L').value), SW = () => $('sw').value;
 let t = 0, i = 0, hist = [], ev = [], chg = [], flow = 0, S = null, G = null, GK = null, recs = [], cur = 1;   // chg: ℰ, R, L을 바꾼 시각
+const cond = condLine;   // 조건이 이론 쪽 빨간 식과 다를 때 읽기 칸에 그 조건의 식(core/simshell.js)
 const START = { sw: 'a', E: '10', R: '5', L: '5' }, FTOL = 0.015;
 const RG = { i: [0, 1], v: [-1, 1] };
 
@@ -117,6 +118,9 @@ function draw() {
   $('Eval').innerHTML = tex(`${sig(E())}\\ \\mathrm{V}`);
   $('Rval').innerHTML = tex(`${sig(Rr())}\\ \\Omega`);
   $('Lval').innerHTML = tex(`${sig(Ll())}\\ \\mathrm{H}`);
+  const last = ev[ev.length - 1];   // 마지막으로 스위치를 옮긴 순간. 그 순간을 새 t = 0, 그때 전류를 i_0으로 둔다
+  cond(!last || ev.length < 2 ? '' : SW() === 'b' ? `b로 바꾼 순간부터 ${tex('i = i_0e^{-t/\\tau_L}')} (30.6.10)`
+    : Math.abs(last.i) > 1e-9 ? `a로 바꾼 순간부터 ${tex('i = \\frac{\\mathcal{E}}{R} + \\left(i_0 - \\frac{\\mathcal{E}}{R}\\right)e^{-t/\\tau_L}')}` : '');
   $('ival').innerHTML = tex(`\\textcolor{#840025}{i = ${sig(i)}\\ \\mathrm{A}}`);
   $('vLval').innerHTML = tex(`V_L = ${sig(VL)}\\ \\mathrm{V}`);
   $('tauval').innerHTML = tex(`L/R = ${sig(tauL(Ll(), Rr()))}\\ \\mathrm{s}`);

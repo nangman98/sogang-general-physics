@@ -79,6 +79,11 @@ test('barrier wave function for the |psi|^2 picture (Fig. 38.9.3)', async () => 
   }
   // thick barrier: exact T approaches 16 (E/Ub)(1 - E/Ub) e^{-2bL}; for 6.8, 5.1 eV, L = 750 pm: 16 x 0.75 x 0.25 x 4.5e-5 = 1.35e-4
   rel(barrier(6.8, 5.1, 7.5e-10).t2, 16 * 0.75 * 0.25 * transmission(6.8, 5.1, 7.5e-10), 2e-3);
+  // the sim decides pass or bounce with t2 (2026-12-18). Closed form T = [1 + Ub^2 sinh^2(bL) / (4E(Ub - E))]^-1
+  // 5.1 eV, L = 0.2 nm: bL = 1.33430, sinh = 1.76701, T = 1/(1 + 46.24 x 3.12232/34.68) = 0.19368
+  near(barrier(6.8, 5.1, 2e-10).t2, 0.19368, 1e-4);
+  // 6.7 eV: b = 1.6181e9 m^-1, bL = 0.32362, sinh = 0.32929, T = 1/(1 + 46.24 x 0.108434/2.68) = 0.34832
+  near(barrier(6.8, 6.7, 2e-10).t2, 0.34832, 1e-4);
 });
 
 test('Compton wavelength found from energy and momentum conservation only (38.3.2-38.3.5)', () => {

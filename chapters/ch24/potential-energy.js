@@ -5,7 +5,7 @@
 // 칸으로 되돌리면 그 전하를 무한히 먼 곳으로 데려가는 일을 더한다. 위 그래프 칸은 전하마다 손이 한 일 W_1, W_2, W_3과
 // 놓인 전하 짝으로 계산한 U = ΣU_ij (24.7.4), 운동 에너지 K 막대이고 점선이 W_app 합이다. 첫 전하는 일이 0이고 둘째부터 일이 생긴다.
 // "기록"은 연속 기록이다. 켜 두면 0.4 s마다 (U, W_app)을 아래 칸에 찍고 직전 점과 같으면 건너뛴다. 놓는 순서를 바꿔 다시 놓아도 점은 W_app = U 직선 위에 온다(직선은 체크로 켬, 처음에는 꺼 둠).
-// ▶(놓기)를 누르면 손을 놓은 것이다. 전하(각 1.00 g)는 쿨롱 힘만 받아 움직이고 U가 줄어든 만큼 K가 생긴다(U + K = W_app).
+// ▶(놓기)를 누르면 손을 놓은 것이다. 놓인 전하가 둘이 되기 전에는 ▶을 막고 안내 글을 보인다. 전하(각 1.00 g)는 쿨롱 힘만 받아 움직이고 U가 줄어든 만큼 K가 생긴다(U + K = W_app).
 // 전하가 평면 밖으로 나가거나 서로 닿으면 멈춘다. 전하 크기는 칸에 있을 때만 바꿀 수 있다. ↺는 모두 칸으로 돌리고 기록을 지운다.
 import { tex } from '../../core/simkit.js';
 import { stage, clock, bigArrow, stepOf } from '../../core/simshell.js';
@@ -39,6 +39,9 @@ function buildScene(k) {
   const tl = el('text', { x: tx + trayW / 2, y: 34 * K, 'text-anchor': 'middle', 'font-size': 14 * K, fill: INK });
   tl.innerHTML = `<tspan x="${tx + trayW / 2}">무한히</tspan><tspan x="${tx + trayW / 2}" dy="1.2em">먼 곳</tspan>`;
   S.slot = i => [tx + trayW / 2, 80 * K + (h - 110 * K) * (i + 0.5) / 3];
+  // 처음 안내. 놓인 전하가 둘이 되기 전에는 ▶을 막고 모눈 가운데에 할 일을 적는다(2026-12-18).
+  S.hint = el('text', { x: tx / 2, y: h / 2 - 20 * K, 'text-anchor': 'middle', 'font-size': (narrow ? 14 : 16) * K, fill: '#5d5d5d' });
+  S.hint.innerHTML = ['오른쪽 전하를 모눈으로', '둘 이상 끌어 놓은 뒤', '재생을 누르면 손을 놓는다'].map((t, i) => `<tspan x="${tx / 2}" dy="${i ? 1.4 : 0}em">${t}</tspan>`).join('');
   S.lines = el('g'); S.lab = el('g'); S.balls = el('g'); S.arrows = el('g');
   S.F = bigArrow(k, '#D55E00', { bw: 6 * K, hl: 15 * K, hw: 18 * K });
   S.Fl = sym(el, '#D55E00', 'F', 'app', 20 * K, undefined, { vec: true });
@@ -148,6 +151,9 @@ function draw() {
       S.k.set(t, { x, y }); used.push({ x0: x - tw / 2, x1: x + tw / 2, y0: y - th, y1: y + 4 });
     }
   }
+  const few = !released && placed().length < 2;
+  S.hint.style.display = few && grab < 0 ? '' : 'none';
+  $('play').disabled = few;
   texts();
   drawGraph();
 }

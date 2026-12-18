@@ -105,6 +105,7 @@ ul.pts li { margin: 3px 0; }
 .bar button { font: inherit; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; padding: 0; }
 .bar button#play { background: var(--crimson); border-color: var(--crimson); color: var(--bg); font-size: 14px; width: 42px; height: 42px; }
 .bar input[type=checkbox] { accent-color: var(--crimson); width: 16px; height: 16px; margin: 0; }
+.bar button:disabled { opacity: 0.35; cursor: default; }
 .bar .read { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bar .out { margin-left: auto; display: flex; gap: 22px; }
 @media (max-width: 860px) {

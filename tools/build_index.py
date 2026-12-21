@@ -45,7 +45,7 @@ for course in ('I', 'II'):
         for href, title, img, sim in pages[n]:
             key = ' '.join([f'{n}장', ko, en, title]).lower()
             go = f'<a href="{href}">이론</a>' + (f'<a class="run" href="{sim}">시뮬레이션</a>' if sim else '')
-            cards.append(f'<div class="card" data-k="{esc(key)}"><a class="pic" href="{href}" tabindex="-1" aria-hidden="true" style="--img:url({img})"><img src="{img}" alt="" loading="lazy" width="480" height="480"></a><h4><a href="{href}">{esc(title)}</a></h4><div class="go">{go}</div></div>')
+            cards.append(f'<div class="card" data-k="{esc(key)}"><a class="pic" href="{href}" tabindex="-1" aria-hidden="true"><img src="{img}" alt="" loading="lazy" width="480" height="480"></a><h4><a href="{href}">{esc(title)}</a></h4><div class="go">{go}</div></div>')
         rows.append(f'<section class="chapter" id="ch{n:02d}"><h3><span class="no">{n}장</span> {esc(ko)} <span class="en">{esc(en)}</span></h3><div class="cards">{"".join(cards)}</div></section>')
         nav.append(f'<li><a href="#ch{n:02d}"><span class="no">{n}</span>{esc(ko)}</a></li>')
     rows.append('</section>')
@@ -85,8 +85,8 @@ header.page {{ padding-bottom: 14px; }}
 .card {{ position: relative; min-width: 0; aspect-ratio: 1 / 1; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: box-shadow .15s, transform .15s; }}
 .card:hover {{ box-shadow: 0 6px 18px #26354a1f; transform: translateY(-2px); }}
 .card .pic {{ position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--stage); border-bottom: 1px solid var(--line); }}
-.card .pic::before {{ content: ''; position: absolute; inset: -12px; background: var(--img) center / cover; filter: blur(10px) saturate(.8); opacity: .55; }}
-.card .pic img {{ position: relative; display: block; height: 100%; width: auto; max-width: 100%; aspect-ratio: 1 / 1; object-fit: contain; margin: 0 auto; box-shadow: 0 0 0 1px #26354a14; }}
+.card .pic img {{ display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; transition: transform .2s; }}
+.card .pic:hover img {{ transform: scale(1.03); }}
 .card h4 {{ margin: 0; padding: 9px 12px 2px; font-size: 15px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .card h4 a {{ color: var(--ink); text-decoration: none; }}
 .card h4 a:hover {{ color: var(--crim); }}

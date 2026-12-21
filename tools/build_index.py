@@ -49,7 +49,6 @@ for course in ('I', 'II'):
         rows.append(f'<section class="chapter" id="ch{n:02d}"><h3><span class="no">{n}장</span> {esc(ko)} <span class="en">{esc(en)}</span></h3><div class="cards">{"".join(cards)}</div></section>')
         nav.append(f'<li><a href="#ch{n:02d}"><span class="no">{n}</span>{esc(ko)}</a></li>')
     rows.append('</section>')
-nsim = sum(1 for v in pages.values() for p in v if p[3])
 
 page = f"""<!doctype html>
 <html lang="ko">
@@ -70,7 +69,6 @@ header.page {{ padding-bottom: 14px; }}
 .seg a:hover {{ background: #84002512; }}
 .bar input {{ flex: 1; min-width: 200px; max-width: 460px; font-size: 16px; padding: 9px 12px; border: 1px solid #cfd6de; border-radius: 8px; background: var(--surface); }}
 .bar input:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 1px; }}
-#count {{ color: var(--ink-2); font-size: 14px; }}
 .wrap {{ max-width: var(--max-width); margin: 0 auto; padding: 0 32px 40px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; }}
 .toc {{ position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 88px); overflow: auto; padding: 18px 0 12px; }}
 .toc summary {{ display: none; }}
@@ -92,7 +90,7 @@ header.page {{ padding-bottom: 14px; }}
 .card h4 a {{ color: var(--ink); text-decoration: none; }}
 .card h4 a:hover {{ color: var(--crim); }}
 .go {{ display: flex; gap: 8px; padding: 8px 14px 14px; margin-top: auto; }}
-.go a {{ flex: 1; text-align: center; padding: 7px 4px; border: 1px solid var(--crim); border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--crim); text-decoration: none; white-space: nowrap; }}
+.go a {{ flex: 1 1 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 4px; border: 1px solid var(--crim); border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--crim); text-decoration: none; white-space: nowrap; }}
 .go a.run {{ background: var(--crim); color: #ffffff; }}
 .go a:hover {{ filter: brightness(1.12); }}
 a:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
@@ -111,7 +109,7 @@ a:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
   .cards {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }}
   .card h4 {{ font-size: 15px; padding: 9px 10px 2px; }}
   .go {{ gap: 6px; padding: 8px 8px 10px; }}
-  .go a {{ font-size: 13px; padding: 6px 2px; }}
+  .go a {{ flex: 1 1 auto; font-size: 13px; padding: 6px 8px; }}
   .bar input {{ min-width: 0; flex-basis: 100%; max-width: none; order: 3; }}
   .course h2 {{ font-size: 26px; }}
 }}
@@ -122,7 +120,6 @@ a:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
 <div class="bar"><div>
 <nav class="seg" aria-label="과목"><a href="#course-I">일반물리 I</a><a href="#course-II">일반물리 II</a></nav>
 <input id="q" type="search" placeholder="장, 주제, 물리량 찾기 (예: 5장, 마찰)" aria-label="시뮬레이션 찾기" autocomplete="off">
-<span id="count" aria-live="polite">{nsim}개 시뮬레이션</span>
 </div></div>
 <div class="wrap">
 <details class="toc" id="toc" open><summary>장 목록</summary><nav aria-label="장 목록"><ul>{''.join(nav)}</ul></nav></details>
@@ -145,7 +142,6 @@ a:focus-visible {{ outline: 3px solid var(--focus); outline-offset: 2px; }}
     for (const s of document.querySelectorAll('.chapter')) s.hidden = !s.querySelector('.card:not([hidden])');
     for (const s of document.querySelectorAll('.course')) s.hidden = !s.querySelector('.chapter:not([hidden])');
     document.getElementById('none').style.display = shown ? 'none' : 'block';
-    document.getElementById('count').textContent = words.length ? `${{shown}}개 찾음` : `{nsim}개 시뮬레이션`;
   }};
   q.addEventListener('input', run);
 }}

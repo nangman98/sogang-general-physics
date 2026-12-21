@@ -17,7 +17,6 @@ header.page { padding-bottom: 14px; }
 .seg a:hover { background: #84002512; }
 .bar input { flex: 1; min-width: 200px; max-width: 460px; font-size: 16px; padding: 9px 12px; border: 1px solid #cfd6de; border-radius: 8px; background: var(--surface); }
 .bar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-#count { color: var(--ink-2); font-size: 14px; }
 .wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 32px 40px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; }
 .toc { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 88px); overflow: auto; padding: 18px 0 12px; }
 .toc summary { display: none; }
@@ -39,7 +38,7 @@ header.page { padding-bottom: 14px; }
 .card h4 a { color: var(--ink); text-decoration: none; }
 .card h4 a:hover { color: var(--crim); }
 .go { display: flex; gap: 8px; padding: 8px 14px 14px; margin-top: auto; }
-.go a { flex: 1; text-align: center; padding: 7px 4px; border: 1px solid var(--crim); border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--crim); text-decoration: none; white-space: nowrap; }
+.go a { flex: 1 1 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 4px; border: 1px solid var(--crim); border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--crim); text-decoration: none; white-space: nowrap; }
 .go a.run { background: var(--crim); color: #ffffff; }
 .go a:hover { filter: brightness(1.12); }
 a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -58,7 +57,7 @@ a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .card h4 { font-size: 15px; padding: 9px 10px 2px; }
   .go { gap: 6px; padding: 8px 8px 10px; }
-  .go a { font-size: 13px; padding: 6px 2px; }
+  .go a { flex: 1 1 auto; font-size: 13px; padding: 6px 8px; }
   .bar input { min-width: 0; flex-basis: 100%; max-width: none; order: 3; }
   .course h2 { font-size: 26px; }
 }
@@ -69,7 +68,6 @@ a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 <div class="bar"><div>
 <nav class="seg" aria-label="과목"><a href="#course-I">일반물리 I</a><a href="#course-II">일반물리 II</a></nav>
 <input id="q" type="search" placeholder="장, 주제, 물리량 찾기 (예: 5장, 마찰)" aria-label="시뮬레이션 찾기" autocomplete="off">
-<span id="count" aria-live="polite">114개 시뮬레이션</span>
 </div></div>
 <div class="wrap">
 <details class="toc" id="toc" open><summary>장 목록</summary><nav aria-label="장 목록"><ul><li class="navcourse"><a href="#course-I">일반물리 I</a></li><li><a href="#ch01"><span class="no">1</span>측정</a></li><li><a href="#ch02"><span class="no">2</span>직선 운동</a></li><li><a href="#ch03"><span class="no">3</span>벡터</a></li><li><a href="#ch04"><span class="no">4</span>2차원과 3차원 운동</a></li><li><a href="#ch05"><span class="no">5</span>힘과 운동 I</a></li><li><a href="#ch06"><span class="no">6</span>힘과 운동 II</a></li><li><a href="#ch07"><span class="no">7</span>운동에너지와 일</a></li><li><a href="#ch08"><span class="no">8</span>퍼텐셜 에너지와 에너지 보존</a></li><li><a href="#ch09"><span class="no">9</span>질량 중심과 선운동량</a></li><li><a href="#ch10"><span class="no">10</span>회전</a></li><li><a href="#ch11"><span class="no">11</span>구름, 돌림힘, 각운동량</a></li><li><a href="#ch13"><span class="no">13</span>중력</a></li><li><a href="#ch14"><span class="no">14</span>유체</a></li><li><a href="#ch15"><span class="no">15</span>진동</a></li><li><a href="#ch16"><span class="no">16</span>파동 I</a></li><li><a href="#ch17"><span class="no">17</span>파동 II</a></li><li><a href="#ch18"><span class="no">18</span>온도, 열, 열역학 제1법칙</a></li><li><a href="#ch19"><span class="no">19</span>기체 분자 운동론</a></li><li><a href="#ch20"><span class="no">20</span>엔트로피와 열역학 제2법칙</a></li><li class="navcourse"><a href="#course-II">일반물리 II</a></li><li><a href="#ch21"><span class="no">21</span>쿨롱 법칙</a></li><li><a href="#ch22"><span class="no">22</span>전기장</a></li><li><a href="#ch23"><span class="no">23</span>가우스 법칙</a></li><li><a href="#ch24"><span class="no">24</span>전기 퍼텐셜</a></li><li><a href="#ch25"><span class="no">25</span>전기용량</a></li><li><a href="#ch26"><span class="no">26</span>전류와 저항</a></li><li><a href="#ch27"><span class="no">27</span>회로</a></li><li><a href="#ch28"><span class="no">28</span>자기장</a></li><li><a href="#ch29"><span class="no">29</span>전류가 만드는 자기장</a></li><li><a href="#ch30"><span class="no">30</span>유도와 인덕턴스</a></li><li><a href="#ch31"><span class="no">31</span>전자기 진동과 교류</a></li><li><a href="#ch32"><span class="no">32</span>맥스웰 방정식과 물질의 자성</a></li><li><a href="#ch33"><span class="no">33</span>전자기파</a></li><li><a href="#ch34"><span class="no">34</span>상</a></li><li><a href="#ch35"><span class="no">35</span>간섭</a></li><li><a href="#ch36"><span class="no">36</span>회절</a></li><li><a href="#ch37"><span class="no">37</span>상대성 이론</a></li><li><a href="#ch38"><span class="no">38</span>광자와 물질파</a></li><li><a href="#ch39"><span class="no">39</span>물질파 더 알아보기</a></li><li><a href="#ch40"><span class="no">40</span>원자의 모든 것</a></li><li><a href="#ch41"><span class="no">41</span>고체의 전기 전도</a></li></ul></nav></details>
@@ -135,7 +133,6 @@ a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     for (const s of document.querySelectorAll('.chapter')) s.hidden = !s.querySelector('.card:not([hidden])');
     for (const s of document.querySelectorAll('.course')) s.hidden = !s.querySelector('.chapter:not([hidden])');
     document.getElementById('none').style.display = shown ? 'none' : 'block';
-    document.getElementById('count').textContent = words.length ? `${shown}개 찾음` : `114개 시뮬레이션`;
   };
   q.addEventListener('input', run);
 }

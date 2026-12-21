@@ -99,7 +99,8 @@ const setVal = (page, id, v) => page.evaluate(([id, v]) => { const e = document.
 const SHOTS = {
   async index() {
     const p = await open('index.html');
-    await annotate(p, [{ sel: '.course h2', n: 1 }, { sel: '.chapter h3', n: 2 }, { sel: '.card img', n: 3 }, { sel: '.card h4', n: 4, pos: 'bl' }]);
+    await annotate(p, [{ sel: '.bar input', n: 1 }, { sel: '.seg', n: 2 }, { sel: '.toc', n: 3, pad: -4 }, { sel: '.chapter h3', n: 4 }, { sel: '.card .pic', n: 5 },
+      { sel: '.card h4 a', n: 6, pos: 'tr', text: true }, { sel: '.card .go', n: 7, pos: 'br' }]);
     await save(await p.screenshot(), 'index');
   },
   async theory() {

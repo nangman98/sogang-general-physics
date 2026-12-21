@@ -383,6 +383,10 @@
 </tr>
 </tbody>
 </table>
+<h3 id="조건이-빨간-식과-다를-때-회색-줄">조건이 빨간 식과 다를 때 (회색 줄)<a class="anchor" href="#조건이-빨간-식과-다를-때-회색-줄" aria-label="이 제목으로 가는 링크">#</a></h3>
+<p>머리의 빨간 식은 늘 이론 쪽 식 그대로다. 직렬과 병렬, 충전과 방전처럼 조작한 조건이 그 식과 다르면 측정값 카드 맨 아래에 그 조건의 식이 회색으로 한 줄 나온다. html에서는 측정값 카드 안 마지막 칸이다.</p>
+<div class="sourceCode"><pre class="sourceCode html"><code class="sourceCode html"><span><span class="dt">&lt;</span><span class="kw">div</span> <span class="er">class</span><span class="ot">=</span><span class="st">&quot;read cond&quot;</span> <span class="er">id</span><span class="ot">=</span><span class="st">&quot;cond&quot;</span> <span class="er">style</span><span class="ot">=</span><span class="st">&quot;display:none&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span></code></pre></div>
+<p>이 칸은 js의 <code>condLine</code>이 채우고 숨긴다. 칸을 지우거나 <code>id</code>를 바꾸지 않는다.</p>
 <p><strong>규칙</strong> 화면 수치는 유효숫자 3자리, 절댓값이 10⁴ 이상이거나 10⁻² 미만이면 지수 표기, 음수는 −(U+2212), 단위는 숫자와 한 칸 띄운다(도는 붙인다).</p>
 <h2 id="시뮬레이션-쪽만의-모양-style">시뮬레이션 쪽만의 모양 (style)<a class="anchor" href="#시뮬레이션-쪽만의-모양-style" aria-label="이 제목으로 가는 링크">#</a></h2>
 <p>21–41장 시뮬레이션 html은 <code>&lt;head&gt;</code> 안에 그 쪽만의 <code>&lt;style&gt;</code>이 있다.</p>
@@ -445,10 +449,10 @@
 </ul>
 
 <nav class="pager"><a class="prev" href="math.html"><span>이전</span>수식 쓰기</a><a class="next" href="sim-code.html"><span>다음</span>시뮬레이션 코드 구조</a></nav>
-<footer class="foot">이 쪽의 원고는 <code>manual/src/sim.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-16</footer>
+<footer class="foot">이 쪽의 원고는 <code>manual/src/sim.md</code> 이다. 고치는 법은 <a href="this-manual.html">이 매뉴얼 고치기</a>에 있다. 만든 날 2026-12-21</footer>
 </article>
 </main>
-<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#시뮬레이션-html-파일-전체-모양">시뮬레이션 html 파일 전체 모양</a></li><li class="l2"><a href="#조작-막대의-부품">조작 막대의 부품</a></li><li class="l2"><a href="#예제-1.-slider의-범위와-처음-값-바꾸기">예제 1. slider의 범위와 처음 값 바꾸기</a></li><li class="l2"><a href="#예제-2.-글자-바꾸기">예제 2. 글자 바꾸기</a></li><li class="l2"><a href="#예제-3.-체크-칸과-선택-칸의-처음-상태">예제 3. 체크 칸과 선택 칸의 처음 상태</a></li><li class="l2"><a href="#예제-4.-기록-간격-바꾸기">예제 4. 기록 간격 바꾸기</a></li><li class="l2"><a href="#측정값-카드의-글자와-자릿수">측정값 카드의 글자와 자릿수</a></li><li class="l2"><a href="#시뮬레이션-쪽만의-모양-style">시뮬레이션 쪽만의 모양 (style)</a></li><li class="l2"><a href="#손으로-고치지-않는-것">손으로 고치지 않는 것</a></li><li class="l2"><a href="#고친-뒤-확인-목록">고친 뒤 확인 목록</a></li></ul></nav>
+<nav class="toc" aria-label="이 쪽의 차례"><div class="toc-title">이 쪽의 차례</div><ul><li class="l2"><a href="#시뮬레이션-html-파일-전체-모양">시뮬레이션 html 파일 전체 모양</a></li><li class="l2"><a href="#조작-막대의-부품">조작 막대의 부품</a></li><li class="l2"><a href="#예제-1.-slider의-범위와-처음-값-바꾸기">예제 1. slider의 범위와 처음 값 바꾸기</a></li><li class="l2"><a href="#예제-2.-글자-바꾸기">예제 2. 글자 바꾸기</a></li><li class="l2"><a href="#예제-3.-체크-칸과-선택-칸의-처음-상태">예제 3. 체크 칸과 선택 칸의 처음 상태</a></li><li class="l2"><a href="#예제-4.-기록-간격-바꾸기">예제 4. 기록 간격 바꾸기</a></li><li class="l2"><a href="#측정값-카드의-글자와-자릿수">측정값 카드의 글자와 자릿수</a></li><li class="l3"><a href="#조건이-빨간-식과-다를-때-회색-줄">조건이 빨간 식과 다를 때 (회색 줄)</a></li><li class="l2"><a href="#시뮬레이션-쪽만의-모양-style">시뮬레이션 쪽만의 모양 (style)</a></li><li class="l2"><a href="#손으로-고치지-않는-것">손으로 고치지 않는 것</a></li><li class="l2"><a href="#고친-뒤-확인-목록">고친 뒤 확인 목록</a></li></ul></nav>
 </div>
 <script src="assets/search-index.js"></script>
 <script src="assets/manual.js"></script>

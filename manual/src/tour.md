@@ -28,10 +28,15 @@ slider를 잡고 있을 때는 방향키가 slider 값을 바꾼다. 쪽을 넘�
 
 | 번호 | 무엇 | 어디서 오나 |
 |---|---|---|
-| ① | 과목 이름 (일반물리 I, II) | `tools/build_index.py`가 정한다. 1–20장은 I, 21–41장은 II |
-| ② | 장 제목 | 한국어는 `chapters/chapters.json`의 `"ko"`, 영어는 `data/textbook_toc.json`(교재 목차) |
-| ③ | 카드 그림 | `assets/cards/ch05-index.webp` 같은 파일. 짝 시뮬레이션 장면을 자동으로 찍은 그림이다 |
-| ④ | 카드 이름 | 이론 쪽 파일 맨 위 `<meta name="card-title" content="…">` |
+| ① | 검색 칸. 장 번호, 장 이름(한국어, 영어), 카드 이름으로 카드를 걸러 보인다 | 목차 안에서 돈다. 따로 고칠 것이 없다 |
+| ② | 과목 단추 (일반물리 I, II). 누르면 그 과목으로 내려간다 | `tools/build_index.py`가 정한다. 1–20장은 I, 21–41장은 II |
+| ③ | 왼쪽 장 목록. 누르면 그 장으로 간다 | `chapters/chapters.json`에 적힌 장 |
+| ④ | 장 제목 | 한국어는 `chapters/chapters.json`의 `"ko"`, 영어는 `data/textbook_toc.json`(교재 목차) |
+| ⑤ | 카드 그림 | `assets/cards/ch05-index.webp` 같은 파일. 짝 시뮬레이션 장면을 자동으로 찍은 그림이다 |
+| ⑥ | 카드 이름 | 이론 쪽 파일 맨 위 `<meta name="card-title" content="…">` |
+| ⑦ | **이론**, **시뮬레이션** 단추 | 이론은 그 쪽 파일, 시뮬레이션은 이론 쪽 맨 아래 "다음 →" 링크가 가리키는 시뮬레이션 |
+
+휴대폰처럼 좁은 화면에서는 왼쪽 장 목록이 위쪽 "장 목록" 접이 칸으로 바뀐다. 12장은 아직 쪽이 없어 목차에 없다.
 
 목차 파일 `index.html`은 손으로 고치지 않는다. 장 이름, 카드 이름, 쪽 순서를 바꾼 뒤 `build_index.py` 명령으로 다시 만든다([장 구성과 목차](toc.html)).
 
